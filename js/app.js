@@ -92,7 +92,7 @@
   const nBodegas = () => Math.max(1, Math.min(9, Math.round(num(S.buque.bodegas)) || 1));
   // Solo cuentan los viajes de las placas/pilotos de tus listados (si hay listados y está activado)
   const hayListados = () => (S.transportes || []).some(t => t.pilotos && t.pilotos.length);
-  const filtrando = () => S.soloMios !== false && hayListados();
+  const filtrando = () => hayListados(); // con listados, solo cuentan tus pilotos
   function viajesVis() {
     const vs = S.viajes || []; if (!filtrando()) return vs;
     const placas = new Set(), pilotos = new Set();
@@ -508,7 +508,7 @@
   function renderArrastre(T) {
     const sal = salidos();
     const fuera = filtrando() ? (S.viajes || []).filter(v => v.tm > 0).length - sal.length : 0;
-    $("#soloMios").checked = S.soloMios !== false; $("#soloMios").disabled = !hayListados();
+
     $("#arrInfo").textContent = conArrastre() ? `${nf.format(sal.length)} viajes de ${filtrando() ? "tus pilotos" : "todos"} · ${nf.format(T.desc)} TM` + (fuera > 0 ? ` · ${nf.format(fuera)} de otros no cuentan` : "") + ` · actualizado ${diaHora(S.arrastre.actualizado)}` : "Sin arrastre cargado";
     if (!sal.length) {
       $("#trans").innerHTML = `<div class="empty">Pega el arrastre general arriba para ver cuántas unidades y TM lleva cada transporte.</div>`;
@@ -520,7 +520,7 @@
     const porT = {};
     for (const v of sal) { const k = v.transporte || "Sin transporte"; const o = porT[k] || (porT[k] = { n: 0, tm: 0, ult: 0, h1: 0, placas: new Set(), pp: {} }); o.n++; o.tm += v.tm; o.ult = Math.max(o.ult, v.hora); if (v.hora > hace1) o.h1++; if (v.placa) { o.placas.add(v.placa); const q = o.pp[v.placa] || (o.pp[v.placa] = { placa: v.placa, piloto: v.piloto, n: 0, tm: 0 }); q.n++; q.tm += v.tm; if (!q.piloto && v.piloto) q.piloto = v.piloto; } }
     const lista = Object.entries(porT).sort((a, b) => b[1].tm - a[1].tm), maxTm = lista[0][1].tm;
-    $("#trans").innerHTML = lista.map(([t, o]) => `<div class="row rt"><div><span class="sw" style="background:${colorTrans(t)}"></span>${esc(t)}<br><small>último ${esc(diaHora(o.ult))}${o.placas.size ? ` · ${o.placas.size} camiones` : ""}</small></div><div class="bar"><i style="width:${o.tm / maxTm * 100}%;background:${colorTrans(t)}"></i></div><small><b class="cnt" style="font-size:22px">${nf.format(o.n)}</b> unid. · ${nf.format(o.tm)} TM<br>${o.h1} en la última hora</small>${(() => { const top = Object.values(o.pp).sort((a, b) => b.tm - a.tm)[0], u = o.placas.size;
+    $("#trans").innerHTML = lista.map(([t, o]) => `<div class="row rt"><div><span class="sw" style="background:${colorTrans(t)}"></span>${esc(t)}<br><small>último ${esc(diaHora(o.ult))}${o.placas.size ? ` · ${o.placas.size} ${o.placas.size === 1 ? "camión" : "camiones"}` : ""}</small></div><div class="bar"><i style="width:${o.tm / maxTm * 100}%;background:${colorTrans(t)}"></i></div><small><b class="cnt" style="font-size:22px">${nf.format(o.n)}</b> unid. · ${nf.format(o.tm)} TM<br>${o.h1} en la última hora</small>${(() => { const top = Object.values(o.pp).sort((a, b) => b.tm - a.tm)[0], u = o.placas.size;
       return `<div class="tst"><span><b>${nf1.format(o.tm / o.n)} TM</b> promedio por viaje</span>${u ? `<span><b>${nf.format(o.tm / u)} TM</b> promedio por unidad</span>` : ""}${top ? `<span class="top" title="Unidad que más lleva"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v3a5 5 0 0 1-10 0zM5 5H3v1a4 4 0 0 0 4 4M19 5h2v1a4 4 0 0 1-4 4M12 12v4M8 20h8M9 16h6v4H9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>La que más lleva: <b>${esc(top.placa)}</b>${top.piloto ? ` · ${esc(top.piloto)}` : ""} · ${nf.format(top.n)} viajes · ${nf.format(top.tm)} TM</span>` : ""}</div>`; })()}</div>`).join("");
     $("#transNota").textContent = "Toda la operación";
     // Bitácora cada 4 horas del día elegido
@@ -767,7 +767,6 @@
   if (location.hash === "#presentacion") ponerPres(true);
   $("#utra").addEventListener("change", () => renderUnidades());
   $("#uest").addEventListener("change", () => renderUnidades());
-  $("#soloMios").addEventListener("change", e => { S.soloMios = e.target.checked; aplicarArrastre(); cambio(true); toast(e.target.checked ? "Contando solo los viajes de tus pilotos" : "Contando todos los viajes del arrastre"); });
   $("#fechaBita").addEventListener("change", e => { if (e.target.value) { fechaSel = e.target.value; bloqueSel = 0; const [y, m, d] = fechaSel.split("-").map(Number); const sal = salidos().filter(v => v.hora >= new Date(y, m - 1, d).getTime() && v.hora < new Date(y, m - 1, d + 1).getTime()); if (sal.length) bloqueSel = new Date(Math.max(...sal.map(v => v.hora))).getHours() / 4 | 0; render(false); } });
   $("#abrirPega").onclick = () => { const p = $("#pegaPanel"), abrir = p.hidden; p.hidden = !abrir; $("#abrirPega").setAttribute("aria-expanded", abrir); if (abrir) $("#pega").focus(); };
   $("#borrarArr").onclick = () => {
