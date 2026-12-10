@@ -30,6 +30,13 @@ Si un camión tiene hora de entrada pero todavía no tiene peso, cuenta como **e
 - **Agregar Excel** en Proveedores: sube un Excel con columnas Proveedor, Producto, Bodega, Asignado TM (opcional). Agrega los nuevos y actualiza los que ya existen.
 - **Transportes y listados de pilotos**: hasta 5 transportes. A cada uno súbele su Excel de pilotos (Piloto, Placa, Licencia, Teléfono). Con las placas, el tablero asigna cada viaje del arrastre a su transporte y cuenta los viajes de cada piloto.
 
+## Unidades en circuito
+
+- Con **Solo mis pilotos** activado, del arrastre general solo cuentan los viajes de las placas y pilotos que están en tus listados.
+- **En circuito** = unidad que salió en las últimas 3 horas (o más, si su vuelta promedio es más larga), o que entró y todavía no sale si el arrastre trae hora de entrada.
+- La tabla muestra estado, placa, piloto, transporte, viajes, TM, última salida, vuelta promedio y las horas de salida del día elegido.
+- En la bitácora, al tocar un transporte se despliegan las unidades que sacó en ese bloque, con hora, placa y piloto.
+
 ## Dónde se guardan los datos
 
 - En el navegador de cada computadora (localStorage). Si cierras y vuelves a abrir, ahí siguen.

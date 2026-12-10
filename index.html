@@ -51,6 +51,7 @@
       <div class="acts">
         <button class="pri" id="abrirPega" aria-expanded="false" aria-controls="pegaPanel">Pegar arrastre</button>
         <label class="btn" for="fiArr">Importar Excel<input id="fiArr" type="file" accept=".xlsx,.xls,.csv" hidden></label>
+        <label class="chk sw2" title="Cuenta solo los viajes de las placas y pilotos de tus listados"><input type="checkbox" id="soloMios"> Solo mis pilotos</label>
         <button id="borrarArr">Borrar</button>
       </div>
     </div>
@@ -64,14 +65,29 @@
     </div>
   </section>
 
+  <section class="sec" style="padding-top:22px">
+    <div class="card unid">
+      <div class="head"><h2>Unidades en circuito</h2><small class="note" id="unidRef"></small></div>
+      <div class="unums" id="unums"></div>
+      <div class="ufil">
+        <input id="ubus" type="search" placeholder="Buscar placa o piloto" aria-label="Buscar placa o piloto">
+        <select id="utra" aria-label="Filtrar por transporte"><option value="">Todos los transportes</option></select>
+        <select id="uest" aria-label="Filtrar por estado"><option value="">Todos</option><option value="c">En circuito</option><option value="d">Dentro (sin salir)</option><option value="f">Fuera de circuito</option></select>
+      </div>
+      <div class="scroll utw"><table class="ut"><thead><tr><th>Estado</th><th>Placa</th><th>Piloto</th><th>Transporte</th><th class="n">Viajes</th><th class="n">TM</th><th>Última salida</th><th class="n">Vuelta prom.</th><th>Horas de salida <span id="uFecha"></span></th></tr></thead><tbody id="utb"></tbody></table></div>
+      <div id="uvac" class="empty" hidden></div>
+      <div id="circ" hidden></div>
+    </div>
+  </section>
+
   <section class="sec grid2" style="padding-top:0">
     <div class="card"><div class="head"><h2>Por transporte</h2><small class="note" id="transNota"></small></div><div id="trans"></div></div>
     <div class="card"><div class="head"><h2>Bitácora cada 4 horas</h2><label class="fecha">Fecha <input type="date" id="fechaBita" aria-label="Fecha de la bitácora"></label></div><div class="cols c6" id="horas"></div><div id="bita"></div></div>
   </section>
 
   <section class="sec grid2" style="padding-top:0">
-    <div class="card"><h2>Avance por producto</h2><div id="byp"></div><h2 style="margin-top:26px">Avance por bodega</h2><div id="byb"></div></div>
-    <div class="card"><h2>Unidades en circuito</h2><p class="note" style="margin-top:-6px">Camiones que entraron y aún no salen cargados. Salen del arrastre si trae hora de entrada sin peso; si no, de la columna En circuito.</p><div id="circ"></div></div>
+    <div class="card"><h2>Avance por producto</h2><div id="byp"></div></div>
+    <div class="card"><h2>Avance por bodega</h2><div id="byb"></div></div>
   </section>
 
   <section class="sec" style="padding-top:0">

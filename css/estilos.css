@@ -156,3 +156,37 @@ input:disabled{opacity:.65;cursor:not-allowed}
 .pil th,.pil td{padding:4px 4px;white-space:nowrap}
 .pil td.n{text-align:right}
 .pilw{max-height:240px;overflow:auto}
+
+/* Unidades en circuito */
+.unums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:4px 0 14px}
+.unums div{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.unums b{display:block;font:700 32px/1.05 "Barlow Condensed",sans-serif}
+.unums span{font-size:13px;color:var(--mut)}
+.unums .on b{color:var(--acc)}
+.ufil{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.ufil input{flex:1 1 220px;width:auto}.ufil select{flex:0 1 220px;width:auto}
+.utw{max-height:460px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.ut{min-width:900px}
+.ut thead th{position:sticky;top:0;background:var(--panel2);z-index:1}
+.ut td{font-size:15px;white-space:nowrap}
+.ut td.n,.ut th.n{text-align:right;font-variant-numeric:tabular-nums}
+.ut .pl{font:700 16px "Barlow Condensed",sans-serif;letter-spacing:.5px}
+.est{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.06);color:var(--mut)}
+.est i{width:8px;height:8px;border-radius:50%;background:currentColor}
+.est.c{color:#5fd39a;background:rgba(95,211,154,.12)}
+.est.d{color:var(--acc2);background:rgba(242,138,42,.14)}
+.chips{display:flex;gap:4px;flex-wrap:nowrap}
+.chips span{font-size:12.5px;padding:2px 7px;border-radius:6px;background:rgba(47,134,222,.16);color:#bcd8f5;font-variant-numeric:tabular-nums}
+.chips em{font-style:normal;font-size:12px;color:var(--mut);align-self:center}
+.sw2{min-height:44px}
+
+.bt summary{list-style:none;cursor:pointer;border-radius:8px}
+.bt summary::-webkit-details-marker{display:none}
+.bt summary::after{content:"▾";color:var(--mut);margin-left:6px}
+.bt[open] summary::after{content:"▴"}
+.bt summary:hover{background:rgba(255,255,255,.03)}
+.bt .ln{grid-template-columns:auto minmax(0,1fr) auto auto}
+.uls{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px;padding:2px 0 10px 22px}
+.uls span{font-size:13px;color:var(--ink);background:rgba(255,255,255,.04);border-radius:6px;padding:4px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.uls b{color:var(--acc2);font-variant-numeric:tabular-nums}
+.uls i{font-style:normal;color:var(--mut)}
