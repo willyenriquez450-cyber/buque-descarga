@@ -67,6 +67,15 @@
     const nom = ["Juan", "Carlos", "Luis", "José", "Mario", "Pedro", "Edgar", "Byron", "Selvin", "Marvin", "Óscar", "Erick"], ape = ["López", "García", "Pérez", "Morales", "Ramírez", "Hernández", "Cifuentes", "Ajú", "Chávez", "Orellana", "Barrios", "Tzul"];
     S.transportes = trans.map((t, ti) => ({ id: "t" + ti, nombre: t, archivo: "ejemplo.xlsx", fecha: Date.now(), pilotos: [...new Set(S.viajes.filter(v => v.transporte === t).map(v => v.placa))].map(pl => ({ piloto: `${nom[Math.floor(r() * nom.length)]} ${ape[Math.floor(r() * ape.length)]}`, placa: pl, licencia: "A-" + (100000 + Math.floor(r() * 899999)), telefono: "" })) }));
     for (const v of S.viajes) { const t = S.transportes.find(x => x.nombre === v.transporte); const pl = t && t.pilotos.find(x => x.placa === v.placa); if (pl) v.piloto = pl.piloto; }
+    // Historial de ejemplo: buques ya terminados
+    const hist = atl ? [["MV Caribbean Star", "V-029", 26500, 41, 18], ["MV Izabal Trader", "V-027", 31000, 50, 34], ["MV Golfo Dulce", "V-025", 24800, 44, 55]]
+      : [["MV Pacific Dawn", "V-023", 33200, 46, 9], ["MV Santa Lucía", "V-022", 36800, 58, 24], ["MV Nordic Grain", "V-021", 30500, 44, 41], ["MV Ocean Pride", "V-020", 34100, 53, 60]];
+    S.historial = hist.map(([nombre, viaje, tm, horas, dias], i) => {
+      const fin = Date.now() - dias * 864e5, ini = fin - horas * 3600e3, n = Math.round(tm / 31);
+      const reparto = trans.map((t, j) => ({ t, w: 1 + ((i + j * 3) % 4) * .35 })), sw = reparto.reduce((a, x) => a + x.w, 0);
+      return { id: "h" + i, ejemplo: true, cerrado: fin, region: reg.id, resumen: { nombre, viaje, muelle: S.buque.muelle, total: tm, desc: tm, viajes: n, inicio: ini, fin, horas, ritmo: tm / horas,
+        porT: reparto.map(x => ({ t: x.t, n: Math.round(n * x.w / sw), tm: Math.round(tm * x.w / sw) })), porP: S.productos.map((pr, j) => ({ p: pr.nombre, color: pr.color, tm: Math.round(tm * [.5, .3, .2][j]) })) }, datos: null };
+    });
     return S;
   }
 
@@ -225,7 +234,7 @@
   function cargarViajes(res, origen) {
     if (!res.viajes.length) { toast(res.faltan.length ? `No encontré columnas: ${res.faltan.join(", ")}.` : "No encontré viajes en lo que pegaste."); return; }
     foto();
-    if (S.muestra) { S.viajes = []; S.proveedores = []; S.buque.inicio = ""; S.transportes = (S.transportes || []).filter(t => t.archivo !== "ejemplo.xlsx"); }
+    if (S.muestra) { S.viajes = []; S.proveedores = []; S.buque.inicio = ""; S.historial = (S.historial || []).filter(h => !h.ejemplo); S.transportes = (S.transportes || []).filter(t => t.archivo !== "ejemplo.xlsx"); }
     const agregar = $("#agregar").checked && !S.muestra;
     let nuevos = res.viajes;
     if (agregar) {
@@ -350,6 +359,7 @@
     const T = totales(), b = S.buque;
     $("#ttl").textContent = b.nombre || "Descarga de buque";
     renderRegiones(T);
+    renderHistorial();
     document.title = (b.nombre ? b.nombre + " · " : "") + "Descarga de buque · TAGSA";
     const prods = S.productos.filter(p => S.proveedores.some(x => x.prod === p.id) || todos().some(v => norm(v.producto) === norm(p.nombre))).map(p => p.nombre).join(", ");
     $("#sub").textContent = [b.viaje, b.muelle, prods].filter(Boolean).join(" · ");
@@ -406,6 +416,59 @@
   // Reloj en vivo en el encabezado
   function reloj() { const el = $("#reloj"); if (!el) return; const d = new Date(); el.querySelector("b").textContent = d.toLocaleTimeString("es-GT", { hour: "2-digit", minute: "2-digit", hour12: false }); const f = d.toLocaleDateString("es-GT", { weekday: "long", day: "numeric", month: "long" }); el.querySelector("span").textContent = f.charAt(0).toUpperCase() + f.slice(1); }
   setInterval(reloj, 15000); setTimeout(reloj, 0);
+
+  // ---------- Historial de buques ----------
+  function resumenActual() {
+    const T = totales(), sal = todos(), b = S.buque;
+    const ini = b.inicio ? new Date(b.inicio).getTime() : (sal.length ? Math.min(...sal.map(v => v.hora)) : Date.now());
+    const fin = T.ultima || Date.now(), horas = Math.max(0, (fin - ini) / 3600e3);
+    const porT = {}, porP = {};
+    for (const v of sal) { const o = porT[v.transporte || "Sin transporte"] || (porT[v.transporte || "Sin transporte"] = { n: 0, tm: 0 }); o.n++; o.tm += v.tm; }
+    for (const p of S.proveedores) { const pr = prod(p.prod); const o = porP[pr.nombre] || (porP[pr.nombre] = { color: pr.color, tm: 0 }); o.tm += num(p.descargado); }
+    return { nombre: b.nombre || "Buque sin nombre", viaje: b.viaje, muelle: b.muelle, total: T.asig, desc: T.desc, viajes: T.desp, inicio: ini, fin, horas, ritmo: horas > .25 ? T.desc / horas : 0,
+      porT: Object.entries(porT).map(([t, o]) => ({ t, n: o.n, tm: Math.round(o.tm * 100) / 100 })).sort((a, b) => b.tm - a.tm),
+      porP: Object.entries(porP).filter(([, o]) => o.tm > 0).map(([p, o]) => ({ p, color: o.color, tm: Math.round(o.tm * 100) / 100 })).sort((a, b) => b.tm - a.tm) };
+  }
+  function cerrarBuque() {
+    const R = resumenActual();
+    if (!R.desc && !S.viajes.length) { toast("Este buque todavía no tiene descarga para guardar."); return; }
+    if (!confirm(`¿Terminar ${R.nombre} y guardarlo en el historial?\n\n${nf.format(R.desc)} TM · ${nf.format(R.viajes)} viajes.\nEl tablero queda listo para el siguiente buque (tus listados de pilotos se quedan).`)) return;
+    foto();
+    const datos = JSON.parse(JSON.stringify(S)); delete datos.historial;
+    S.historial = [{ id: uid(), cerrado: Date.now(), region: REG.id, resumen: R, datos }].concat((S.historial || []).filter(h => !h.ejemplo || S.muestra));
+    S.buque = { nombre: "", viaje: "", muelle: S.buque.muelle, total: "", bodegas: S.buque.bodegas, capBodegas: [], inicio: "", meta: "" };
+    S.viajes = []; S.proveedores = []; S.arrastre = { actualizado: Date.now(), conCircuito: false, totalBuque: 0 };
+    S.muestra = false; fechaSel = null; bloqueSel = null;
+    guardarLocal(); render(true); programarGuardado();
+    toast(`${R.nombre} guardado en el historial`);
+    document.getElementById("historial").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  const fechaCorta = t => new Date(t).toLocaleDateString("es-GT", { day: "numeric", month: "short", year: "numeric" });
+  function renderHistorial() {
+    const el = $("#histL"); if (!el) return;
+    const H = (S.historial || []).slice().sort((a, b) => b.cerrado - a.cerrado);
+    const q = norm($("#histBus").value);
+    const L = q ? H.filter(h => norm(h.resumen.nombre + " " + (h.resumen.viaje || "")).includes(q)) : H;
+    const tm = H.reduce((a, h) => a + h.resumen.desc, 0), rp = H.filter(h => h.resumen.ritmo), rprom = rp.length ? rp.reduce((a, h) => a + h.resumen.ritmo, 0) / rp.length : 0;
+    const mejor = rp.slice().sort((a, b) => b.resumen.ritmo - a.resumen.ritmo)[0];
+    $("#histN").innerHTML = [[nf.format(H.length), H.length === 1 ? "Buque terminado" : "Buques terminados"], [nf.format(tm) + " TM", "Descargadas en total"], [rprom ? nf.format(rprom) + " TM/h" : "—", "Ritmo promedio"], [mejor ? esc(mejor.resumen.nombre) : "—", mejor ? `Mejor ritmo: ${nf.format(mejor.resumen.ritmo)} TM/h` : "Mejor ritmo"]]
+      .map(([b, t], i) => `<div${i === 3 ? ' class="best"' : ""}><b>${b}</b><span>${t}</span></div>`).join("");
+    const maxR = Math.max(1, ...H.map(h => h.resumen.ritmo || 0));
+    el.innerHTML = L.length ? L.map(h => { const R = h.resumen;
+      const tt = R.porT.map(x => `<div class="hl"><span>${esc(x.t)}</span><span class="n">${nf.format(x.n)} unid.</span><span class="n">${nf.format(x.tm)} TM</span><span class="n">${nf1.format(R.desc ? x.tm / R.desc * 100 : 0)}%</span></div>`).join("");
+      const pp = R.porP.map(x => `<div class="hl"><span><i class="sw" style="background:${esc(x.color)}"></i>${esc(x.p)}</span><span class="n">${nf.format(x.tm)} TM</span></div>`).join("");
+      return `<details class="hb" data-h="${esc(h.id)}"><summary>
+        <div class="hn"><b>${esc(R.nombre)}</b><span>${[R.viaje, R.muelle].filter(Boolean).map(esc).join(" · ")}</span><span>${fechaCorta(R.inicio)} → ${fechaCorta(R.fin)}</span></div>
+        <div class="hk"><b>${nf.format(R.desc)}</b><span>TM</span></div>
+        <div class="hk"><b>${nf.format(R.viajes)}</b><span>viajes</span></div>
+        <div class="hk"><b>${R.horas ? dur(R.horas * 3600e3) : "—"}</b><span>duración</span></div>
+        <div class="hk hr2"><b>${R.ritmo ? nf.format(R.ritmo) : "—"}</b><span>TM/h</span><i class="rb"><i style="width:${(R.ritmo || 0) / maxR * 100}%"></i></i></div>
+      </summary><div class="hd">
+        <div><h3>Por transporte</h3>${tt || '<p class="note">Sin datos de transporte.</p>'}</div>
+        <div><h3>Por producto</h3>${pp || '<p class="note">Sin datos de producto.</p>'}</div>
+        <div class="acts">${h.datos ? `<button data-ha="xl">Excel de este buque</button><button data-ha="ver">Abrir en el tablero</button>` : `<span class="note">Buque de ejemplo</span>`}<button data-ha="del" class="del2">Borrar</button></div>
+      </div></details>`; }).join("") : `<div class="empty">${H.length ? "No hay buques con ese nombre." : "Aún no hay buques terminados. Cuando termines uno, dale “Terminar buque y guardar”."}</div>`;
+  }
 
   // Pestañas de región con el avance de cada plan
   function estadoDe(reg) {
@@ -768,7 +831,7 @@
   });
 
   // ---------- Excel: exportar ----------
-  $("#ex").onclick = async () => {
+  async function exportar() {
     if (!window.XLSX) { toast("El generador de Excel necesita internet. Intenta de nuevo."); return; }
     const T = totales(), b = S.buque, wb = XLSX.utils.book_new(), hoja = filas => XLSX.utils.json_to_sheet(filas, { cellDates: true });
     const r2 = x => Math.round(x * 100) / 100;
@@ -796,7 +859,25 @@
     }
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nombre; document.body.appendChild(a); a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); toast("Excel descargado");
-  };
+  }
+  $("#ex").onclick = () => exportar();
+  $("#cerrar").onclick = cerrarBuque;
+  $("#cerrar2").onclick = cerrarBuque;
+  $("#histBus").addEventListener("input", renderHistorial);
+  $("#histL").addEventListener("click", e => {
+    const bt = e.target.closest("button[data-ha]"); if (!bt) return;
+    const h = (S.historial || []).find(x => x.id === bt.closest("[data-h]").dataset.h); if (!h) return;
+    if (bt.dataset.ha === "del") { if (!confirm(`¿Borrar ${h.resumen.nombre} del historial?`)) return; foto(); S.historial = S.historial.filter(x => x !== h); guardarLocal(); renderHistorial(); programarGuardado(); toast("Buque borrado del historial"); }
+    else if (bt.dataset.ha === "xl" && h.datos) { const g = S; S = h.datos; S.historial = []; try { exportar(); } finally { S = g; } }
+    else if (bt.dataset.ha === "ver" && h.datos) {
+      if (S.viajes.length && !confirm("El buque actual también se va a guardar en el historial antes de abrir este. ¿Seguimos?")) return;
+      foto();
+      const resto = S.historial.filter(x => x !== h);
+      if (S.viajes.length) { const datos = JSON.parse(JSON.stringify(S)); delete datos.historial; resto.unshift({ id: uid(), cerrado: Date.now(), region: REG.id, resumen: resumenActual(), datos }); }
+      S = JSON.parse(JSON.stringify(h.datos)); S.historial = resto; fechaSel = null; bloqueSel = null;
+      guardarLocal(); render(true); programarGuardado(); scrollTo({ top: 0, behavior: "smooth" }); toast(`${h.resumen.nombre} abierto en el tablero`);
+    }
+  });
 
   // ---------- Inicio ----------
   aplicarArrastre();
@@ -812,7 +893,7 @@
     let pendiente = false;
     if (valido(enLinea)) S = enLinea;
     if (valido(local) && (local.t || 0) > (S.t || 0)) { S = local; pendiente = valido(enLinea) || !!window.claude; }
-    S.viajes = S.viajes || []; S.arrastre = S.arrastre || { actualizado: Date.now(), conCircuito: false }; S.buque.capBodegas = S.buque.capBodegas || [];
+    S.historial = S.historial || []; S.viajes = S.viajes || []; S.arrastre = S.arrastre || { actualizado: Date.now(), conCircuito: false }; S.buque.capBodegas = S.buque.capBodegas || [];
     render(true);
     if (window.claude && typeof window.claude.use === "function") {
       try { dl = await window.claude.use("downloads"); } catch (e) { }

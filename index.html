@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" type="image/png" href="img/favicon.png">
-<link rel="stylesheet" href="css/estilos.css?v=2612101520">
+<link rel="stylesheet" href="css/estilos.css?v=2612101527">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -101,6 +101,15 @@
     <div class="card"><h2>Avance por bodega</h2><div id="byb"></div></div>
   </section>
 
+  <section class="sec" id="historial" style="padding-top:0">
+    <div class="card hist">
+      <div class="head"><h2>Historial de buques</h2>
+        <div class="acts"><input id="histBus" type="search" placeholder="Buscar buque" aria-label="Buscar buque en el historial"><button class="pri adm" id="cerrar2">Terminar buque y guardar</button></div></div>
+      <div class="unums" id="histN"></div>
+      <div id="histL"></div>
+    </div>
+  </section>
+
   <section class="sec adm" style="padding-top:0">
     <div class="card">
       <div class="head"><h2>Proveedores</h2><div class="acts"><label class="btn" for="fiProv" title="Agregar Excel de proveedores"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6z" fill="#1d7a46"/><path d="M15 2v5h5" fill="#5fbf86"/><path d="M9 11l5 7m0-7l-5 7" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg> Agregar Excel<input id="fiProv" type="file" accept=".xlsx,.xls,.csv" hidden></label><button class="pri" id="addp">+ Agregar proveedor</button></div></div>
@@ -127,6 +136,7 @@
       <label>Número de bodegas<input data-b="bodegas" type="number" min="1" max="9"></label>
       <label>Inicio de descarga<input data-b="inicio" type="datetime-local"></label>
     </div>
+    <div class="cerrarw"><button id="cerrar" class="pri">Terminar buque y guardar en historial</button><span class="note">Guarda el resumen y todos los viajes, y deja el tablero listo para el siguiente buque.</span></div>
     <details id="capWrap" style="margin-top:14px"><summary>Cantidad por bodega (opcional)</summary><p class="note" style="margin-top:4px">Si la dejas vacía, el total del buque se reparte parejo entre las bodegas.</p><div class="form" id="capb"></div></details></div>
     <div class="card"><h2>Productos</h2><div class="prods" id="pl"></div><button id="addpr" style="margin-top:12px">+ Agregar producto</button></div>
   </section>
@@ -140,7 +150,7 @@
 <div class="toast" id="toast" role="status"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="truck" viewBox="0 0 38 22"><rect x="1" y="3" width="23" height="12" rx="2" fill="currentColor"/><rect x="1" y="3" width="23" height="3" rx="1" fill="#fff" opacity=".25"/><path d="M25 6h7l5 5v5H25z" fill="#d8e1e5"/><rect x="27" y="7.5" width="5" height="3.5" rx=".5" fill="#2b4654"/><rect x="0" y="15" width="37" height="2" fill="#2a3940"/><circle cx="7" cy="18" r="3.2" fill="#141c20" stroke="#5c6b72"/><circle cx="16" cy="18" r="3.2" fill="#141c20" stroke="#5c6b72"/><circle cx="31" cy="18" r="3.2" fill="#141c20" stroke="#5c6b72"/></symbol></svg>
 <input id="fiPil" type="file" accept=".xlsx,.xls,.csv" hidden>
-<script src="js/barco.js?v=2612101520"></script>
-<script src="js/app.js?v=2612101520"></script>
+<script src="js/barco.js?v=2612101527"></script>
+<script src="js/app.js?v=2612101527"></script>
 </body>
 </html>

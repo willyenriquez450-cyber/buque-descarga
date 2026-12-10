@@ -70,3 +70,13 @@ Si un camión tiene hora de entrada pero todavía no tiene peso, cuenta como **e
 | `img/` | Logo y favicon |
 
 Para cambiar los datos de ejemplo, edita `EJEMPLO` al inicio de `js/app.js`.
+
+## Plan Pacífico y Plan Atlántico
+
+Arriba hay una pestaña por región. Cada plan guarda sus propios datos (arrastre, proveedores, transportes, pilotos e historial). Link directo: `?region=pacifico` o `?region=atlantico`.
+
+## Historial de buques
+
+Cuando termines un buque, dale **Terminar buque y guardar** (en "Buque y operación" o en "Historial de buques"). Se guarda el resumen (TM, viajes, duración, ritmo, por transporte y por producto) y todos los viajes. El tablero queda listo para el siguiente buque y tus listados de pilotos se quedan. Desde el historial puedes buscar un buque, ver su detalle, bajar su Excel, abrirlo otra vez en el tablero o borrarlo.
+
+Los datos se guardan en el navegador de cada equipo. Para pasarlos a otro equipo, usa Exportar/Importar Excel.
