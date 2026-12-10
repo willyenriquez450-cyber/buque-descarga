@@ -21,7 +21,7 @@
   const hhmm = t => { const d = new Date(t); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
   const diaHora = t => { const d = new Date(t), hoy = new Date(); return (d.toDateString() === hoy.toDateString() ? "Hoy" : `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`) + " " + hhmm(t); };
   const PALETA = ["#e9b824", "#c79a55", "#8a5530", "#6f9a3c", "#e06a2c", "#8a6bb5", "#2f9dab", "#c24d6a"];
-  const PAL_TRANS = ["#2f86de", "#f28a2a", "#46b07a", "#b07ae0", "#e0c040", "#e05a6a", "#5ac8d8", "#a0a8b0"];
+  const PAL_TRANS = ["#2f86de", "#f28a2a", "#46b07a", "#b07ae0", "#c9a21c", "#e05a6a", "#2aa5b8", "#6b7785"];
   const uid = () => Math.random().toString(36).slice(2, 9);
   const norm = s => String(s ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]/g, "");
   const CLAVE = "tagsa-buque-estado";
@@ -434,7 +434,7 @@
       const base = hayListados() ? o.lst : Math.max(o.trab, 1), util = base ? o.act / base : 0;
       const k = util >= .7 && !o.par.length ? "v" : util >= .4 ? "a" : "r";
       const vp = o.vueltas.length ? o.vueltas.reduce((a, d) => a + d, 0) / o.vueltas.length : 0;
-      return `<div class="sem ${k}"><span class="dot"></span><div>${esc(t)}<small>${o.act} de ${base} activas · vuelta ${vp ? esc(dur(vp)) : "—"}${o.par.length ? ` · <b style="color:#ff7a7a">${o.par.length} paradas</b>` : ""}</small></div><div class="num">${esc(nf.format(o.tm3 / 3))}<small> TM/h</small></div><div class="mbar"><i style="width:${Math.min(100, util * 100)}%"></i></div></div>`;
+      return `<div class="sem ${k}"><span class="dot"></span><div>${esc(t)}<small>${o.act} de ${base} activas · vuelta ${vp ? esc(dur(vp)) : "—"}${o.par.length ? ` · <b style="color:#d63c3c">${o.par.length} paradas</b>` : ""}</small></div><div class="num">${esc(nf.format(o.tm3 / 3))}<small> TM/h</small></div><div class="mbar"><i style="width:${Math.min(100, util * 100)}%"></i></div></div>`;
     }).join("") : `<div class="empty">Sube listados y arrastre para ver cómo va cada transporte.</div>`;
     // Alertas
     for (const [t, o] of filas) if (o.par.length) al.push(["r", `${t}: ${o.par.length} ${o.par.length === 1 ? "unidad lleva" : "unidades llevan"} más de 3 h sin salir`, o.par.sort((a, b) => a.last - b.last).slice(0, 6).map(u => `${u.placa || u.piloto} (${dur(ahora - u.last)})`).join(", ") + (o.par.length > 6 ? "…" : "")]);
