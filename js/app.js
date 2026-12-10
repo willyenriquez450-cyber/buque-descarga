@@ -24,14 +24,22 @@
   const PAL_TRANS = ["#2f86de", "#f28a2a", "#46b07a", "#b07ae0", "#c9a21c", "#e05a6a", "#2aa5b8", "#6b7785"];
   const uid = () => Math.random().toString(36).slice(2, 9);
   const norm = s => String(s ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]/g, "");
-  const CLAVE = "tagsa-buque-estado";
+  // ---------- Regiones: cada plan guarda sus propios datos ----------
+  const REGIONES = {
+    pacifico: { id: "pacifico", nombre: "Plan Pacífico", puerto: "Puerto Quetzal", clave: "tagsa-buque-estado", archivo: "data/estado.json" },
+    atlantico: { id: "atlantico", nombre: "Plan Atlántico", puerto: "Santo Tomás de Castilla", clave: "tagsa-buque-estado-atlantico", archivo: "data/estado-atlantico.json" }
+  };
+  const REG = (() => { const q = (location.search.match(/[?&]region=(\w+)/) || [])[1]; if (q && REGIONES[q]) return REGIONES[q]; let u = null; try { u = localStorage.getItem("tagsa-region"); } catch (e) { } return REGIONES[u] || REGIONES.pacifico; })();
+  try { localStorage.setItem("tagsa-region", REG.id); } catch (e) { }
+  const CLAVE = REG.clave;
 
   // ---------- Datos de ejemplo ----------
-  function ejemplo() {
+  function ejemplo(reg = REG) {
+    const atl = reg.id === "atlantico";
     const inicio = new Date(Date.now() - 26 * 3600e3); inicio.setMinutes(0, 0, 0);
     const S = {
       v: 2, muestra: true,
-      buque: { nombre: "MV Ocean Grace", viaje: "V-024", muelle: "Muelle 3", total: 35000, bodegas: 5, capBodegas: [], inicio: fechaLocal(inicio) },
+      buque: atl ? { nombre: "MV Atlantic Pearl", viaje: "V-031", muelle: "Santo Tomás · Muelle 2", total: 28000, bodegas: 5, capBodegas: [], inicio: fechaLocal(inicio) } : { nombre: "MV Ocean Grace", viaje: "V-024", muelle: "Puerto Quetzal · Muelle 3", total: 35000, bodegas: 5, capBodegas: [], inicio: fechaLocal(inicio) },
       productos: [{ id: "p1", nombre: "Maíz amarillo", color: "#e9b824" }, { id: "p2", nombre: "Soya", color: "#c79a55" }, { id: "p3", nombre: "DDGS", color: "#8a5530" }],
       proveedores: [
         { id: "a1", nombre: "Granos del Norte", prod: "p1", bodega: 1, asignado: 0, descargado: 0, despachadas: 0, circuito: 6 },
@@ -42,9 +50,10 @@
       ],
       viajes: [], arrastre: { actualizado: Date.now(), conCircuito: false }
     };
-    let seed = 11; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const trans = ["Transportes TAGSA", "Fletes del Pacífico", "Transportes Ixchel", "Carga Pesada Quetzal"];
-    const plan = [[0, 230, 0], [1, 130, 6], [2, 170, 3], [3, 30, 18], [4, 0, 26]]; // proveedor, viajes, hora en que empieza
+    if (atl) { S.proveedores[0].nombre = "Harinas de Oriente"; S.proveedores[1].nombre = "Avícola Izabal"; S.proveedores[3].nombre = "Concentrados del Motagua"; }
+    let seed = atl ? 29 : 11; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const trans = atl ? ["Transportes TAGSA", "Fletes del Caribe", "Transportes Izabal"] : ["Transportes TAGSA", "Fletes del Pacífico", "Transportes Ixchel", "Carga Pesada Quetzal"];
+    const plan = atl ? [[0, 160, 0], [1, 90, 4], [2, 70, 8], [3, 25, 16], [4, 0, 26]] : [[0, 230, 0], [1, 130, 6], [2, 170, 3], [3, 30, 18], [4, 0, 26]]; // proveedor, viajes, hora en que empieza
     let boleta = 10001;
     for (const [pi, cant, desde] of plan) {
       const p = S.proveedores[pi];
@@ -340,6 +349,7 @@
   function render(todo = true) {
     const T = totales(), b = S.buque;
     $("#ttl").textContent = b.nombre || "Descarga de buque";
+    renderRegiones(T);
     document.title = (b.nombre ? b.nombre + " · " : "") + "Descarga de buque · TAGSA";
     const prods = S.productos.filter(p => S.proveedores.some(x => x.prod === p.id) || todos().some(v => norm(v.producto) === norm(p.nombre))).map(p => p.nombre).join(", ");
     $("#sub").textContent = [b.viaje, b.muelle, prods].filter(Boolean).join(" · ");
@@ -357,6 +367,7 @@
       [eta, "Fin estimado"]
     ].map(k => `<div class="kpi"><b>${esc(k[0])}</b><span>${esc(k[1])}</span></div>`).join("");
 
+    if (!render.yaAnimo) { render.yaAnimo = true; animarCifras([$("#pct"), ...document.querySelectorAll("#kpis .kpi b, #regiones b")]); }
     renderArrastre(T);
     renderUnidades();
     renderGerente(T);
@@ -377,6 +388,42 @@
 
     if (todo) { renderTabla(); renderForm(); renderSlots(); } else actualizarSlots();
     dibujar();
+  }
+
+  // Cifras que suben de 0 a su valor al abrir la página
+  function animarCifras(els) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    for (const el of els) {
+      const n = el.firstChild; if (!n || n.nodeType !== 3) continue;
+      const txt = n.nodeValue, m = txt.match(/^(\d[\d,]*)(\.\d+)?(.*)$/); if (!m) continue;
+      const fin = parseFloat((m[1] + (m[2] || "")).replace(/,/g, "")), dec = m[2] ? m[2].length - 1 : 0, resto = m[3];
+      const fmt = new Intl.NumberFormat("es-GT", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+      const t0 = performance.now(), dur = 1300;
+      const paso = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); if (el.firstChild !== n) return; n.nodeValue = fmt.format(fin * e) + resto; if (k < 1) requestAnimationFrame(paso); else n.nodeValue = txt; };
+      requestAnimationFrame(paso);
+    }
+  }
+  // Reloj en vivo en el encabezado
+  function reloj() { const el = $("#reloj"); if (!el) return; const d = new Date(); el.querySelector("b").textContent = d.toLocaleTimeString("es-GT", { hour: "2-digit", minute: "2-digit", hour12: false }); const f = d.toLocaleDateString("es-GT", { weekday: "long", day: "numeric", month: "long" }); el.querySelector("span").textContent = f.charAt(0).toUpperCase() + f.slice(1); }
+  setInterval(reloj, 15000); setTimeout(reloj, 0);
+
+  // Pestañas de región con el avance de cada plan
+  function estadoDe(reg) {
+    if (reg.id === REG.id) return S;
+    let x = null; try { x = JSON.parse(localStorage.getItem(reg.clave) || "null"); } catch (e) { }
+    return x && x.buque && x.v >= 2 ? x : (estadoDe.cache[reg.id] || (estadoDe.cache[reg.id] = ejemplo(reg)));
+  }
+  estadoDe.cache = {};
+  function renderRegiones(T) {
+    const el = $("#regiones"); if (!el) return;
+    el.innerHTML = Object.values(REGIONES).map(reg => {
+      let t = T, nom = S.buque.nombre;
+      if (reg.id !== REG.id) { const guard = S; try { S = estadoDe(reg); S.viajes = S.viajes || []; S.arrastre = S.arrastre || {}; S.buque.capBodegas = S.buque.capBodegas || []; S.transportes = S.transportes || []; nom = S.buque.nombre; t = totales(); } catch (e) { t = null; } S = guard; }
+      const pc = t && t.asig ? Math.min(100, t.desc / t.asig * 100) : 0;
+      return `<a class="reg${reg.id === REG.id ? " on" : ""}" href="?region=${reg.id}"${reg.id === REG.id ? ' aria-current="page"' : ""}>
+        <span class="rn">${esc(reg.nombre)}</span><span class="rp">${esc(reg.puerto)} · ${esc(nom || "Sin buque")}</span>
+        <span class="rb"><i style="width:${pc}%"></i></span><b>${nf1.format(pc)}%</b></a>`;
+    }).join("");
   }
 
   function renderArrastre(T) {
@@ -568,7 +615,7 @@
   async function guardarEnLinea() {
     if (!art || soloLectura) return;
     estado("Guardando…", true);
-    try { await art.publish({ "data/estado.json": { content: JSON.stringify(S), contentType: "application/json" } }); estado("Guardado"); }
+    try { await art.publish({ [REG.archivo]: { content: JSON.stringify(S), contentType: "application/json" } }); estado("Guardado"); }
     catch (e) {
       const c = e && e.code;
       if (["not_writer", "not_granted", "capability_disabled", "not_declared"].includes(c)) { soloLectura = true; estado("Guardado en este equipo"); }
@@ -759,7 +806,7 @@
   estado("Guardado en este equipo");
   (async () => {
     let enLinea = null, local = null;
-    try { const r = await fetch("data/estado.json", { cache: "no-store" }); if (r.ok) enLinea = await r.json(); } catch (e) { }
+    try { const r = await fetch(REG.archivo, { cache: "no-store" }); if (r.ok) enLinea = await r.json(); } catch (e) { }
     try { local = JSON.parse(localStorage.getItem(CLAVE) || "null"); } catch (e) { }
     const valido = x => x && x.buque && x.v >= 2;
     let pendiente = false;

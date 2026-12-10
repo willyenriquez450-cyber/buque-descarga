@@ -187,6 +187,10 @@
       if (!narrow && L.h.tot && pw > 86) lb += `<text x="${lx}" y="${lyb - 8}" text-anchor="middle" font-family="Barlow" font-weight="600" font-size="13" fill="#fff" ${halo}>${nf.format(L.h.rest)} TM</text>`;
     });
 
+    // Camiones que van y vienen por el muelle, al fondo
+    { const ty = seaY - 3, ts = Math.max(.6, Math.min(1.1, H / 300));
+      const cam = c => `<g transform="scale(${ts})"><rect x="0" y="-13" width="26" height="11" rx="1.5" fill="${C.sil}" stroke="${c}" stroke-width=".8"/><path d="M27,-2 V-11 h6 l4,5 V-2 Z" fill="${c}"/><circle cx="6" cy="-1" r="2.4" fill="#0b1116"/><circle cx="20" cy="-1" r="2.4" fill="#0b1116"/><circle cx="32" cy="-1" r="2.4" fill="#0b1116"/>${C.luces ? `<circle cx="37" cy="-5" r="1.3" fill="#fff3c4"/>` : ""}</g>`;
+      o += `<g class="trucks">` + [["#e5842f", 0], ["#2a6cb4", -5], ["#e5842f", -10]].map(([c, dl]) => `<g transform="translate(0,${ty})"><g class="drive" style="animation-delay:${dl}s">${cam(c)}</g></g>`).join("") + `</g>`; }
     let wv = `M0,${seaY}`;
     for (let wx = 0; wx <= W + 40; wx += 40) wv += ` q10,-4 20,0 t20,0`;
     o += `<path d="${wv} V${H} H0 Z" fill="url(#mar)"/>`; // mar detrás
