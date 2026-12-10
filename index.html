@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" type="image/png" href="img/favicon.png">
-<link rel="stylesheet" href="css/estilos.css?v=2612101624">
+<link rel="stylesheet" href="css/estilos.css?v=2612101633">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -33,11 +33,11 @@
       <button class="pri adm" id="ex">Exportar Excel</button>
     </div>
   </div>
-  <div class="fig" id="fig" role="img" aria-label="Buque granelero con sus bodegas y el producto que queda en cada una"><svg id="ship"></svg></div>
+    <div class="fig" id="fig" role="img" aria-label="Buque granelero con sus bodegas y el producto que queda en cada una"><svg id="ship"></svg></div>
 </header>
 
-<div class="fija" id="fija" aria-hidden="true">
-  <div class="wrap fi">
+<div id="navSentinel"></div>
+<nav class="tabs" id="tabs" aria-label="Secciones"><div class="fija" id="fija" aria-hidden="true"><div class="wrap fi">
     <img src="img/favicon.png" alt="">
     <div class="fn"><b id="fNom"></b><span id="fSub"></span></div>
     <div class="fp"><b id="fPct"></b><span class="track"><i id="fPg"></i></span></div>
@@ -45,9 +45,11 @@
     <div class="fk"><b id="fCirc"></b><span>en circuito</span></div>
     <div class="fk fe"><b id="fEta"></b><span>fin estimado</span></div>
   </div>
-</div>
+</div><div class="wrap tl" role="tablist"><button role="tab" class="tab" data-tab="resumen" id="tab-resumen" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h4l2 5 4-12 2 7h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="tt"><b>Resumen</b><small>Barco, alertas y arrastre</small></span><i class="bd" id="bd-resumen" hidden></i></button><button role="tab" class="tab" data-tab="unidades" id="tab-unidades" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 16V7h11v9M13 10h4l4 4v2h-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="6.5" cy="17.5" r="2" fill="currentColor"/><circle cx="17" cy="17.5" r="2" fill="currentColor"/></svg><span class="tt"><b>Unidades</b><small>Circuito, transportes y bitácora</small></span><i class="bd" id="bd-unidades" hidden></i></button><button role="tab" class="tab" data-tab="avance" id="tab-avance" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="tt"><b>Avance</b><small>Producto, bodegas e historial</small></span><i class="bd" id="bd-avance" hidden></i></button><button role="tab" class="tab adm" data-tab="config" id="tab-config" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="tt"><b>Configuración</b><small>Proveedores, pilotos y buque</small></span><i class="bd" id="bd-config" hidden></i></button></div></nav>
 
-<section class="stats">
+
+
+<section class="stats" data-v="resumen">
   <div class="wrap">
     <div class="prog">
       <div class="pct num" id="pct">0<small>%</small></div>
@@ -58,15 +60,15 @@
 </section>
 
 <main class="wrap">
-  <section class="sec ger" id="gerente">
+  <section class="sec ger" id="gerente" data-v="resumen">
     <div class="card gcard alertas"><div class="head"><h2>Alertas</h2><small class="note" id="alN"></small></div><p class="upd" id="alUpd"></p><ul class="al" id="alertas"></ul></div>
     <div class="card gcard"><div class="head"><h2>Semáforo por transporte</h2></div><div id="sema"></div><p class="note" style="margin:8px 0 0">Verde: 70% o más de sus unidades activas. Amarillo: 40% a 69%. Rojo: menos de 40% o unidades fuera de la operación.</p></div>
     <div class="card gcard"><div class="head"><h2>Meta de fin</h2></div>
       <label class="note" style="display:grid;gap:5px">¿A qué hora debemos terminar?<input type="datetime-local" id="meta"></label>
       <div id="metaOut"></div></div>
   </section>
-  <p class="note" id="smp" hidden style="margin-top:16px">Los datos que ves son de ejemplo: cámbialos abajo o importa tu Excel.</p>
-  <section class="arrbar adm" id="arrastre">
+  <p class="note" id="smp" hidden style="margin-top:16px" data-v="resumen">Los datos que ves son de ejemplo: cámbialos en Configuración o importa tu Excel.</p>
+  <section class="arrbar adm" id="arrastre" data-v="resumen">
     <div class="arrrow">
       <h2>Arrastre general</h2>
       <span class="pill" id="arrInfo">Sin arrastre cargado</span>
@@ -86,13 +88,13 @@
     </div>
   </section>
 
-  <section class="sec" style="padding-top:22px">
+  <section class="sec" style="padding-top:22px" data-v="unidades">
     <div class="card unid">
       <div class="head"><h2>Unidades en circuito</h2><small class="note" id="unidRef"></small></div>
       <div class="unums" id="unums"></div>
       <div class="ublq"><label class="fecha">Fecha <input type="date" id="ufecha" aria-label="Fecha de unidades en circuito"></label><div class="bq" id="ublq" role="group" aria-label="Bloque de 4 horas"></div></div>
       <div class="ufil">
-        <input id="ubus" type="search" placeholder="Buscar placa o piloto" aria-label="Buscar placa o piloto">
+        <input id="ubus" type="search" placeholder="Buscar placa, piloto o número de unidad" aria-label="Buscar placa o piloto">
         <select id="utra" aria-label="Filtrar por transporte"><option value="">Todos los transportes</option></select>
         <select id="uest" aria-label="Filtrar por estado"><option value="">Todos</option><option value="c">En circuito</option><option value="d">Dentro (sin salir)</option><option value="f">Sin salidas en el bloque</option></select>
       </div>
@@ -102,17 +104,17 @@
     </div>
   </section>
 
-  <section class="sec grid2" style="padding-top:0">
+  <section class="sec grid2" style="padding-top:0" data-v="unidades">
     <div class="card"><div class="head"><h2>Por transporte</h2><small class="note" id="transNota"></small></div><div id="trans"></div></div>
     <div class="card"><div class="head"><h2>Bitácora cada 4 horas</h2><label class="fecha">Fecha <input type="date" id="fechaBita" aria-label="Fecha de la bitácora"></label></div><div class="cols c6" id="horas"></div><div id="bita"></div></div>
   </section>
 
-  <section class="sec grid2" style="padding-top:0">
+  <section class="sec grid2" style="padding-top:22px" data-v="avance">
     <div class="card"><h2>Avance por producto</h2><div id="byp"></div></div>
     <div class="card"><h2>Avance por bodega</h2><div id="byb"></div></div>
   </section>
 
-  <section class="sec" id="historial" style="padding-top:0">
+  <section class="sec" id="historial" style="padding-top:0" data-v="avance">
     <div class="card hist">
       <div class="head"><h2>Historial de buques</h2>
         <div class="acts"><input id="histBus" type="search" placeholder="Buscar buque" aria-label="Buscar buque en el historial"><button class="pri adm" id="cerrar2">Terminar buque y guardar</button></div></div>
@@ -121,7 +123,7 @@
     </div>
   </section>
 
-  <section class="sec adm" style="padding-top:0">
+  <section class="sec adm" style="padding-top:0" data-v="config">
     <div class="card">
       <div class="head"><h2>Proveedores</h2><div class="acts"><label class="btn" for="fiProv" title="Agregar Excel de proveedores"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6z" fill="#1d7a46"/><path d="M15 2v5h5" fill="#5fbf86"/><path d="M9 11l5 7m0-7l-5 7" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg> Agregar Excel<input id="fiProv" type="file" accept=".xlsx,.xls,.csv" hidden></label><button class="pri" id="addp">+ Agregar proveedor</button></div></div>
       <p class="note" style="margin-top:0" id="provNota">Lo asignado lo pones tú. Descargado y despachadas se llenan solos con el arrastre.</p>
@@ -130,7 +132,7 @@
     </div>
   </section>
 
-  <section class="sec adm" style="padding-top:0">
+  <section class="sec adm" style="padding-top:0" data-v="config">
     <div class="card">
       <div class="head"><h2>Transportes y listados de pilotos</h2><small class="note">Hasta 5 transportes</small></div>
       <p class="note" style="margin-top:0">Sube el Excel con el listado de pilotos de cada transporte (Piloto, Placa, Licencia, Teléfono). Con las placas, el tablero sabe de qué transporte es cada viaje del arrastre y cuántos viajes lleva cada piloto.</p>
@@ -138,7 +140,7 @@
     </div>
   </section>
 
-  <section class="sec grid2 adm" style="padding-top:0">
+  <section class="sec grid2 adm" style="padding-top:0" data-v="config">
     <div class="card"><h2>Buque y operación</h2><div class="form" id="bf">
       <label>Nombre del buque<input data-b="nombre"></label>
       <label>Carga total del buque (TM)<input data-b="total" type="number" min="0" step="any" placeholder="Ej. 35000"></label>
@@ -152,7 +154,7 @@
     <div class="card"><h2>Productos</h2><div class="prods" id="pl"></div><button id="addpr" style="margin-top:12px">+ Agregar producto</button></div>
   </section>
 </main>
-<footer class="wrap adm">
+<footer class="wrap adm" data-v="config">
   <p class="note">TAGSA · Transporte a Granel, S.A. · Control de descarga de buques</p>
   <details><summary>Formato del Excel</summary>
   <p class="note"><b>Arrastre general</b>: una fila por viaje. Columnas que reconoce: Boleta, Fecha, Hora salida (o Fecha y hora), Hora entrada, Transporte, Placa, Piloto, Proveedor, Producto, Bodega, Peso neto (TM o kg; si pasa de 200 lo toma como kg). También sirve Peso bruto y Tara. Usa <b>plantilla_arrastre.xlsx</b> como guía.</p>
@@ -161,7 +163,7 @@
 <div class="toast" id="toast" role="status"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="truck" viewBox="0 0 38 22"><rect x="1" y="3" width="23" height="12" rx="2" fill="currentColor"/><rect x="1" y="3" width="23" height="3" rx="1" fill="#fff" opacity=".25"/><path d="M25 6h7l5 5v5H25z" fill="#d8e1e5"/><rect x="27" y="7.5" width="5" height="3.5" rx=".5" fill="#2b4654"/><rect x="0" y="15" width="37" height="2" fill="#2a3940"/><circle cx="7" cy="18" r="3.2" fill="#141c20" stroke="#5c6b72"/><circle cx="16" cy="18" r="3.2" fill="#141c20" stroke="#5c6b72"/><circle cx="31" cy="18" r="3.2" fill="#141c20" stroke="#5c6b72"/></symbol></svg>
 <input id="fiPil" type="file" accept=".xlsx,.xls,.csv" hidden>
-<script src="js/barco.js?v=2612101624"></script>
-<script src="js/app.js?v=2612101624"></script>
+<script src="js/barco.js?v=2612101633"></script>
+<script src="js/app.js?v=2612101633"></script>
 </body>
 </html>

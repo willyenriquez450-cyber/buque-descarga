@@ -316,9 +316,10 @@ body.pres .reloj b{font-size:40px}
 @media(min-width:701px) and (max-width:1100px){.top{align-items:center}}
 
 /* Barra fija con el avance */
-.fija{position:fixed;left:0;right:0;top:0;z-index:15;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line);box-shadow:0 6px 20px rgba(15,26,36,.08);transform:translateY(-110%);transition:transform .3s ease}
+.fija{display:none;border-bottom:1px solid var(--line)}
 .fija::before{content:"";display:block;height:3px;background:linear-gradient(90deg,var(--blue2) 0 45%,var(--acc) 45% 75%,var(--neg) 75%)}
-.fija.on{transform:none}
+.fija.on{display:block;animation:baja .25s ease-out both}
+@keyframes baja{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 .fi{display:grid;grid-template-columns:auto minmax(0,1.3fr) minmax(0,1.6fr) auto auto auto;gap:6px 22px;align-items:center;padding-block:8px}
 .fi img{width:34px;height:34px;object-fit:contain}
 .fn b{display:block;font:700 19px/1.1 "Barlow Condensed",sans-serif;color:var(--neg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -344,3 +345,33 @@ body.pres .fija{display:none}
 .upd svg{width:16px;height:16px;flex:none;margin-top:2px;color:var(--blue2)}
 .upd b{color:var(--ink)}
 .upd.viejo{background:rgba(229,132,47,.13)}.upd.viejo svg,.upd.viejo b{color:var(--acc2)}
+
+/* Ventanas (pestañas) */
+.tabs{position:sticky;top:0;z-index:16;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line);box-shadow:0 2px 10px rgba(15,26,36,.05)}
+.tl{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px;padding-block:8px}
+.tab{position:relative;min-height:54px;justify-content:flex-start;gap:10px;padding:6px 14px;border-radius:12px;border:1px solid transparent;background:transparent;text-align:left}
+.tab svg{width:24px;height:24px;flex:none;color:var(--mut)}
+.tab .tt{display:grid;line-height:1.15}
+.tab .tt b{font:700 17px "Barlow Condensed",sans-serif;letter-spacing:.3px}
+.tab .tt small{font-size:12px;color:var(--mut);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tab:hover{background:var(--panel2);border-color:var(--line);color:var(--ink)}
+.tab[aria-selected=true]{background:var(--blue2);border-color:var(--blue2);color:#fff;box-shadow:0 6px 18px rgba(31,90,166,.25)}
+.tab[aria-selected=true] svg,.tab[aria-selected=true] small{color:#d8e6f7}
+.tab[aria-selected=true]::after{content:"";position:absolute;left:14px;right:14px;bottom:-9px;height:3px;border-radius:3px;background:var(--acc)}
+.tab .bd{position:absolute;top:6px;right:8px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--acc);color:#fff;font:700 12px/22px Barlow,sans-serif;font-style:normal;text-align:center}
+.tab .bd.r{background:#e03d3d}
+[data-v][hidden]{display:none !important}
+body[data-tab]:not([data-tab=resumen]) .fig{display:none}
+body:not([data-tab=resumen]) main > section:first-of-type{padding-top:22px !important}
+@media(max-width:700px){
+  .tl{gap:4px;padding-block:6px}
+  .tab{flex-direction:column;justify-content:center;gap:2px;padding:6px 2px;min-height:56px;text-align:center}
+  .tab .tt small{display:none}.tab .tt b{font-size:14px}
+  .tab svg{width:22px;height:22px}
+  .tab .bd{top:3px;right:4px;min-width:18px;height:18px;font-size:11px;line-height:18px;padding:0 4px}
+}
+@media(prefers-reduced-motion:no-preference){[data-v]:not([hidden]){animation:sube .35s ease-out both}}
+body.pres .tabs{display:none}
+
+.un{font-style:normal;font:700 12px Barlow,sans-serif;color:#fff;background:var(--blue2);border-radius:6px;padding:1px 6px;margin-right:6px;vertical-align:1px;letter-spacing:0}
+.uls .un{font-size:11px;padding:0 5px}

@@ -81,3 +81,7 @@ Arriba hay una pestaña por región. Cada plan guarda sus propios datos (arrastr
 Cuando termines un buque, dale **Terminar buque y guardar** (en "Buque y operación" o en "Historial de buques"). Se guarda el resumen (TM, viajes, duración, ritmo, por transporte y por producto) y todos los viajes. El tablero queda listo para el siguiente buque y tus listados de pilotos se quedan. Desde el historial puedes buscar un buque, ver su detalle, bajar su Excel, abrirlo otra vez en el tablero o borrarlo.
 
 Los datos se guardan en el navegador de cada equipo. Para pasarlos a otro equipo, usa Exportar/Importar Excel.
+
+## Ventanas
+
+La página está en 4 ventanas: **Resumen** (barco, cifras, alertas, semáforo, meta y arrastre), **Unidades** (unidades en circuito, por transporte y bitácora), **Avance** (producto, bodegas e historial) y **Configuración** (proveedores, listados de pilotos, buque y productos). Cada unidad lleva su número (#1, #2…) según el orden en el listado de su transporte.

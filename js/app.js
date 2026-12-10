@@ -112,6 +112,16 @@
     return S.transportes.slice(0, 5);
   }
   const nombreSlot = (t, i) => t.nombre || `Transporte ${i + 1}`;
+  // Número de unidad: el orden de la placa en el listado de su transporte (#1, #2…)
+  let _mpCache = null, _mpKey = "";
+  function numUnidad(placa) {
+    if (!placa) return 0;
+    const key = (S.transportes || []).map(t => (t.pilotos || []).length + (t.fecha || 0)).join("|");
+    if (key !== _mpKey) { _mpKey = key; _mpCache = {}; slots().forEach(t => t.pilotos.forEach((p, j) => { if (p.placa) _mpCache[norm(p.placa)] = j + 1; })); }
+    return _mpCache[norm(placa)] || 0;
+  }
+  const conNum = placa => { const n = numUnidad(placa); return n ? `#${n} · ${placa}` : (placa || ""); };
+  const numHtml = placa => { const n = numUnidad(placa); return n ? `<em class="un">#${n}</em>` : ""; };
   function mapaPlacas() {
     const m = {};
     slots().forEach((t, i) => { for (const p of t.pilotos) if (p.placa) m[norm(p.placa)] = { i, t, p }; });
@@ -388,6 +398,8 @@
       [eta, "Fin estimado"]
     ].map(k => `<div class="kpi"><b>${esc(k[0])}</b><span>${esc(k[1])}</span></div>`).join("");
 
+    { const U0 = unidades(), enc = U0.lista.filter(u => u.est === "c" || u.est === "d").length, bu = $("#bd-unidades"); bu.hidden = !enc; bu.textContent = enc;
+      const nh = (S.historial || []).length, ba = $("#bd-avance"); ba.hidden = !nh; ba.textContent = nh; }
     $("#fNom").textContent = b.nombre || "Descarga de buque";
     $("#fSub").textContent = $("#estado").textContent;
     $("#fPct").textContent = nf1.format(T.pct * 100) + "%";
@@ -459,7 +471,7 @@
     S.muestra = false; fechaSel = null; bloqueSel = null;
     guardarLocal(); render(true); programarGuardado();
     toast(`${R.nombre} guardado en el historial`);
-    document.getElementById("historial").scrollIntoView({ behavior: "smooth", block: "start" });
+    irTab("avance");
   }
   const fechaCorta = t => new Date(t).toLocaleDateString("es-GT", { day: "numeric", month: "short", year: "numeric" });
   function renderHistorial() {
@@ -524,7 +536,7 @@
     for (const v of sal) { const k = v.transporte || "Sin transporte"; const o = porT[k] || (porT[k] = { n: 0, tm: 0, ult: 0, h1: 0, placas: new Set(), pp: {} }); o.n++; o.tm += v.tm; o.ult = Math.max(o.ult, v.hora); if (v.hora > hace1) o.h1++; if (v.placa) { o.placas.add(v.placa); const q = o.pp[v.placa] || (o.pp[v.placa] = { placa: v.placa, piloto: v.piloto, n: 0, tm: 0 }); q.n++; q.tm += v.tm; if (!q.piloto && v.piloto) q.piloto = v.piloto; } }
     const lista = Object.entries(porT).sort((a, b) => b[1].tm - a[1].tm), maxTm = lista[0][1].tm;
     $("#trans").innerHTML = lista.map(([t, o]) => `<div class="row rt"><div><span class="sw" style="background:${colorTrans(t)}"></span>${esc(t)}<br><small>último ${esc(diaHora(o.ult))}${o.placas.size ? ` · ${o.placas.size} ${o.placas.size === 1 ? "camión" : "camiones"}` : ""}</small></div><div class="bar"><i style="width:${o.tm / maxTm * 100}%;background:${colorTrans(t)}"></i></div><small><b class="cnt" style="font-size:22px">${nf.format(o.n)}</b> unid. · ${nf.format(o.tm)} TM<br>${o.h1} en la última hora</small>${(() => { const top = Object.values(o.pp).sort((a, b) => b.tm - a.tm)[0], u = o.placas.size;
-      return `<div class="tst"><span><b>${nf1.format(o.tm / o.n)} TM</b> promedio por viaje</span>${u ? `<span><b>${nf.format(o.tm / u)} TM</b> promedio por unidad</span>` : ""}${top ? `<span class="top" title="Unidad que más lleva"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v3a5 5 0 0 1-10 0zM5 5H3v1a4 4 0 0 0 4 4M19 5h2v1a4 4 0 0 1-4 4M12 12v4M8 20h8M9 16h6v4H9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>La que más lleva: <b>${esc(top.placa)}</b>${top.piloto ? ` · ${esc(top.piloto)}` : ""} · ${nf.format(top.n)} viajes · ${nf.format(top.tm)} TM</span>` : ""}</div>`; })()}</div>`).join("");
+      return `<div class="tst"><span><b>${nf1.format(o.tm / o.n)} TM</b> promedio por viaje</span>${u ? `<span><b>${nf.format(o.tm / u)} TM</b> promedio por unidad</span>` : ""}${top ? `<span class="top" title="Unidad que más lleva"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v3a5 5 0 0 1-10 0zM5 5H3v1a4 4 0 0 0 4 4M19 5h2v1a4 4 0 0 1-4 4M12 12v4M8 20h8M9 16h6v4H9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>La que más lleva: <b>${esc(conNum(top.placa))}</b>${top.piloto ? ` · ${esc(top.piloto)}` : ""} · ${nf.format(top.n)} viajes · ${nf.format(top.tm)} TM</span>` : ""}</div>`; })()}</div>`).join("");
     $("#transNota").textContent = "Toda la operación";
     // Bitácora cada 4 horas del día elegido
     const ymd = t => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
@@ -544,7 +556,7 @@
     const totDia = bloques.reduce((a, b) => a + b.tm, 0), nDia = bloques.reduce((a, b) => a + b.n, 0);
     const fechaTxt = new Date(d0).toLocaleDateString("es-GT", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
     $("#bita").innerHTML = `<p class="note" style="margin:0 0 4px">${esc(fechaTxt)} · ${nf.format(nDia)} unidades · ${esc(nf.format(totDia))} TM</p>` + (conDatos.length ? `<div class="bita">` + conDatos.map(b => { const ts = Object.entries(b.por).sort((a, c) => c[1].n - a[1].n);
-      return `<div class="hr"><span>${esc(hhmm(b.ini))} – ${new Date(b.fin).getHours() === 0 ? "24:00" : esc(hhmm(b.fin))}</span><small>${b.n} unidades · ${esc(nf.format(b.tm))} TM</small></div>` + ts.map(([t, o]) => `<details class="bt"><summary class="ln"><span class="sw" style="background:${colorTrans(t)}"></span><span>${esc(t)} sacó <b>${o.n}</b> ${o.n === 1 ? "unidad" : "unidades"}</span><small>${esc(nf1.format(o.tm))} TM</small></summary><div class="uls">${o.vs.sort((a, c) => a.hora - c.hora).map(v => `<span title="${esc(v.piloto || "")}${v.boleta ? " · boleta " + esc(v.boleta) : ""}"><b>${esc(hhmm(v.hora))}</b> ${esc(v.placa || "s/placa")}${v.piloto ? ` · ${esc(v.piloto)}` : ""} <i>${esc(nf1.format(v.tm))} TM</i></span>`).join("")}</div></details>`).join(""); }).join("") + `</div>` : `<div class="empty">No hay viajes en esa fecha.</div>`);
+      return `<div class="hr"><span>${esc(hhmm(b.ini))} – ${new Date(b.fin).getHours() === 0 ? "24:00" : esc(hhmm(b.fin))}</span><small>${b.n} unidades · ${esc(nf.format(b.tm))} TM</small></div>` + ts.map(([t, o]) => `<details class="bt"><summary class="ln"><span class="sw" style="background:${colorTrans(t)}"></span><span>${esc(t)} sacó <b>${o.n}</b> ${o.n === 1 ? "unidad" : "unidades"}</span><small>${esc(nf1.format(o.tm))} TM</small></summary><div class="uls">${o.vs.sort((a, c) => a.hora - c.hora).map(v => `<span title="${esc(v.piloto || "")}${v.boleta ? " · boleta " + esc(v.boleta) : ""}"><b>${esc(hhmm(v.hora))}</b> ${numHtml(v.placa)}${esc(v.placa || "s/placa")}${v.piloto ? ` · ${esc(v.piloto)}` : ""} <i>${esc(nf1.format(v.tm))} TM</i></span>`).join("")}</div></details>`).join(""); }).join("") + `</div>` : `<div class="empty">No hay viajes en esa fecha.</div>`);
   }
 
   // ---------- Panel del gerente ----------
@@ -567,7 +579,7 @@
       return `<div class="sem ${k}"><span class="dot"></span><div>${esc(t)}<small>${o.act} de ${base} activas · vuelta ${vp ? esc(dur(vp)) : "—"}${o.par.length ? ` · <b style="color:#d63c3c">${o.par.length} fuera</b>` : ""}</small></div><div class="num">${esc(nf.format(o.tm3 / 3))}<small> TM/h</small></div><div class="mbar"><i style="width:${Math.min(100, util * 100)}%"></i></div></div>`;
     }).join("") : `<div class="empty">Sube listados y arrastre para ver cómo va cada transporte.</div>`;
     // Alertas
-    for (const [t, o] of filas) if (o.par.length) al.push(["r", `${t} sacó ${o.par.length} ${o.par.length === 1 ? "unidad" : "unidades"} de la operación`, `Más de 4 h sin aparecer en el arrastre: ` + o.par.sort((a, b) => a.last - b.last).slice(0, 6).map(u => `${u.placa || u.piloto} (${dur(ahora - u.last)}, último viaje ${hhmm(u.last)})`).join(", ") + (o.par.length > 6 ? "…" : "")]);
+    for (const [t, o] of filas) if (o.par.length) al.push(["r", `${t} sacó ${o.par.length} ${o.par.length === 1 ? "unidad" : "unidades"} de la operación`, `Más de 4 h sin aparecer en el arrastre: ` + o.par.sort((a, b) => a.last - b.last).slice(0, 6).map(u => `${u.placa ? conNum(u.placa) : u.piloto} (${dur(ahora - u.last)}, último viaje ${hhmm(u.last)})`).join(", ") + (o.par.length > 6 ? "…" : "")]);
     for (const [t, o] of filas) if (o.abi && o.abi.length) { const L = o.abi.sort((a, b) => a.entrada - b.entrada), viejo = ahora - L[0].entrada; al.push([viejo > 2 * 3600e3 ? "r" : "a", `${t}: ${L.length} ${L.length === 1 ? "unidad no ha" : "unidades no han"} cerrado peso`, `Entraron a la operación y todavía no salen: ` + L.slice(0, 6).map(u => `${u.placa || u.piloto} (entró ${hhmm(u.entrada)}, hace ${dur(ahora - u.entrada)})`).join(", ") + (L.length > 6 ? "…" : "")]); }
     if (r0 > 0 && r1 < r0 * .8) al.push(["r", `El ritmo bajó ${nf.format((1 - r1 / r0) * 100)}% en las últimas 2 h`, `${nf.format(r1)} TM/h ahora contra ${nf.format(r0)} TM/h antes.`]);
     else if (r0 > 0 && r1 > r0 * 1.15) al.push(["v", `El ritmo subió ${nf.format((r1 / r0 - 1) * 100)}% en las últimas 2 h`, `${nf.format(r1)} TM/h ahora contra ${nf.format(r0)} TM/h antes.`]);
@@ -626,13 +638,13 @@
     const q = norm($("#ubus").value), fe = $("#uest").value, ft = sel.value;
     $("#uFecha").textContent = "(bloque)";
     const orden = { d: 0, c: 1, f: 2 };
-    const filas = L.filter(u => (!q || norm(u.placa).includes(q) || norm(u.piloto).includes(q)) && (!fe || u.est === fe) && (!ft || u.transporte === ft))
+    const filas = L.filter(u => (!q || norm(u.placa).includes(q) || norm(u.piloto).includes(q) || String(numUnidad(u.placa)) === q) && (!fe || u.est === fe) && (!ft || u.transporte === ft))
       .sort((a, b) => orden[a.est] - orden[b.est] || b.last - a.last);
     const etiqueta = { c: "En circuito", d: "Sin cerrar peso", f: "Sin salidas" };
     $("#utb").innerHTML = filas.slice(0, 400).map(u => {
       const hoy = u.enB;
       const ch = hoy.slice(-8).map(h => `<span>${esc(hhmm(h))}</span>`).join("") + (hoy.length > 8 ? `<em>+${hoy.length - 8}</em>` : "") || `<em>—</em>`;
-      return `<tr><td><span class="est ${u.est}"><i></i>${etiqueta[u.est]}</span></td><td class="pl">${esc(u.placa || "—")}</td><td>${esc(u.piloto || "—")}</td><td><span class="sw" style="background:${colorTrans(u.transporte || "")}"></span>${esc(u.transporte || "—")}</td><td class="n"><b>${u.enB.length}</b></td><td class="n">${u.salidas.length}</td><td class="n">${esc(nf.format(u.tmB))}</td><td>${u.last ? esc(diaHora(u.last)) : (u.entrada ? "entró " + esc(hhmm(u.entrada)) : "—")}</td><td class="n">${u.vuelta ? esc(dur(u.vuelta)) : "—"}</td><td><div class="chips">${ch}</div></td></tr>`;
+      return `<tr><td><span class="est ${u.est}"><i></i>${etiqueta[u.est]}</span></td><td class="pl">${numHtml(u.placa)}${esc(u.placa || "—")}</td><td>${esc(u.piloto || "—")}</td><td><span class="sw" style="background:${colorTrans(u.transporte || "")}"></span>${esc(u.transporte || "—")}</td><td class="n"><b>${u.enB.length}</b></td><td class="n">${u.salidas.length}</td><td class="n">${esc(nf.format(u.tmB))}</td><td>${u.last ? esc(diaHora(u.last)) : (u.entrada ? "entró " + esc(hhmm(u.entrada)) : "—")}</td><td class="n">${u.vuelta ? esc(dur(u.vuelta)) : "—"}</td><td><div class="chips">${ch}</div></td></tr>`;
     }).join("") || `<tr><td colspan="10" class="note">Ninguna unidad coincide con el filtro.</td></tr>`;
   }
 
@@ -766,7 +778,7 @@
   $("#ufecha").addEventListener("change", e => { if (!e.target.value) return; fechaSel = e.target.value; bloqueSel = 0; const [y, m, d] = fechaSel.split("-").map(Number); const sal = salidos().filter(v => v.hora >= new Date(y, m - 1, d).getTime() && v.hora < new Date(y, m - 1, d + 1).getTime()); if (sal.length) bloqueSel = new Date(Math.max(...sal.map(v => v.hora))).getHours() / 4 | 0; render(false); });
   $("#meta").addEventListener("change", e => { S.buque.meta = e.target.value; cambio(false, true); });
   const ponerPres = on => { document.body.classList.toggle("pres", on); $("#pres span").textContent = on ? "Salir de presentación" : "Presentación"; dibujar(); };
-  $("#pres").onclick = () => { const on = !document.body.classList.contains("pres"); ponerPres(on); try { history.replaceState(null, "", on ? "#presentacion" : location.pathname + location.search); } catch (e) { } if (on && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => { }); else if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => { }); };
+  $("#pres").onclick = () => { const on = !document.body.classList.contains("pres"); if (on) irTab("resumen", true); ponerPres(on); try { history.replaceState(null, "", on ? "#presentacion" : location.pathname + location.search); } catch (e) { } if (on && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => { }); else if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => { }); };
   if (location.hash === "#presentacion") ponerPres(true);
   $("#utra").addEventListener("change", () => renderUnidades());
   $("#uest").addEventListener("change", () => renderUnidades());
@@ -894,7 +906,24 @@
   document.addEventListener("click", e => { if (!menu.contains(e.target) && e.target !== mb) cerrarMenu(); else if (e.target.closest("#menuActs button")) setTimeout(cerrarMenu, 150); });
   document.addEventListener("keydown", e => { if (e.key === "Escape") cerrarMenu(); });
   // Barra fija: aparece cuando el avance ya no se ve
-  if ("IntersectionObserver" in window) new IntersectionObserver(([en]) => { const on = !en.isIntersecting && en.boundingClientRect.top < 0; $("#fija").classList.toggle("on", on); $("#fija").setAttribute("aria-hidden", !on); }).observe($(".stats"));
+  // Ventanas (pestañas)
+  const TABS = ["resumen", "unidades", "avance", "config"];
+  let tabAct = "resumen", statsVisible = true;
+  const ponerFija = () => { const on = tabAct !== "resumen" || !statsVisible; $("#fija").classList.toggle("on", on); $("#fija").setAttribute("aria-hidden", !on); };
+  function irTab(t, sinScroll) {
+    if (!TABS.includes(t) || (t === "config" && document.body.classList.contains("pres"))) t = "resumen";
+    tabAct = t; document.body.dataset.tab = t;
+    for (const el of document.querySelectorAll("[data-v]")) el.hidden = el.dataset.v !== t;
+    for (const b of document.querySelectorAll(".tab")) b.setAttribute("aria-selected", b.dataset.tab === t);
+    try { localStorage.setItem("tagsa-tab", t); history.replaceState(null, "", location.pathname + location.search + (t === "resumen" ? "" : "#" + t)); } catch (e) { }
+    if (!sinScroll) { const nav = $("#tabs"); const y = t === "resumen" ? 0 : nav.offsetTop; if (scrollY > y) scrollTo({ top: y, behavior: "smooth" }); }
+    ponerFija(); if (t === "resumen") requestAnimationFrame(dibujar);
+  }
+  $("#tabs").addEventListener("click", e => { const b = e.target.closest(".tab"); if (b) irTab(b.dataset.tab); });
+  $("#tabs").addEventListener("keydown", e => { if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return; const vis = [...document.querySelectorAll(".tab")].filter(b => b.offsetParent); const k = vis.findIndex(b => b.dataset.tab === tabAct); const n = vis[(k + (e.key === "ArrowRight" ? 1 : vis.length - 1)) % vis.length]; irTab(n.dataset.tab); n.focus(); });
+  // La franja con el avance aparece cuando la barra de ventanas queda pegada arriba, o fuera de Resumen
+  if ("IntersectionObserver" in window) new IntersectionObserver(([en]) => { statsVisible = en.isIntersecting || en.boundingClientRect.top > 0; ponerFija(); }).observe($("#navSentinel"));
+  { const h = location.hash.slice(1); let g = null; try { g = localStorage.getItem("tagsa-tab"); } catch (e) { } irTab(TABS.includes(h) ? h : (h === "presentacion" ? "resumen" : (g || "resumen")), true); }
   $("#cerrar").onclick = cerrarBuque;
   $("#cerrar2").onclick = cerrarBuque;
   $("#histBus").addEventListener("input", renderHistorial);
@@ -909,7 +938,7 @@
       const resto = S.historial.filter(x => x !== h);
       if (S.viajes.length) { const datos = JSON.parse(JSON.stringify(S)); delete datos.historial; resto.unshift({ id: uid(), cerrado: Date.now(), region: REG.id, resumen: resumenActual(), datos }); }
       S = JSON.parse(JSON.stringify(h.datos)); S.historial = resto; fechaSel = null; bloqueSel = null;
-      guardarLocal(); render(true); programarGuardado(); scrollTo({ top: 0, behavior: "smooth" }); toast(`${h.resumen.nombre} abierto en el tablero`);
+      guardarLocal(); render(true); programarGuardado(); irTab("resumen"); toast(`${h.resumen.nombre} abierto en el tablero`);
     }
   });
 
