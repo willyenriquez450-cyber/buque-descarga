@@ -49,7 +49,7 @@
         { id: "a4", nombre: "Pecuaria El Sauce", prod: "p2", bodega: 4, asignado: 0, descargado: 0, despachadas: 0, circuito: 3 },
         { id: "a5", nombre: "Nutrimix", prod: "p3", bodega: 5, asignado: 0, descargado: 0, despachadas: 0, circuito: 2 }
       ],
-      viajes: [], arrastre: { actualizado: Date.now(), conCircuito: false }
+      viajes: [], arrastre: { actualizado: Date.now(), conCircuito: true }
     };
     if (atl) { S.proveedores[0].nombre = "Harinas de Oriente"; S.proveedores[1].nombre = "Avícola Izabal"; S.proveedores[3].nombre = "Concentrados del Motagua"; }
     let seed = atl ? 29 : 11; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -64,6 +64,9 @@
       }
     }
     S.viajes.sort((a, b) => a.hora - b.hora);
+    // Algunas unidades adentro que todavía no cierran peso
+    { const ultP = {}; for (const v of S.viajes) ultP[v.placa] = v; const cand = Object.values(ultP).filter(v => Date.now() - v.hora > 50 * 6e4 && Date.now() - v.hora < 3 * 3600e3);
+      cand.slice(0, 5).forEach((v, i) => S.viajes.push({ boleta: String(boleta++), entrada: Date.now() - (15 + i * 17) * 6e4, hora: null, sinPeso: true, transporte: v.transporte, placa: v.placa, proveedor: v.proveedor, producto: v.producto, bodega: v.bodega, tm: 0 })); }
     // Listados de pilotos de ejemplo (uno por transporte)
     const nom = ["Juan", "Carlos", "Luis", "José", "Mario", "Pedro", "Edgar", "Byron", "Selvin", "Marvin", "Óscar", "Erick"], ape = ["López", "García", "Pérez", "Morales", "Ramírez", "Hernández", "Cifuentes", "Ajú", "Chávez", "Orellana", "Barrios", "Tzul"];
     S.transportes = trans.map((t, ti) => ({ id: "t" + ti, nombre: t, archivo: "ejemplo.xlsx", fecha: Date.now(), pilotos: [...new Set(S.viajes.filter(v => v.transporte === t).map(v => v.placa))].map(pl => ({ piloto: `${nom[Math.floor(r() * nom.length)]} ${ape[Math.floor(r() * ape.length)]}`, placa: pl, licencia: "A-" + (100000 + Math.floor(r() * 899999)), telefono: "" })) }));
@@ -225,12 +228,15 @@
       if (!tm && m.bruto != null) tm = num(g("bruto")) - num(g("tara"));
       if (m.kg || tm > 200) tm = tm / 1000;
       tm = Math.round(tm * 1000) / 1000;
-      if (!(tm > 0) && !entrada) continue;
+      if (!(tm > 0) && !entrada) { // pase sin peso: la unidad entró pero no ha cerrado peso
+        if (hora != null && String(g("placa") ?? "").trim()) { viajes.push({ boleta: String(g("boleta") ?? "").trim(), ciclo: String(g("ciclo") ?? "").trim(), hora: null, entrada: hora, sinPeso: true, tm: 0, transporte: (s => s && s === s.toLowerCase() ? s.replace(/\b\p{L}/gu, c => c.toUpperCase()) : s)(String(g("transporte") || "Sin transporte").trim().replace(/\s+/g, " ")), placa: String(g("placa")).trim(), piloto: String(g("piloto") ?? "").trim() }); }
+        continue;
+      }
       if (tm > 0 && hora == null) hora = entrada ?? Date.now();
       const tr = String(g("transporte") || "Sin transporte").trim().replace(/\s+/g, " ");
       viajes.push({ boleta: String(g("boleta") ?? "").trim(), ciclo: String(g("ciclo") ?? "").trim(), saldo: m.saldo != null ? num(g("saldo")) : null, pendiente: m.pendiente != null ? num(g("pendiente")) : null, bultos: m.bultos != null ? num(g("bultos")) : null, hora: tm > 0 ? hora : null, entrada, transporte: tr === tr.toLowerCase() || tr === tr.toUpperCase() ? tr.toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase()) : tr, placa: String(g("placa") ?? "").trim(), piloto: String(g("piloto") ?? "").trim(), proveedor: String(g("proveedor") ?? "").trim(), producto: String(g("producto") ?? "").trim(), bodega: num(String(g("bodega") ?? "").replace(/\D/g, "")), tm: tm > 0 ? tm : 0 });
     }
-    return { viajes, faltan, conCircuito: m.entrada != null };
+    return { viajes, faltan, conCircuito: m.entrada != null || viajes.some(v => v.sinPeso) };
   }
   function cargarViajes(res, origen) {
     if (!res.viajes.length) { toast(res.faltan.length ? `No encontré columnas: ${res.faltan.join(", ")}.` : "No encontré viajes en lo que pegaste."); return; }
@@ -293,7 +299,8 @@
       u.tmB = 0;
       const enRango = u.entrada && u.entrada >= ra && u.entrada < rb && u.entrada > (u.enB[u.enB.length - 1] || 0);
       u.est = enRango ? "d" : u.enB.length ? "c" : "f";
-      u.parada = u.last && u.last < ra && ref - u.last > Math.max(3 * 3600e3, u.vuelta * 1.5) && ref - u.last < 8 * 3600e3;
+      u.abierta = !!(u.entrada && u.entrada > u.last);
+      u.parada = !u.abierta && u.last && ref - u.last > Math.max(4 * 3600e3, u.vuelta * 1.5) && ref - u.last < 24 * 3600e3;
       return u;
     });
     const vueltas = lista.filter(u => u.vuelta).map(u => u.vuelta);
@@ -546,17 +553,18 @@
     // Semáforo por transporte
     const porT = {};
     for (const u of L) { const k = u.transporte || "Sin transporte"; const o = porT[k] || (porT[k] = { lst: 0, act: 0, trab: 0, par: [], vueltas: [], tm3: 0 }); o.lst++; if (u.est !== "f") o.act++; if (u.salidas.length) o.trab++; if (u.vuelta) o.vueltas.push(u.vuelta);
-      if (u.parada) o.par.push(u); }
+      if (u.parada) o.par.push(u); if (u.abierta) (o.abi || (o.abi = [])).push(u); }
     for (const v of sal) if (v.hora > ahora - 3 * 3600e3) { const o = porT[v.transporte]; if (o) o.tm3 += v.tm; }
     const filas = Object.entries(porT).filter(([, o]) => o.trab || hayListados()).sort((a, b) => b[1].tm3 - a[1].tm3);
     $("#sema").innerHTML = filas.length ? filas.map(([t, o]) => {
       const base = hayListados() ? o.lst : Math.max(o.trab, 1), util = base ? o.act / base : 0;
       const k = util >= .7 && !o.par.length ? "v" : util >= .4 ? "a" : "r";
       const vp = o.vueltas.length ? o.vueltas.reduce((a, d) => a + d, 0) / o.vueltas.length : 0;
-      return `<div class="sem ${k}"><span class="dot"></span><div>${esc(t)}<small>${o.act} de ${base} activas · vuelta ${vp ? esc(dur(vp)) : "—"}${o.par.length ? ` · <b style="color:#d63c3c">${o.par.length} paradas</b>` : ""}</small></div><div class="num">${esc(nf.format(o.tm3 / 3))}<small> TM/h</small></div><div class="mbar"><i style="width:${Math.min(100, util * 100)}%"></i></div></div>`;
+      return `<div class="sem ${k}"><span class="dot"></span><div>${esc(t)}<small>${o.act} de ${base} activas · vuelta ${vp ? esc(dur(vp)) : "—"}${o.par.length ? ` · <b style="color:#d63c3c">${o.par.length} fuera</b>` : ""}</small></div><div class="num">${esc(nf.format(o.tm3 / 3))}<small> TM/h</small></div><div class="mbar"><i style="width:${Math.min(100, util * 100)}%"></i></div></div>`;
     }).join("") : `<div class="empty">Sube listados y arrastre para ver cómo va cada transporte.</div>`;
     // Alertas
-    for (const [t, o] of filas) if (o.par.length) al.push(["r", `${t}: ${o.par.length} ${o.par.length === 1 ? "unidad lleva" : "unidades llevan"} más de 3 h sin salir`, o.par.sort((a, b) => a.last - b.last).slice(0, 6).map(u => `${u.placa || u.piloto} (${dur(ahora - u.last)})`).join(", ") + (o.par.length > 6 ? "…" : "")]);
+    for (const [t, o] of filas) if (o.par.length) al.push(["r", `${t} sacó ${o.par.length} ${o.par.length === 1 ? "unidad" : "unidades"} de la operación`, `Más de 4 h sin aparecer en el arrastre: ` + o.par.sort((a, b) => a.last - b.last).slice(0, 6).map(u => `${u.placa || u.piloto} (${dur(ahora - u.last)}, último viaje ${hhmm(u.last)})`).join(", ") + (o.par.length > 6 ? "…" : "")]);
+    for (const [t, o] of filas) if (o.abi && o.abi.length) { const L = o.abi.sort((a, b) => a.entrada - b.entrada), viejo = ahora - L[0].entrada; al.push([viejo > 2 * 3600e3 ? "r" : "a", `${t}: ${L.length} ${L.length === 1 ? "unidad no ha" : "unidades no han"} cerrado peso`, `Entraron a la operación y todavía no salen: ` + L.slice(0, 6).map(u => `${u.placa || u.piloto} (entró ${hhmm(u.entrada)}, hace ${dur(ahora - u.entrada)})`).join(", ") + (L.length > 6 ? "…" : "")]); }
     if (r0 > 0 && r1 < r0 * .8) al.push(["r", `El ritmo bajó ${nf.format((1 - r1 / r0) * 100)}% en las últimas 2 h`, `${nf.format(r1)} TM/h ahora contra ${nf.format(r0)} TM/h antes.`]);
     else if (r0 > 0 && r1 > r0 * 1.15) al.push(["v", `El ritmo subió ${nf.format((r1 / r0 - 1) * 100)}% en las últimas 2 h`, `${nf.format(r1)} TM/h ahora contra ${nf.format(r0)} TM/h antes.`]);
     const meta = S.buque.meta ? new Date(S.buque.meta).getTime() : null;
@@ -602,7 +610,7 @@
       return `<button data-bq="${i}" aria-pressed="${i === bloqueSel}">${pad(i * 4)}:00–${i === 5 ? "24" : pad(i * 4 + 4)}:00<small>${n ? n + " unid." : "—"}</small></button>`; }).join("");
     const nC = L.filter(u => u.est === "c").length, nD = L.filter(u => u.est === "d").length, nT = L.filter(u => u.salidas.length).length;
     $("#unidRef").textContent = `En circuito = unidades que salieron en el bloque ${pad(bloqueSel * 4)}:00–${bloqueSel === 5 ? "24" : pad(bloqueSel * 4 + 4)}:00 del ${pad(fd)}/${pad(fm)}/${fy}`;
-    $("#unums").innerHTML = [["on", nC + nD, "En circuito en el bloque"], ...(U.conEntrada ? [["", nD, "Dentro, sin salir"]] : []), ["", nT, "Trabajaron en la operación"], ["", L.length, hayListados() ? "Unidades en listados" : "Unidades en el arrastre"], ["", U.vuelta ? dur(U.vuelta) : "—", "Vuelta promedio"]].map(x => `<div class="${x[0]}"><b>${esc(x[1])}</b><span>${esc(x[2])}</span></div>`).join("");
+    $("#unums").innerHTML = [["on", nC + nD, "En circuito en el bloque"], ...(U.conEntrada ? [["", nD, "Adentro, sin cerrar peso"]] : []), ["", nT, "Trabajaron en la operación"], ["", L.length, hayListados() ? "Unidades en listados" : "Unidades en el arrastre"], ["", U.vuelta ? dur(U.vuelta) : "—", "Vuelta promedio"]].map(x => `<div class="${x[0]}"><b>${esc(x[1])}</b><span>${esc(x[2])}</span></div>`).join("");
     const sel = $("#utra"), cur = sel.value, ts = [...new Set(L.map(u => u.transporte).filter(Boolean))].sort();
     sel.innerHTML = `<option value="">Todos los transportes</option>` + ts.map(t => `<option${t === cur ? " selected" : ""}>${esc(t)}</option>`).join("");
     const q = norm($("#ubus").value), fe = $("#uest").value, ft = sel.value;
@@ -610,7 +618,7 @@
     const orden = { d: 0, c: 1, f: 2 };
     const filas = L.filter(u => (!q || norm(u.placa).includes(q) || norm(u.piloto).includes(q)) && (!fe || u.est === fe) && (!ft || u.transporte === ft))
       .sort((a, b) => orden[a.est] - orden[b.est] || b.last - a.last);
-    const etiqueta = { c: "En circuito", d: "Dentro", f: "Sin salidas" };
+    const etiqueta = { c: "En circuito", d: "Sin cerrar peso", f: "Sin salidas" };
     $("#utb").innerHTML = filas.slice(0, 400).map(u => {
       const hoy = u.enB;
       const ch = hoy.slice(-8).map(h => `<span>${esc(hhmm(h))}</span>`).join("") + (hoy.length > 8 ? `<em>+${hoy.length - 8}</em>` : "") || `<em>—</em>`;

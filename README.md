@@ -34,7 +34,7 @@ Si un camión tiene hora de entrada pero todavía no tiene peso, cuenta como **e
 
 ## Panel del gerente
 
-- **Alertas**: unidades que llevan más de 3 h sin salir (por transporte, con placas), bajas o subidas de ritmo, si vamos tarde o a tiempo contra la meta, bodegas por terminar, unidades del listado sin viajes y arrastre desactualizado.
+- **Alertas**: unidades que el transporte sacó de la operación (más de 4 h sin aparecer en el arrastre), unidades que entraron y no han cerrado peso (filas del arrastre con Placa y Fecha pero sin Peso), bajas o subidas de ritmo, si vamos tarde o a tiempo contra la meta, bodegas por terminar, unidades del listado sin viajes y arrastre desactualizado.
 - **Semáforo por transporte**: unidades activas contra las del listado, vuelta promedio, unidades paradas y TM/h de las últimas 3 h.
 - **Meta de fin**: pones la hora en que hay que terminar y te dice el ritmo necesario y cuántas unidades hacen falta en circuito.
 - **Presentación**: botón arriba a la derecha; oculta lo administrativo y deja solo lo importante, en pantalla completa. También se abre con `#presentacion` al final del enlace.
