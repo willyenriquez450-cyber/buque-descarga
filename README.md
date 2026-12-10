@@ -22,7 +22,7 @@ También funciona con doble clic en `index.html`, sin VS Code.
 3. De ahí sale todo solo: TM descargadas, lo que queda en el buque, unidades por transporte, bitácora por hora ("Transporte X sacó N unidades") y ritmo.
 4. Cada vez que tengas el arrastre actualizado, pégalo completo otra vez (reemplaza) o marca "Agregar" para sumar solo los viajes nuevos (no repite boletas).
 
-Formato del arrastre general (como sale el Excel "Hoja1"): **# · Ciclo · Pase · Placa · Transporte · Fecha · Peso · Saldo Acum. · Pendiente · Bultos**. Obligatorias: Placa, Transporte, Fecha y Peso (TM). El **Pase** se usa como boleta para no repetir viajes, y **Saldo Acum. + Pendiente** da el total del buque si no lo escribes a mano. El nombre del piloto sale de tus listados por la placa. También reconoce columnas como Boleta, Hora salida, Piloto, Proveedor, Producto y Bodega si vienen. Mira `plantilla_arrastre.xlsx`.
+Formato del arrastre general (como sale el Excel "Hoja1"): **# · Ciclo · Pase · Placa · Transporte · Fecha · Peso · Saldo Acum. · Pendiente · Bultos**. Obligatorias: Placa, Transporte, Fecha y Peso (TM). El **Pase** se usa como boleta para no repetir viajes, y **Saldo Acum. + Pendiente** da el total del buque si no lo escribes a mano. El nombre del piloto sale de tus listados por la placa. También reconoce columnas como Boleta, Hora salida, Piloto, Proveedor, Producto y Bodega si vienen. Mira `plantilla_arrastre.xlsx` y `plantilla_pilotos.xlsx`.
 
 - El **% del buque** y el barco usan todo el arrastre (todos los transportes). Los paneles de transporte, unidades y bitácora usan solo tus pilotos si "Solo mis pilotos" está marcado.
 Si un camión tiene hora de entrada pero todavía no tiene peso, cuenta como **en circuito**.
@@ -89,3 +89,7 @@ En Configuración → Buque y operación toca las bodegas que traen tu carga. Si
 ## Ventanas
 
 La página está en 4 ventanas: **Resumen** (barco, cifras, alertas, semáforo, meta y arrastre), **Unidades** (unidades en circuito, por transporte y bitácora), **Avance** (producto, bodegas e historial) y **Configuración** (proveedores, listados de pilotos, buque y productos). Cada unidad lleva su número (#1, #2…) según el orden en el listado de su transporte.
+
+## Reporte de Excel
+
+**Exportar Excel** saca un reporte con diseño TAGSA: hoja Resumen (logo, avance, cifras, por transporte, por bodega y unidades fuera de operación), Bitácora cada 4 horas, Unidades, y hojas de datos (Arrastre, Pilotos, Proveedores, Productos, Buque). Ese mismo archivo se puede **importar** en otro equipo con Importar Excel y trae todo, incluidos los listados de pilotos.
