@@ -23,10 +23,11 @@
       </div>
     </div>
     <div class="acts">
-      <span class="pill" id="st">Cargando…</span>
-      <button id="undo" title="Deshacer último cambio">↶ Deshacer</button>
-      <label class="btn" for="fi">Importar Excel<input id="fi" type="file" accept=".xlsx,.xls,.csv" hidden></label>
-      <button class="pri" id="ex">Exportar Excel</button>
+      <span class="pill adm" id="st">Cargando…</span>
+      <button id="pres" title="Mostrar solo lo importante, en grande"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 16v4M8 20h8" stroke="currentColor" stroke-width="2"/></svg> <span>Presentación</span></button>
+      <button id="undo" class="adm" title="Deshacer último cambio">↶ Deshacer</button>
+      <label class="btn adm" for="fi">Importar Excel<input id="fi" type="file" accept=".xlsx,.xls,.csv" hidden></label>
+      <button class="pri adm" id="ex">Exportar Excel</button>
     </div>
   </div>
   <div class="fig" id="fig" role="img" aria-label="Buque granelero con sus bodegas y el producto que queda en cada una"><svg id="ship"></svg></div>
@@ -43,8 +44,15 @@
 </section>
 
 <main class="wrap">
+  <section class="sec ger" id="gerente">
+    <div class="card gcard alertas"><div class="head"><h2>Alertas</h2><small class="note" id="alN"></small></div><ul class="al" id="alertas"></ul></div>
+    <div class="card gcard"><div class="head"><h2>Semáforo por transporte</h2></div><div id="sema"></div><p class="note" style="margin:8px 0 0">Verde: 70% o más de sus unidades activas. Amarillo: 40% a 69%. Rojo: menos de 40% o unidades paradas.</p></div>
+    <div class="card gcard"><div class="head"><h2>Meta de fin</h2></div>
+      <label class="note" style="display:grid;gap:5px">¿A qué hora debemos terminar?<input type="datetime-local" id="meta"></label>
+      <div id="metaOut"></div></div>
+  </section>
   <p class="note" id="smp" hidden style="margin-top:16px">Los datos que ves son de ejemplo: cámbialos abajo o importa tu Excel.</p>
-  <section class="arrbar" id="arrastre">
+  <section class="arrbar adm" id="arrastre">
     <div class="arrrow">
       <h2>Arrastre general</h2>
       <span class="pill" id="arrInfo">Sin arrastre cargado</span>
@@ -90,7 +98,7 @@
     <div class="card"><h2>Avance por bodega</h2><div id="byb"></div></div>
   </section>
 
-  <section class="sec" style="padding-top:0">
+  <section class="sec adm" style="padding-top:0">
     <div class="card">
       <div class="head"><h2>Proveedores</h2><div class="acts"><label class="btn" for="fiProv" title="Agregar Excel de proveedores"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6z" fill="#1d7a46"/><path d="M15 2v5h5" fill="#5fbf86"/><path d="M9 11l5 7m0-7l-5 7" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg> Agregar Excel<input id="fiProv" type="file" accept=".xlsx,.xls,.csv" hidden></label><button class="pri" id="addp">+ Agregar proveedor</button></div></div>
       <p class="note" style="margin-top:0" id="provNota">Lo asignado lo pones tú. Descargado y despachadas se llenan solos con el arrastre.</p>
@@ -99,7 +107,7 @@
     </div>
   </section>
 
-  <section class="sec" style="padding-top:0">
+  <section class="sec adm" style="padding-top:0">
     <div class="card">
       <div class="head"><h2>Transportes y listados de pilotos</h2><small class="note">Hasta 5 transportes</small></div>
       <p class="note" style="margin-top:0">Sube el Excel con el listado de pilotos de cada transporte (Piloto, Placa, Licencia, Teléfono). Con las placas, el tablero sabe de qué transporte es cada viaje del arrastre y cuántos viajes lleva cada piloto.</p>
@@ -107,7 +115,7 @@
     </div>
   </section>
 
-  <section class="sec grid2" style="padding-top:0">
+  <section class="sec grid2 adm" style="padding-top:0">
     <div class="card"><h2>Buque y operación</h2><div class="form" id="bf">
       <label>Nombre del buque<input data-b="nombre"></label>
       <label>Carga total del buque (TM)<input data-b="total" type="number" min="0" step="any" placeholder="Ej. 35000"></label>
@@ -120,7 +128,7 @@
     <div class="card"><h2>Productos</h2><div class="prods" id="pl"></div><button id="addpr" style="margin-top:12px">+ Agregar producto</button></div>
   </section>
 </main>
-<footer class="wrap">
+<footer class="wrap adm">
   <p class="note">TAGSA · Transporte a Granel, S.A. · Control de descarga de buques</p>
   <details><summary>Formato del Excel</summary>
   <p class="note"><b>Arrastre general</b>: una fila por viaje. Columnas que reconoce: Boleta, Fecha, Hora salida (o Fecha y hora), Hora entrada, Transporte, Placa, Piloto, Proveedor, Producto, Bodega, Peso neto (TM o kg; si pasa de 200 lo toma como kg). También sirve Peso bruto y Tara. Usa <b>plantilla_arrastre.xlsx</b> como guía.</p>

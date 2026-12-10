@@ -50,7 +50,7 @@
       const p = S.proveedores[pi];
       for (let i = 0; i < cant; i++) {
         const t = inicio.getTime() + (desde + (26 - desde) * (i + r() * .8) / cant) * 3600e3;
-        S.viajes.push({ boleta: String(boleta++), hora: Math.min(t, Date.now() - 6e4), transporte: trans[Math.floor(r() * trans.length)], placa: `C-${100 + Math.floor(r() * 800)}BCD`, proveedor: p.nombre, producto: S.productos.find(x => x.id === p.prod).nombre, bodega: p.bodega, tm: Math.round((28 + r() * 6) * 100) / 100 });
+        const ti = Math.floor(r() * trans.length); S.viajes.push({ boleta: String(boleta++), hora: Math.min(t, Date.now() - 6e4), transporte: trans[ti], placa: `C-${ti + 1}${pad(Math.floor(r() * 26))}BCD`, proveedor: p.nombre, producto: S.productos.find(x => x.id === p.prod).nombre, bodega: p.bodega, tm: Math.round((28 + r() * 6) * 100) / 100 });
       }
     }
     S.viajes.sort((a, b) => a.hora - b.hora);
@@ -336,6 +336,7 @@
 
     renderArrastre(T);
     renderUnidades();
+    renderGerente(T);
 
     // Por producto: lo descargado (y contra lo asignado si lo hay)
     const porProd = S.productos.map(p => {
@@ -391,6 +392,55 @@
     const fechaTxt = new Date(d0).toLocaleDateString("es-GT", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
     $("#bita").innerHTML = `<p class="note" style="margin:0 0 4px">${esc(fechaTxt)} · ${nf.format(nDia)} unidades · ${esc(nf.format(totDia))} TM</p>` + (conDatos.length ? `<div class="bita">` + conDatos.map(b => { const ts = Object.entries(b.por).sort((a, c) => c[1].n - a[1].n);
       return `<div class="hr"><span>${esc(hhmm(b.ini))} – ${new Date(b.fin).getHours() === 0 ? "24:00" : esc(hhmm(b.fin))}</span><small>${b.n} unidades · ${esc(nf.format(b.tm))} TM</small></div>` + ts.map(([t, o]) => `<details class="bt"><summary class="ln"><span class="sw" style="background:${colorTrans(t)}"></span><span>${esc(t)} sacó <b>${o.n}</b> ${o.n === 1 ? "unidad" : "unidades"}</span><small>${esc(nf1.format(o.tm))} TM</small></summary><div class="uls">${o.vs.sort((a, c) => a.hora - c.hora).map(v => `<span title="${esc(v.piloto || "")}${v.boleta ? " · boleta " + esc(v.boleta) : ""}"><b>${esc(hhmm(v.hora))}</b> ${esc(v.placa || "s/placa")}${v.piloto ? ` · ${esc(v.piloto)}` : ""} <i>${esc(nf1.format(v.tm))} TM</i></span>`).join("")}</div></details>`).join(""); }).join("") + `</div>` : `<div class="empty">No hay viajes en esa fecha.</div>`);
+  }
+
+  // ---------- Panel del gerente ----------
+  function renderGerente(T) {
+    const U = unidades(), L = U.lista, sal = salidos(), al = [];
+    const ahora = U.ref;
+    // Ritmo: últimas 2 h contra las 2 h anteriores
+    const tmEn = (a, b) => sal.filter(v => v.hora > a && v.hora <= b).reduce((s, v) => s + v.tm, 0);
+    const r1 = tmEn(ahora - 2 * 3600e3, ahora) / 2, r0 = tmEn(ahora - 4 * 3600e3, ahora - 2 * 3600e3) / 2;
+    // Semáforo por transporte
+    const porT = {};
+    for (const u of L) { const k = u.transporte || "Sin transporte"; const o = porT[k] || (porT[k] = { lst: 0, act: 0, trab: 0, par: [], vueltas: [], tm3: 0 }); o.lst++; if (u.est !== "f") o.act++; if (u.salidas.length) o.trab++; if (u.vuelta) o.vueltas.push(u.vuelta);
+      if (u.est === "f" && u.last && ahora - u.last < 8 * 3600e3) o.par.push(u); }
+    for (const v of sal) if (v.hora > ahora - 3 * 3600e3) { const o = porT[v.transporte]; if (o) o.tm3 += v.tm; }
+    const filas = Object.entries(porT).filter(([, o]) => o.trab || hayListados()).sort((a, b) => b[1].tm3 - a[1].tm3);
+    $("#sema").innerHTML = filas.length ? filas.map(([t, o]) => {
+      const base = hayListados() ? o.lst : Math.max(o.trab, 1), util = base ? o.act / base : 0;
+      const k = util >= .7 && !o.par.length ? "v" : util >= .4 ? "a" : "r";
+      const vp = o.vueltas.length ? o.vueltas.reduce((a, d) => a + d, 0) / o.vueltas.length : 0;
+      return `<div class="sem ${k}"><span class="dot"></span><div>${esc(t)}<small>${o.act} de ${base} activas · vuelta ${vp ? esc(dur(vp)) : "—"}${o.par.length ? ` · <b style="color:#ff7a7a">${o.par.length} paradas</b>` : ""}</small></div><div class="num">${esc(nf.format(o.tm3 / 3))}<small> TM/h</small></div><div class="mbar"><i style="width:${Math.min(100, util * 100)}%"></i></div></div>`;
+    }).join("") : `<div class="empty">Sube listados y arrastre para ver cómo va cada transporte.</div>`;
+    // Alertas
+    for (const [t, o] of filas) if (o.par.length) al.push(["r", `${t}: ${o.par.length} ${o.par.length === 1 ? "unidad lleva" : "unidades llevan"} más de 3 h sin salir`, o.par.sort((a, b) => a.last - b.last).slice(0, 6).map(u => `${u.placa || u.piloto} (${dur(ahora - u.last)})`).join(", ") + (o.par.length > 6 ? "…" : "")]);
+    if (r0 > 0 && r1 < r0 * .8) al.push(["r", `El ritmo bajó ${nf.format((1 - r1 / r0) * 100)}% en las últimas 2 h`, `${nf.format(r1)} TM/h ahora contra ${nf.format(r0)} TM/h antes.`]);
+    else if (r0 > 0 && r1 > r0 * 1.15) al.push(["v", `El ritmo subió ${nf.format((r1 / r0 - 1) * 100)}% en las últimas 2 h`, `${nf.format(r1)} TM/h ahora contra ${nf.format(r0)} TM/h antes.`]);
+    const meta = S.buque.meta ? new Date(S.buque.meta).getTime() : null;
+    if (meta && T.rest > 0) {
+      if (!T.eta) al.push(["a", "Sin ritmo suficiente para calcular el fin", "Pega el arrastre actualizado."]);
+      else if (T.eta.getTime() > meta) al.push(["r", `Vamos tarde: con este ritmo terminamos ${dur(T.eta.getTime() - meta)} después de la meta`, `Fin estimado ${diaHora(T.eta.getTime())} · meta ${diaHora(meta)}.`]);
+      else al.push(["v", `Vamos a tiempo: terminamos ${dur(meta - T.eta.getTime())} antes de la meta`, `Fin estimado ${diaHora(T.eta.getTime())}.`]);
+    }
+    for (const h of bodegas()) { const pc = h.tot ? h.desc / h.tot : 0; if (pc >= .9 && h.rest > 0) al.push(["a", `Bodega ${h.b} al ${nf.format(pc * 100)}%: quedan ${nf.format(h.rest)} TM`, "Prepara el cambio de grúa o de bodega."]); }
+    for (const [t, o] of filas) { const sin = o.lst - o.trab; if (hayListados() && o.lst && sin / o.lst >= .3) al.push(["i", `${t}: ${sin} unidades del listado no han hecho ningún viaje`, "Revisa si están disponibles o si faltan en el arrastre."]); }
+    if (conArrastre() && Date.now() - S.arrastre.actualizado > 2 * 3600e3) al.push(["a", "El arrastre no se actualiza desde " + diaHora(S.arrastre.actualizado), "Pega el arrastre más reciente para que las cifras estén al día."]);
+    if (!al.length) al.push(["v", "Todo en orden", conArrastre() ? "No hay unidades paradas ni bajas de ritmo." : "Pega el arrastre para empezar a vigilar la operación."]);
+    const orden = { r: 0, a: 1, i: 2, v: 3 }; al.sort((a, b) => orden[a[0]] - orden[b[0]]);
+    $("#alN").textContent = `${al.filter(a => a[0] === "r").length} urgentes`;
+    $("#alertas").innerHTML = al.map(([k, t, d]) => `<li class="${k}"><div><b>${esc(t)}</b><span>${esc(d)}</span></div></li>`).join("");
+    // Meta
+    const mi = $("#meta"); if (document.activeElement !== mi) mi.value = S.buque.meta || "";
+    if (!meta) { $("#metaOut").innerHTML = `<div class="mo"><span>Pon la hora meta y te digo qué ritmo y cuántas unidades hacen falta.</span></div>`; return; }
+    const horas = (meta - Date.now()) / 3600e3;
+    if (horas <= 0) { $("#metaOut").innerHTML = `<div class="mo r"><b>Meta vencida</b><span>Quedan ${nf.format(T.rest)} TM por descargar.</span></div>`; return; }
+    const need = T.rest / horas, act = T.ritmo || 0;
+    const tmViaje = sal.length ? sal.reduce((a, v) => a + v.tm, 0) / sal.length : 30, vu = U.vuelta || 3 * 3600e3;
+    const porUnidad = tmViaje / (vu / 3600e3), unidNec = Math.ceil(need / porUnidad), activas = L.filter(u => u.est !== "f").length;
+    $("#metaOut").innerHTML = `<div class="mo ${act >= need ? "v" : "r"}"><b>${nf.format(need)} TM/h</b><span>ritmo necesario · ahora vamos a ${nf.format(act)} TM/h</span></div>
+      <div class="mo ${activas >= unidNec ? "v" : "r"}"><b>${nf.format(unidNec)} unidades</b><span>necesarias en circuito · hoy hay ${nf.format(activas)}${unidNec > activas ? `, faltan ${nf.format(unidNec - activas)}` : ""}</span></div>
+      <div class="mo"><b>${esc(dur(horas * 3600e3))}</b><span>para la meta · cada unidad mueve ~${nf1.format(porUnidad)} TM/h</span></div>`;
   }
 
   function renderUnidades() {
@@ -544,6 +594,10 @@
     } catch (err) { toast("No pude leer ese archivo. ¿Es un Excel válido?"); }
   });
   $("#ubus").addEventListener("input", () => renderUnidades());
+  $("#meta").addEventListener("change", e => { S.buque.meta = e.target.value; cambio(false, true); });
+  const ponerPres = on => { document.body.classList.toggle("pres", on); $("#pres span").textContent = on ? "Salir de presentación" : "Presentación"; dibujar(); };
+  $("#pres").onclick = () => { const on = !document.body.classList.contains("pres"); ponerPres(on); try { history.replaceState(null, "", on ? "#presentacion" : location.pathname + location.search); } catch (e) { } if (on && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => { }); else if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => { }); };
+  if (location.hash === "#presentacion") ponerPres(true);
   $("#utra").addEventListener("change", () => renderUnidades());
   $("#uest").addEventListener("change", () => renderUnidades());
   $("#soloMios").addEventListener("change", e => { S.soloMios = e.target.checked; aplicarArrastre(); cambio(true); toast(e.target.checked ? "Contando solo los viajes de tus pilotos" : "Contando todos los viajes del arrastre"); });

@@ -190,3 +190,34 @@ input:disabled{opacity:.65;cursor:not-allowed}
 .uls span{font-size:13px;color:var(--ink);background:rgba(255,255,255,.04);border-radius:6px;padding:4px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .uls b{color:var(--acc2);font-variant-numeric:tabular-nums}
 .uls i{font-style:normal;color:var(--mut)}
+
+/* Panel del gerente */
+.ger{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1.25fr) minmax(0,.9fr);gap:16px;padding-bottom:4px}
+@media(max-width:1100px){.ger{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ger .alertas{grid-column:1/-1}}
+@media(max-width:700px){.ger{grid-template-columns:minmax(0,1fr)}}
+.gcard h2{font-size:22px}
+.al{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:330px;overflow:auto}
+.al li{display:grid;grid-template-columns:4px minmax(0,1fr);gap:12px;background:var(--panel2);border-radius:10px;padding:10px 12px 10px 0;overflow:hidden}
+.al li::before{content:"";border-radius:0 3px 3px 0;background:var(--k)}
+.al li b{display:block;font-size:15px}
+.al li span{font-size:13.5px;color:var(--mut)}
+.al .r{--k:#ff5d5d}.al .a{--k:var(--acc)}.al .v{--k:#4cc58a}.al .i{--k:var(--blue)}
+.sem{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.sem:last-child{border-bottom:0}
+.sem .dot{width:12px;height:12px;border-radius:50%;background:var(--k);box-shadow:0 0 0 4px color-mix(in srgb,var(--k) 22%,transparent)}
+.sem.r{--k:#ff5d5d}.sem.a{--k:#ffb238}.sem.v{--k:#4cc58a}
+.sem small{display:block;color:var(--mut);font-size:13px}
+.sem .num{font:700 22px "Barlow Condensed",sans-serif;text-align:right;line-height:1}
+.sem .num small{font:500 12px Barlow,sans-serif}
+.mbar{grid-column:2/-1;height:6px;border-radius:3px;background:rgba(255,255,255,.07);overflow:hidden}.mbar i{display:block;height:100%;background:var(--k)}
+#metaOut{display:grid;gap:10px;margin-top:12px}
+.mo{background:var(--panel2);border-radius:10px;padding:10px 12px}
+.mo b{display:block;font:700 28px/1.05 "Barlow Condensed",sans-serif}
+.mo span{font-size:13px;color:var(--mut)}
+.mo.r b{color:#ff7a7a}.mo.v b{color:#5fd39a}
+/* Modo presentación */
+body.pres .adm{display:none !important}
+body.pres .fig{height:clamp(220px,32vw,400px)}
+body.pres #pres{background:var(--acc);border-color:var(--acc);color:#1d0d00}
+body.pres .kpi b{font-size:clamp(32px,3.8vw,46px)}
+body.pres #smp{display:none}
