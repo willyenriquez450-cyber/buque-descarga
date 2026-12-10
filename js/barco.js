@@ -18,6 +18,7 @@
     const W = svg.clientWidth, H = svg.clientHeight;
     if (!W || !H) return;
     const narrow = W < 600;
+    const F = faseCielo(d.hora), C = PAL[F];
 
     // ---- Escala y posición ----
     const k = Math.min((W - 20) / 1040, (H * 0.76) / 275);
@@ -28,31 +29,35 @@
     const P = (x, y) => [ox + x * k, oy + y * k]; // de unidades del barco a píxeles
 
     let o = `<defs>
-      <linearGradient id="cielo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#07111c"/><stop offset=".75" stop-color="#0c2440"/><stop offset="1" stop-color="#1c4a6e"/></linearGradient>
-      <radialGradient id="halo" cx=".5" cy="1" r=".6"><stop offset="0" stop-color="#f28a2a" stop-opacity=".35"/><stop offset="1" stop-color="#f28a2a" stop-opacity="0"/></radialGradient>
-      <linearGradient id="mar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#11507e" stop-opacity=".88"/><stop offset=".4" stop-color="#0b3658" stop-opacity=".94"/><stop offset="1" stop-color="#061a2c"/></linearGradient>
+      <linearGradient id="cielo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.cielo[0]}"/><stop offset=".7" stop-color="${C.cielo[1]}"/><stop offset="1" stop-color="${C.cielo[2]}"/></linearGradient>
+      <radialGradient id="halo" cx=".5" cy="1" r=".6"><stop offset="0" stop-color="${C.halo}" stop-opacity="${C.haloOp}"/><stop offset="1" stop-color="#f28a2a" stop-opacity="0"/></radialGradient>
+      <linearGradient id="mar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.mar[0]}" stop-opacity=".9"/><stop offset=".4" stop-color="${C.mar[1]}" stop-opacity=".95"/><stop offset="1" stop-color="${C.mar[2]}"/></linearGradient>
       <linearGradient id="casco" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#26323b"/><stop offset=".5" stop-color="#151d23"/><stop offset="1" stop-color="#0c1115"/></linearGradient>
       <linearGradient id="fondo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c0392b"/><stop offset="1" stop-color="#7d1f15"/></linearGradient>
       <linearGradient id="blanco" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#cfd8de"/><stop offset=".35" stop-color="#f4f7f9"/><stop offset="1" stop-color="#dfe6ea"/></linearGradient>
       <linearGradient id="sombra" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient>
       <linearGradient id="grua" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c86a14"/><stop offset=".5" stop-color="#f6a04a"/><stop offset="1" stop-color="#d9741a"/></linearGradient>
-      <radialGradient id="luna"><stop offset=".3" stop-color="#f4efe2" stop-opacity=".12"/><stop offset="1" stop-color="#f4efe2" stop-opacity="0"/></radialGradient>
+      <radialGradient id="luna"><stop offset=".3" stop-color="${C.astro}" stop-opacity="${C.astroGlow}"/><stop offset="1" stop-color="${C.astro}" stop-opacity="0"/></radialGradient>
       <pattern id="grano" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r=".9" fill="#000" opacity=".18"/><circle cx="4.5" cy="4" r=".7" fill="#fff" opacity=".22"/></pattern>
     </defs>`;
 
     // ---- Cielo, estrellas, luna, puerto al fondo ----
     o += `<rect width="${W}" height="${seaY}" fill="url(#cielo)"/>`;
     const r = rnd(7);
-    for (let i = 0; i < 70; i++) o += `<circle cx="${r() * W}" cy="${r() * seaY * 0.55}" r="${r() * 1.1 + .3}" fill="#fff" opacity="${r() * .6 + .15}"/>`;
-    o += `<circle cx="${W * .9}" cy="${H * .13}" r="${Math.max(14, H * .045)}" fill="#f4efe2" opacity=".9"/><circle cx="${W * .9}" cy="${H * .13}" r="${H * .12}" fill="url(#luna)"/>`;
+    for (let i = 0; i < 70; i++) { const cx = r() * W, cy = r() * seaY * 0.55, rr = r() * 1.1 + .3, op = r() * .6 + .15; if (C.estrellas) o += `<circle cx="${cx}" cy="${cy}" r="${rr}" fill="#fff" opacity="${op * C.estrellas}"/>`; }
+    // Sol o luna: de día arriba, al amanecer y atardecer cerca del horizonte
+    const ax = W * (F === "amanecer" ? .14 : F === "atardecer" ? .86 : .9), ay = F === "dia" || F === "noche" ? H * .13 : seaY * .62, ar = Math.max(14, H * (F === "noche" ? .045 : .055));
+    o += `<circle cx="${ax}" cy="${ay}" r="${H * (F === "noche" ? .12 : .22)}" fill="url(#luna)"/><circle cx="${ax}" cy="${ay}" r="${ar}" fill="${C.astro}" opacity="${F === "noche" ? .9 : 1}"/>`;
+    // Nubes de día y en los cambios de luz
+    if (C.nubes) { const rn = rnd(11); for (let i = 0; i < 5; i++) { const nx = rn() * W, ny = H * (.08 + rn() * .3), nw = W * (.06 + rn() * .06); o += `<g fill="${C.nubes}" opacity="${.55 + rn() * .3}"><ellipse cx="${nx}" cy="${ny}" rx="${nw}" ry="${nw * .22}"/><ellipse cx="${nx - nw * .35}" cy="${ny - nw * .12}" rx="${nw * .45}" ry="${nw * .25}"/><ellipse cx="${nx + nw * .25}" cy="${ny - nw * .16}" rx="${nw * .5}" ry="${nw * .3}"/></g>`; } }
     o += `<ellipse cx="${W * .5}" cy="${seaY}" rx="${W * .7}" ry="${H * .22}" fill="url(#halo)"/>`;
     // Silos y grúas del puerto (silueta)
-    const sil = "#173a58";
+    const sil = C.sil;
     let x = W * .04;
     for (let i = 0; i < 4; i++) { const h = H * (.18 + (i % 2) * .05); o += `<rect x="${x}" y="${seaY - h}" width="${W * .028}" height="${h}" fill="${sil}"/><ellipse cx="${x + W * .014}" cy="${seaY - h}" rx="${W * .014}" ry="${W * .005}" fill="${sil}"/>`; x += W * .03; }
     o += `<rect x="${W * .03}" y="${seaY - H * .27}" width="${W * .14}" height="${H * .02}" fill="${sil}"/>`;
     for (const gx of [.62, .74]) { const bx = W * gx, gh = H * .3; o += `<path d="M${bx},${seaY} l${W * .012},-${gh} l${W * .012},${gh} M${bx + W * .05},${seaY} l${W * .012},-${gh} l${W * .012},${gh}" stroke="${sil}" stroke-width="3" fill="none"/><rect x="${bx - W * .04}" y="${seaY - gh - 6}" width="${W * .15}" height="7" fill="${sil}"/><rect x="${bx + W * .03}" y="${seaY - gh - 18}" width="${W * .03}" height="12" fill="${sil}"/>`; }
-    for (let i = 0; i < 26; i++) o += `<circle cx="${r() * W}" cy="${seaY - r() * H * .12}" r="1.4" fill="#ffcf7a" opacity="${r() * .6 + .3}"/>`;
+    for (let i = 0; i < 26; i++) { const lx = r() * W, ly = seaY - r() * H * .12, lo = r() * .6 + .3; if (C.luces) o += `<circle cx="${lx}" cy="${ly}" r="1.4" fill="#ffcf7a" opacity="${lo * C.luces}"/>`; }
 
     // ---- Barco (unidades fijas: 1000 de eslora, 125 de puntal) ----
     const hull = "M0,-9 L52,-9 L52,-5 L880,-4 L884,-22 L958,-24 Q984,-26 1000,-31 L987,38 Q979,76 991,92 Q1007,106 989,119 Q966,128 934,125 L82,125 Q52,123 40,104 L26,64 L5,52 Z";
@@ -186,17 +191,34 @@
     for (let wx = 0; wx <= W + 40; wx += 40) wv += ` q10,-4 20,0 t20,0`;
     o += `<path d="${wv} V${H} H0 Z" fill="url(#mar)"/>`; // mar detrás
     o += `<g class="bob">${b}</g>`;
-    o += `<path d="${wv} V${H} H0 Z" fill="#0d4a78" opacity=".5"/>`; // agua al frente, transparente
+    o += `<path d="${wv} V${H} H0 Z" fill="${C.frente}" opacity=".5"/>`; // agua al frente, transparente
     o += `<g class="bob">${lb}</g>`;
 
     // ---- Mar ----
-    o += `<path d="${wv}" stroke="#7fb8e6" stroke-opacity=".45" fill="none"/>`;
-    for (let i = 0; i < 18; i++) { const yy = seaY + 10 + r() * (H - seaY - 14); o += `<line x1="0" y1="${yy}" x2="${W}" y2="${yy}" stroke="#7fb8e6" stroke-opacity=".12" stroke-dasharray="${20 + r() * 40} ${60 + r() * 80}" stroke-dashoffset="${r() * 200}"/>`; }
+    o += `<path d="${wv}" stroke="${C.ola}" stroke-opacity=".5" fill="none"/>`;
+    for (let i = 0; i < 18; i++) { const yy = seaY + 10 + r() * (H - seaY - 14); o += `<line x1="0" y1="${yy}" x2="${W}" y2="${yy}" stroke="${C.ola}" stroke-opacity=".14" stroke-dasharray="${20 + r() * 40} ${60 + r() * 80}" stroke-dashoffset="${r() * 200}"/>`; }
     const [rx] = P(120, 0);
-    for (let i = 0; i < 5; i++) o += `<rect x="${rx - 30 + r() * 60}" y="${seaY + 8 + i * 7}" width="${20 + r() * 30}" height="2" fill="#ffcf6e" opacity="${.35 - i * .05}"/>`;
+    for (let i = 0; i < 5; i++) { const qx = rx - 30 + r() * 60, qw = 20 + r() * 30; if (C.luces) o += `<rect x="${qx}" y="${seaY + 8 + i * 7}" width="${qw}" height="2" fill="#ffcf6e" opacity="${(.35 - i * .05) * C.luces}"/>`; }
+    svg.dataset.fase = F;
 
     svg.innerHTML = o;
   }
 
+  // ---- Día, amanecer, atardecer y noche según la hora del equipo ----
+  const PAL = {
+    noche: { cielo: ["#07111c", "#0c2440", "#1c4a6e"], halo: "#f28a2a", haloOp: .35, mar: ["#11507e", "#0b3658", "#061a2c"], frente: "#0d4a78", ola: "#7fb8e6", astro: "#f4efe2", astroGlow: .12, estrellas: 1, nubes: "", sil: "#173a58", luces: 1 },
+    amanecer: { cielo: ["#2a3f6e", "#d9826a", "#ffc98a"], halo: "#ffb15e", haloOp: .55, mar: ["#3c6f97", "#1d4b72", "#0b2a45"], frente: "#26618f", ola: "#ffd9a8", astro: "#ffd27a", astroGlow: .4, estrellas: .35, nubes: "#f5b9a0", sil: "#3d4f6e", luces: .6 },
+    dia: { cielo: ["#3f8fd6", "#8cc8ef", "#d6ecf8"], halo: "#ffffff", haloOp: .25, mar: ["#2f8bc9", "#1c6aa3", "#0d3f66"], frente: "#2a7fbd", ola: "#e6f4ff", astro: "#ffe08a", astroGlow: .45, estrellas: 0, nubes: "#ffffff", sil: "#7d97ad", luces: 0 },
+    atardecer: { cielo: ["#28305e", "#c8604a", "#f9a65a"], halo: "#ff8a3d", haloOp: .6, mar: ["#3a5f8a", "#1b3f66", "#0a2440"], frente: "#24557f", ola: "#ffc690", astro: "#ffb35c", astroGlow: .45, estrellas: .25, nubes: "#e98a6e", sil: "#3a3f62", luces: .8 }
+  };
+  function faseCielo(hora) {
+    const q = (location.search.match(/[?&]cielo=(\w+)/) || [])[1]; if (q && PAL[q]) return q; // para probar: ?cielo=dia
+    const d = hora ? new Date(hora) : new Date(), h = d.getHours() + d.getMinutes() / 60;
+    if (h >= 5.25 && h < 6.75) return "amanecer";
+    if (h >= 6.75 && h < 17.25) return "dia";
+    if (h >= 17.25 && h < 18.5) return "atardecer";
+    return "noche";
+  }
+  window.faseCielo = faseCielo;
   window.dibujarBarco = dibujarBarco;
 })();
