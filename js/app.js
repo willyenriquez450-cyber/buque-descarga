@@ -579,8 +579,11 @@
     { const tb = num(S.buque.total), ta = S.arrastre && S.arrastre.totalBuque; if (tb > 0 && ta > 0 && Math.abs(tb - ta) > Math.max(5, ta * .005)) al.push(["i", `El total del buque (${nf.format(tb)} TM) no cuadra con el arrastre (${nf.format(ta)} TM)`, "El arrastre dice Saldo + Pendiente = " + nf.format(ta) + " TM. Borra el total en Buque y operación para usar el del arrastre."]); }
     if (conArrastre() && Date.now() - S.arrastre.actualizado > 2 * 3600e3) al.push(["a", "El arrastre no se actualiza desde " + diaHora(S.arrastre.actualizado), "Pega el arrastre más reciente para que las cifras estén al día."]);
     if (!al.length) al.push(["v", "Todo en orden", conArrastre() ? "No hay unidades paradas ni bajas de ritmo." : "Pega el arrastre para empezar a vigilar la operación."]);
+    // Solo se muestran las unidades que cada transporte sacó de la operación
+    al.splice(0, al.length, ...al.filter(x => /sacó \d+ unidad/.test(x[1])));
+    if (!al.length) al.push(["v", "Ningún transporte ha sacado unidades", conArrastre() ? "Todas las unidades que trabajan han aparecido en el arrastre en las últimas 4 h." : "Pega el arrastre para empezar a vigilar la operación."]);
     const orden = { r: 0, a: 1, i: 2, v: 3 }; al.sort((a, b) => orden[a[0]] - orden[b[0]]);
-    $("#alN").textContent = `${al.filter(a => a[0] === "r").length} urgentes`;
+    { const n = al.filter(a => a[0] === "r").length; $("#alN").textContent = n ? `${n} ${n === 1 ? "transporte" : "transportes"}` : ""; }
     $("#alertas").innerHTML = al.map(([k, t, d]) => `<li class="${k}"><div><b>${esc(t)}</b><span>${esc(d)}</span></div></li>`).join("");
     // Meta
     const mi = $("#meta"); if (document.activeElement !== mi) mi.value = S.buque.meta || "";
