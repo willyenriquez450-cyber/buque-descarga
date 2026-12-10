@@ -44,23 +44,29 @@
 
 <main class="wrap">
   <p class="note" id="smp" hidden style="margin-top:16px">Los datos que ves son de ejemplo: cámbialos abajo o importa tu Excel.</p>
-  <section class="sec" id="arrastre">
-    <div class="card">
-      <div class="head"><h2>Arrastre general</h2><span class="pill" id="arrInfo">Sin arrastre cargado</span></div>
-      <p class="note" style="margin-top:0">Copia las filas del arrastre en tu Excel (con la fila de encabezados) y pégalas aquí, o importa el archivo. De ahí salen solas las unidades y las TM por transporte, proveedor y bodega.</p>
-      <textarea id="pega" rows="5" placeholder="Pega aquí el arrastre: Boleta · Fecha · Hora salida · Transporte · Placa · Proveedor · Producto · Bodega · Peso neto…"></textarea>
-      <div class="acts" style="margin-top:10px">
-        <button class="pri" id="procesar">Procesar arrastre pegado</button>
-        <label class="btn" for="fiArr">Importar arrastre (Excel)<input id="fiArr" type="file" accept=".xlsx,.xls,.csv" hidden></label>
+  <section class="arrbar" id="arrastre">
+    <div class="arrrow">
+      <h2>Arrastre general</h2>
+      <span class="pill" id="arrInfo">Sin arrastre cargado</span>
+      <div class="acts">
+        <button class="pri" id="abrirPega" aria-expanded="false" aria-controls="pegaPanel">Pegar arrastre</button>
+        <label class="btn" for="fiArr">Importar Excel<input id="fiArr" type="file" accept=".xlsx,.xls,.csv" hidden></label>
+        <button id="borrarArr">Borrar</button>
+      </div>
+    </div>
+    <div id="pegaPanel" hidden>
+      <p class="note">Copia las filas del arrastre en tu Excel, con la fila de encabezados, y pégalas aquí.</p>
+      <textarea id="pega" rows="3" placeholder="Boleta · Fecha · Hora salida · Transporte · Placa · Proveedor · Producto · Bodega · Peso neto…"></textarea>
+      <div class="acts" style="margin-top:8px">
+        <button class="pri" id="procesar">Procesar</button>
         <label class="chk"><input type="checkbox" id="agregar"> Agregar a lo que ya hay (si no, reemplaza)</label>
-        <button id="borrarArr">Borrar arrastre</button>
       </div>
     </div>
   </section>
 
   <section class="sec grid2" style="padding-top:0">
-    <div class="card"><h2>Por transporte</h2><div id="trans"></div></div>
-    <div class="card"><h2>Bitácora por hora</h2><div class="cols" id="horas"></div><div id="bita"></div></div>
+    <div class="card"><div class="head"><h2>Por transporte</h2><small class="note" id="transNota"></small></div><div id="trans"></div></div>
+    <div class="card"><div class="head"><h2>Bitácora cada 4 horas</h2><label class="fecha">Fecha <input type="date" id="fechaBita" aria-label="Fecha de la bitácora"></label></div><div class="cols c6" id="horas"></div><div id="bita"></div></div>
   </section>
 
   <section class="sec grid2" style="padding-top:0">

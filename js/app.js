@@ -58,7 +58,7 @@
   }
 
   let S = ejemplo();
-  let historial = [], art = null, soloLectura = false, timer = null, dl = null;
+  let historial = [], art = null, soloLectura = false, timer = null, dl = null, fechaSel = null;
 
   const toast = m => { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 3400); };
   const estado = (m, sucio) => { const p = $("#st"); p.textContent = m; p.classList.toggle("dirty", !!sucio); };
@@ -180,7 +180,7 @@
     } else S.viajes = nuevos;
     S.viajes.sort((a, b) => (a.hora ?? a.entrada ?? 0) - (b.hora ?? b.entrada ?? 0));
     S.arrastre = { actualizado: Date.now(), conCircuito: !!res.conCircuito };
-    S.muestra = false;
+    S.muestra = false; fechaSel = null;
     aplicarArrastre(); guardarLocal(); render(true); programarGuardado();
     const sal = nuevos.filter(v => v.tm > 0);
     toast(`${origen}: ${sal.length} viajes, ${nf1.format(sal.reduce((a, v) => a + v.tm, 0))} TM` + (res.faltan.length ? ` · faltó: ${res.faltan.join(", ")}` : ""));
@@ -300,18 +300,26 @@
     for (const v of sal) { const k = v.transporte || "Sin transporte"; const o = porT[k] || (porT[k] = { n: 0, tm: 0, ult: 0, h1: 0, placas: new Set() }); o.n++; o.tm += v.tm; o.ult = Math.max(o.ult, v.hora); if (v.hora > hace1) o.h1++; if (v.placa) o.placas.add(v.placa); }
     const lista = Object.entries(porT).sort((a, b) => b[1].tm - a[1].tm), maxTm = lista[0][1].tm;
     $("#trans").innerHTML = lista.map(([t, o]) => `<div class="row rt"><div><span class="sw" style="background:${colorTrans(t)}"></span>${esc(t)}<br><small>último ${esc(diaHora(o.ult))}${o.placas.size ? ` · ${o.placas.size} camiones` : ""}</small></div><div class="bar"><i style="width:${o.tm / maxTm * 100}%;background:${colorTrans(t)}"></i></div><small><b class="cnt" style="font-size:22px">${nf.format(o.n)}</b> unid. · ${nf.format(o.tm)} TM<br>${o.h1} en la última hora</small></div>`).join("");
-    const h0 = new Date(fin); h0.setMinutes(0, 0, 0);
-    const cubetas = [];
-    for (let i = 23; i >= 0; i--) cubetas.push({ ini: h0.getTime() - i * 3600e3, tm: 0, n: 0 });
-    for (const v of sal) { const c = cubetas.find(c => v.hora >= c.ini && v.hora < c.ini + 3600e3); if (c) { c.tm += v.tm; c.n++; } }
-    const mx = Math.max(1, ...cubetas.map(c => c.tm));
+    $("#transNota").textContent = "Toda la operación";
+    // Bitácora cada 4 horas del día elegido
+    const ymd = t => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+    const dias = [...new Set(sal.map(v => ymd(v.hora)))].sort();
+    const fi = $("#fechaBita");
+    fi.min = dias[0]; fi.max = dias[dias.length - 1];
+    if (!fechaSel || !fi.value) fechaSel = dias[dias.length - 1];
+    if (document.activeElement !== fi) fi.value = fechaSel;
+    const [yy, mm, dd] = fechaSel.split("-").map(Number), d0 = new Date(yy, mm - 1, dd).getTime();
+    const bloques = [];
+    for (let i = 0; i < 6; i++) { const ini = new Date(yy, mm - 1, dd, i * 4).getTime(), fin4 = new Date(yy, mm - 1, dd, i * 4 + 4).getTime(); bloques.push({ ini, fin: fin4, tm: 0, n: 0, por: {} }); }
+    for (const v of sal) { const blq = bloques.find(b => v.hora >= b.ini && v.hora < b.fin); if (!blq) continue; blq.tm += v.tm; blq.n++; const o = blq.por[v.transporte] || (blq.por[v.transporte] = { n: 0, tm: 0 }); o.n++; o.tm += v.tm; }
+    const mx = Math.max(1, ...bloques.map(c => c.tm));
     $("#horas").hidden = false;
-    $("#horas").innerHTML = cubetas.map((c, i) => `<div title="${esc(hhmm(c.ini))} · ${c.n} unidades · ${esc(nf.format(c.tm))} TM"><i style="height:${c.tm / mx * 100}%"></i>${i % 4 === 3 || i === 23 ? `<span>${esc(hhmm(c.ini))}</span>` : ""}</div>`).join("");
-    const grupos = {};
-    for (const v of sal) { const d = new Date(v.hora); d.setMinutes(0, 0, 0); const k = d.getTime(), t = v.transporte; const g = grupos[k] || (grupos[k] = {}); const o = g[t] || (g[t] = { n: 0, tm: 0 }); o.n++; o.tm += v.tm; }
-    const horas = Object.keys(grupos).map(Number).sort((a, b) => b - a).slice(0, 12);
-    $("#bita").innerHTML = `<div class="bita">` + horas.map(h => { const ts = Object.entries(grupos[h]).sort((a, b) => b[1].n - a[1].n); const n = ts.reduce((a, t) => a + t[1].n, 0), tm = ts.reduce((a, t) => a + t[1].tm, 0);
-      return `<div class="hr"><span>${esc(diaHora(h))} – ${esc(hhmm(h + 3600e3))}</span><small>${n} unidades · ${esc(nf.format(tm))} TM</small></div>` + ts.map(([t, o]) => `<div class="ln"><span class="sw" style="background:${colorTrans(t)}"></span><span>${esc(t)} sacó <b>${o.n}</b> ${o.n === 1 ? "unidad" : "unidades"}</span><small>${esc(nf1.format(o.tm))} TM</small></div>`).join(""); }).join("") + `</div>`;
+    $("#horas").innerHTML = bloques.map(c => `<div title="${esc(hhmm(c.ini))}–${esc(hhmm(c.fin))} · ${c.n} unidades · ${esc(nf.format(c.tm))} TM" style="--h:${c.tm / mx * 100}%"><i style="height:${c.tm / mx * 100}%"></i>${c.n ? `<b>${esc(nf.format(c.tm))}</b>` : ""}<span>${esc(hhmm(c.ini))}–${c.fin - c.ini === 4 * 3600e3 && new Date(c.fin).getHours() === 0 ? "24:00" : esc(hhmm(c.fin))}</span></div>`).join("");
+    const conDatos = bloques.filter(b => b.n).reverse();
+    const totDia = bloques.reduce((a, b) => a + b.tm, 0), nDia = bloques.reduce((a, b) => a + b.n, 0);
+    const fechaTxt = new Date(d0).toLocaleDateString("es-GT", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    $("#bita").innerHTML = `<p class="note" style="margin:0 0 4px">${esc(fechaTxt)} · ${nf.format(nDia)} unidades · ${esc(nf.format(totDia))} TM</p>` + (conDatos.length ? `<div class="bita">` + conDatos.map(b => { const ts = Object.entries(b.por).sort((a, c) => c[1].n - a[1].n);
+      return `<div class="hr"><span>${esc(hhmm(b.ini))} – ${new Date(b.fin).getHours() === 0 ? "24:00" : esc(hhmm(b.fin))}</span><small>${b.n} unidades · ${esc(nf.format(b.tm))} TM</small></div>` + ts.map(([t, o]) => `<div class="ln"><span class="sw" style="background:${colorTrans(t)}"></span><span>${esc(t)} sacó <b>${o.n}</b> ${o.n === 1 ? "unidad" : "unidades"}</span><small>${esc(nf1.format(o.tm))} TM</small></div>`).join(""); }).join("") + `</div>` : `<div class="empty">No hay viajes en esa fecha.</div>`);
   }
 
   function avance(p) { return num(p.asignado) ? Math.min(100, num(p.descargado) / num(p.asignado) * 100) : null; }
@@ -397,7 +405,7 @@
     const lineas = txt.replace(/\r/g, "").split("\n").filter(l => l.trim());
     const sep = lineas[0].includes("\t") ? "\t" : lineas[0].includes(";") ? ";" : ",";
     cargarViajes(filasAViajes(lineas.map(l => l.split(sep))), "Arrastre pegado");
-    $("#pega").value = "";
+    $("#pega").value = ""; $("#pegaPanel").hidden = true; $("#abrirPega").setAttribute("aria-expanded", "false");
   };
   $("#fiArr").addEventListener("change", async e => {
     const f = e.target.files[0]; e.target.value = ""; if (!f) return;
@@ -408,6 +416,8 @@
       cargarViajes(filasAViajes(XLSX.utils.sheet_to_json(wb.Sheets[nom], { header: 1, defval: "", raw: true })), "Arrastre importado");
     } catch (err) { toast("No pude leer ese archivo. ¿Es un Excel válido?"); }
   });
+  $("#fechaBita").addEventListener("change", e => { if (e.target.value) { fechaSel = e.target.value; render(false); } });
+  $("#abrirPega").onclick = () => { const p = $("#pegaPanel"), abrir = p.hidden; p.hidden = !abrir; $("#abrirPega").setAttribute("aria-expanded", abrir); if (abrir) $("#pega").focus(); };
   $("#borrarArr").onclick = () => {
     if (!conArrastre()) { toast("No hay arrastre cargado."); return; }
     foto(); S.viajes = []; S.arrastre = { actualizado: Date.now(), conCircuito: false }; S.muestra = false;
