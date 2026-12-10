@@ -1,0 +1,202 @@
+/* =========================================================
+   barco.js — Dibuja la escena del buque granelero en un <svg>.
+   El barco se diseña en unidades fijas (1000 de largo) y se
+   escala al tamaño real de la pantalla.
+   ========================================================= */
+(function () {
+  const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const nf = new Intl.NumberFormat("es-GT", { maximumFractionDigits: 0 });
+
+  // Números pseudoaleatorios fijos (para estrellas y siluetas que no "brinquen")
+  function rnd(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+
+  /**
+   * svg: elemento <svg>
+   * d: { bodegas:[{b,tot,rest,capas:[{color,tm}],activa}], carga: 0..1 (lo que queda), nombre }
+   */
+  function dibujarBarco(svg, d) {
+    const W = svg.clientWidth, H = svg.clientHeight;
+    if (!W || !H) return;
+    const narrow = W < 600;
+
+    // ---- Escala y posición ----
+    const k = Math.min((W - 20) / 1040, (H * 0.76) / 275);
+    const ox = (W - 1000 * k) / 2;
+    const seaY = H * 0.8;
+    const wl = 46 + 52 * d.carga;          // calado: más carga = más hundido
+    const oy = seaY - wl * k;
+    const P = (x, y) => [ox + x * k, oy + y * k]; // de unidades del barco a píxeles
+
+    let o = `<defs>
+      <linearGradient id="cielo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#07111c"/><stop offset=".75" stop-color="#0c2440"/><stop offset="1" stop-color="#1c4a6e"/></linearGradient>
+      <radialGradient id="halo" cx=".5" cy="1" r=".6"><stop offset="0" stop-color="#f28a2a" stop-opacity=".35"/><stop offset="1" stop-color="#f28a2a" stop-opacity="0"/></radialGradient>
+      <linearGradient id="mar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#11507e" stop-opacity=".88"/><stop offset=".4" stop-color="#0b3658" stop-opacity=".94"/><stop offset="1" stop-color="#061a2c"/></linearGradient>
+      <linearGradient id="casco" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#26323b"/><stop offset=".5" stop-color="#151d23"/><stop offset="1" stop-color="#0c1115"/></linearGradient>
+      <linearGradient id="fondo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c0392b"/><stop offset="1" stop-color="#7d1f15"/></linearGradient>
+      <linearGradient id="blanco" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#cfd8de"/><stop offset=".35" stop-color="#f4f7f9"/><stop offset="1" stop-color="#dfe6ea"/></linearGradient>
+      <linearGradient id="sombra" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient>
+      <linearGradient id="grua" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c86a14"/><stop offset=".5" stop-color="#f6a04a"/><stop offset="1" stop-color="#d9741a"/></linearGradient>
+      <radialGradient id="luna"><stop offset=".3" stop-color="#f4efe2" stop-opacity=".12"/><stop offset="1" stop-color="#f4efe2" stop-opacity="0"/></radialGradient>
+      <pattern id="grano" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r=".9" fill="#000" opacity=".18"/><circle cx="4.5" cy="4" r=".7" fill="#fff" opacity=".22"/></pattern>
+    </defs>`;
+
+    // ---- Cielo, estrellas, luna, puerto al fondo ----
+    o += `<rect width="${W}" height="${seaY}" fill="url(#cielo)"/>`;
+    const r = rnd(7);
+    for (let i = 0; i < 70; i++) o += `<circle cx="${r() * W}" cy="${r() * seaY * 0.55}" r="${r() * 1.1 + .3}" fill="#fff" opacity="${r() * .6 + .15}"/>`;
+    o += `<circle cx="${W * .9}" cy="${H * .13}" r="${Math.max(14, H * .045)}" fill="#f4efe2" opacity=".9"/><circle cx="${W * .9}" cy="${H * .13}" r="${H * .12}" fill="url(#luna)"/>`;
+    o += `<ellipse cx="${W * .5}" cy="${seaY}" rx="${W * .7}" ry="${H * .22}" fill="url(#halo)"/>`;
+    // Silos y grúas del puerto (silueta)
+    const sil = "#173a58";
+    let x = W * .04;
+    for (let i = 0; i < 4; i++) { const h = H * (.18 + (i % 2) * .05); o += `<rect x="${x}" y="${seaY - h}" width="${W * .028}" height="${h}" fill="${sil}"/><ellipse cx="${x + W * .014}" cy="${seaY - h}" rx="${W * .014}" ry="${W * .005}" fill="${sil}"/>`; x += W * .03; }
+    o += `<rect x="${W * .03}" y="${seaY - H * .27}" width="${W * .14}" height="${H * .02}" fill="${sil}"/>`;
+    for (const gx of [.62, .74]) { const bx = W * gx, gh = H * .3; o += `<path d="M${bx},${seaY} l${W * .012},-${gh} l${W * .012},${gh} M${bx + W * .05},${seaY} l${W * .012},-${gh} l${W * .012},${gh}" stroke="${sil}" stroke-width="3" fill="none"/><rect x="${bx - W * .04}" y="${seaY - gh - 6}" width="${W * .15}" height="7" fill="${sil}"/><rect x="${bx + W * .03}" y="${seaY - gh - 18}" width="${W * .03}" height="12" fill="${sil}"/>`; }
+    for (let i = 0; i < 26; i++) o += `<circle cx="${r() * W}" cy="${seaY - r() * H * .12}" r="1.4" fill="#ffcf7a" opacity="${r() * .6 + .3}"/>`;
+
+    // ---- Barco (unidades fijas: 1000 de eslora, 125 de puntal) ----
+    const hull = "M0,-9 L52,-9 L52,-5 L880,-4 L884,-22 L958,-24 Q984,-26 1000,-31 L987,38 Q979,76 991,92 Q1007,106 989,119 Q966,128 934,125 L82,125 Q52,123 40,104 L26,64 L5,52 Z";
+    let b = `<g transform="translate(${ox},${oy}) scale(${k})">`;
+    b += `<defs><clipPath id="cc"><path d="${hull}"/></clipPath>
+      <linearGradient id="pedestal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b85d10"/><stop offset=".45" stop-color="#ffab55"/><stop offset="1" stop-color="#c8650f"/></linearGradient>
+      <linearGradient id="jib" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb066"/><stop offset="1" stop-color="#d06a12"/></linearGradient>
+      <linearGradient id="vidrio" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d6f8f"/><stop offset="1" stop-color="#0e2433"/></linearGradient></defs>`;
+    // Timón y hélice
+    b += `<path d="M18,84 L40,84 L42,124 L22,124 Z" fill="#1c2329"/><ellipse cx="54" cy="108" rx="4.5" ry="15" fill="#a9843a"/><ellipse cx="54" cy="108" rx="2.4" ry="6" fill="#d9b562"/>`;
+    // Casco con fondo rojo (se ve más rojo conforme el barco se vacía)
+    b += `<path d="${hull}" fill="url(#casco)"/>`;
+    b += `<rect x="-5" y="50" width="1020" height="90" fill="url(#fondo)" clip-path="url(#cc)"/>`;
+    b += `<rect x="-5" y="47" width="1020" height="3.5" fill="#eef2f4" clip-path="url(#cc)"/>`;
+    for (const sy of [14, 30]) b += `<line x1="0" y1="${sy}" x2="1000" y2="${sy}" stroke="#fff" stroke-opacity=".05" clip-path="url(#cc)"/>`;
+    for (let px = 90; px < 960; px += 44) b += `<line x1="${px}" y1="-4" x2="${px}" y2="124" stroke="#fff" stroke-opacity=".028" clip-path="url(#cc)"/>`;
+    b += `<path d="M0,-9 L52,-9 L52,-5 L880,-4 L884,-22 L958,-24 Q984,-26 1000,-31" stroke="#6d808c" stroke-width="1.6" fill="none"/>`;
+    b += `<path d="M2,-5 L880,0" stroke="#000" stroke-opacity=".35" stroke-width="3"/>`;
+    // Escobén y ancla, hélice de proa, marca Plimsoll
+    b += `<ellipse cx="950" cy="-6" rx="7" ry="5" fill="#070a0c" stroke="#56666f"/><path d="M950,-1 v13 m-7,-5 q7,9 14,0" stroke="#8796a0" stroke-width="2" fill="none"/>`;
+    b += `<circle cx="958" cy="62" r="6" fill="none" stroke="#e8edf0" stroke-width="1.2"/><path d="M953,57 l10,10 m0,-10 l-10,10" stroke="#e8edf0" stroke-width="1.2"/>`;
+    if (k > .65) for (let i = 0; i < 6; i++) { const y = 118 - i * 15; b += `<text x="972" y="${y}" font-size="7.5" font-family="Barlow" font-weight="600" fill="#fff" opacity=".75">${2 + i * 2}M</text><text x="44" y="${y}" font-size="7.5" font-family="Barlow" font-weight="600" fill="#fff" opacity=".65">${2 + i * 2}M</text>`; }
+    // Nombre en proa y popa
+    b += `<text x="915" y="18" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" letter-spacing="1.5" font-size="10" fill="#f1f4f6">${esc((d.nombre || "").toUpperCase())}</text>`;
+    b += `<text x="115" y="24" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" letter-spacing="2" font-size="12" fill="#f1f4f6">${esc((d.nombre || "").toUpperCase())}</text>`;
+
+    // Bodegas (corte para ver el grano)
+    const n = d.bodegas.length, hx0 = 232, hx1 = 860, g = 9;
+    const w = (hx1 - hx0 - g * (n - 1)) / n, top = 6, bot = 110, ih = bot - top;
+    b += `<rect x="${hx0 - 5}" y="${top - 3}" width="${hx1 - hx0 + 10}" height="${ih + 10}" fill="#091015"/>`;
+    const labels = [];
+    d.bodegas.forEach((h, i) => {
+      const x = hx0 + i * (w + g);
+      b += `<path d="M${x},${top} H${x + w} V${bot - 10} L${x + w - 10},${bot} H${x + 10} L${x},${bot - 10} Z" fill="#0f1920"/>`;
+      for (let fx = x + 7; fx < x + w; fx += 9) b += `<line x1="${fx}" y1="${top}" x2="${fx}" y2="${bot}" stroke="#fff" stroke-opacity=".03"/>`;
+      b += `<clipPath id="hb${i}"><path d="M${x},${top} H${x + w} V${bot - 10} L${x + w - 10},${bot} H${x + 10} L${x},${bot - 10} Z"/></clipPath><g clip-path="url(#hb${i})">`;
+      const full = h.tot || 1;
+      let y = bot;
+      const capas = h.capas.filter(c => c.tm > 0);
+      capas.forEach((c, ci) => {
+        const lh = ih * c.tm / full, yb = y; y -= lh;
+        if (ci === capas.length - 1) {
+          const prog = h.tot ? 1 - h.rest / h.tot : 0;
+          const sl = Math.min(7, lh * .5), dip = prog > 0.02 ? Math.min(14, ih * .13, lh * .9) : -Math.min(7, lh * .3);
+          const yt = Math.max(top, y - sl);
+          const pth = `M${x},${yb} L${x},${yt} Q${x + w * .25},${y} ${x + w * .4},${y + dip * .7} Q${x + w * .5},${y + dip} ${x + w * .6},${y + dip * .7} Q${x + w * .75},${y} ${x + w},${yt} L${x + w},${yb} Z`;
+          b += `<path d="${pth}" fill="${esc(c.color)}"/><path d="${pth}" fill="url(#grano)"/>`;
+        } else {
+          b += `<rect x="${x}" y="${y}" width="${w}" height="${lh}" fill="${esc(c.color)}"/><rect x="${x}" y="${y}" width="${w}" height="${lh}" fill="url(#grano)"/><line x1="${x}" y1="${y}" x2="${x + w}" y2="${y}" stroke="#000" stroke-opacity=".2"/>`;
+        }
+      });
+      b += `<rect x="${x}" y="${top}" width="${w}" height="${ih}" fill="url(#sombra)"/></g>`;
+      // Brazola con refuerzos y tapas plegables
+      const cx0 = x + w * .1, cw = w * .8;
+      b += `<rect x="${cx0}" y="-17" width="${cw}" height="17" fill="#2c3a44"/><rect x="${cx0}" y="-17" width="${cw}" height="2.5" fill="#55697a"/>`;
+      for (let sx = cx0 + 6; sx < cx0 + cw - 3; sx += 9) b += `<line x1="${sx}" y1="-14" x2="${sx}" y2="0" stroke="#1d272e" stroke-width="1.2"/>`;
+      if (h.tot && h.rest <= 0) {
+        for (let pnl = 0; pnl < 4; pnl++) b += `<path d="M${cx0 + pnl * cw / 4},-17 l${cw / 8},-6 l${cw / 8},6 Z" fill="${pnl % 2 ? "#1659a8" : "#2f86de"}"/>`;
+      } else {
+        for (const ex of [cx0 - 3, cx0 + cw - 9]) for (let s = 0; s < 4; s++) b += `<rect x="${ex + (s % 2) * 1.5}" y="${-22 - s * 6}" width="12" height="6" fill="${s % 2 ? "#1659a8" : "#2f86de"}" stroke="#0b2a4d" stroke-width=".6"/>`;
+      }
+      labels.push({ x: x + w / 2, top, bot, w, h });
+    });
+
+    // Barandal y ventiladores de cubierta
+    let rail = `M190,-11 H880`;
+    for (let px = 190; px <= 880; px += 10) rail += ` M${px},-11 v7`;
+    b += `<path d="${rail}" stroke="#8a9da8" stroke-width=".9" fill="none" opacity=".75"/>`;
+    for (let i = 0; i <= n; i++) { const vx = hx0 + i * (w + g) - g / 2 + (i === 0 ? -10 : i === n ? 10 : 18); b += `<rect x="${vx - 1.5}" y="-12" width="3" height="10" fill="#c9d2d7"/><ellipse cx="${vx}" cy="-12" rx="4.5" ry="2.5" fill="#e3e9ec"/>`; }
+
+    // Superestructura de popa: 5 cubiertas, puente con alerones
+    const sx0 = 58, sx1 = 172;
+    b += `<rect x="${sx0 - 4}" y="-13" width="${sx1 - sx0 + 8}" height="6" fill="#d4dce1"/>`;
+    for (let lvl = 0; lvl < 5; lvl++) {
+      const y0 = -13 - (lvl + 1) * 17, inset = lvl * 1.5;
+      b += `<rect x="${sx0 + inset}" y="${y0}" width="${sx1 - sx0 - inset * 2}" height="17" fill="url(#blanco)"/><rect x="${sx0 + inset - 2}" y="${y0}" width="${sx1 - sx0 - inset * 2 + 4}" height="2" fill="#f7f9fa"/><rect x="${sx0 + inset}" y="${y0 + 15}" width="${sx1 - sx0 - inset * 2}" height="2" fill="#000" opacity=".12"/>`;
+      for (let wx = sx0 + inset + 8; wx < sx1 - inset - 8; wx += 12) b += `<rect x="${wx}" y="${y0 + 5}" width="7" height="6" rx="1" fill="${(lvl * 3 + wx) % 4 ? "#ffd27a" : "#1d3240"}" opacity=".92"/>`;
+    }
+    // Puente de mando
+    const by = -13 - 5 * 17 - 22;
+    b += `<path d="M${sx0 - 22},${by + 22} L${sx0 - 18},${by} L${sx1 + 20},${by} L${sx1 + 26},${by + 22} Z" fill="url(#blanco)"/>`;
+    b += `<path d="M${sx0 - 17},${by + 5} L${sx1 + 21},${by + 5} L${sx1 + 23},${by + 14} L${sx0 - 19},${by + 14} Z" fill="url(#vidrio)"/>`;
+    for (let wx = sx0 - 12; wx < sx1 + 18; wx += 9) b += `<line x1="${wx}" y1="${by + 5}" x2="${wx - .6}" y2="${by + 14}" stroke="#dfe6ea" stroke-width="1.2"/>`;
+    b += `<rect x="${sx0 - 24}" y="${by - 3}" width="${sx1 - sx0 + 52}" height="4" fill="#eef2f4"/>`;
+    // Chimenea con colores TAGSA
+    b += `<path d="M66,${by - 3} L70,${by - 46} L112,${by - 46} L114,${by - 3} Z" fill="#1d2a33"/><path d="M69,${by - 34} L111,${by - 34} L111.6,${by - 24} L68.4,${by - 24} Z" fill="#f28a2a"/><path d="M68.4,${by - 24} L111.6,${by - 24} L112,${by - 18} L68,${by - 18} Z" fill="#2f86de"/><rect x="69" y="${by - 50}" width="44" height="5" fill="#0a0f12"/>`;
+    // Mástil de radar y antenas
+    b += `<line x1="150" y1="${by - 3}" x2="150" y2="${by - 52}" stroke="#d8e0e4" stroke-width="2.4"/><rect x="134" y="${by - 30}" width="32" height="3" rx="1" fill="#d8e0e4"/><rect x="138" y="${by - 44}" width="24" height="2.5" rx="1" fill="#d8e0e4"/><circle cx="150" cy="${by - 54}" r="2.4" fill="#ff5252"/><line x1="128" y1="${by - 3}" x2="128" y2="${by - 22}" stroke="#d8e0e4" stroke-width="1.2"/><ellipse cx="128" cy="${by - 24}" rx="4" ry="3" fill="#eef2f4"/>`;
+    // Bote salvavidas de caída libre en rampa de popa
+    b += `<path d="M4,-42 L42,-22 L46,-28 L9,-49 Z" fill="#f28a2a"/><path d="M8,-46 L44,-26" stroke="#fff" stroke-opacity=".5" stroke-width="1.4"/><path d="M0,-30 L52,-2" stroke="#8a989f" stroke-width="2.2"/><path d="M0,-30 L0,-9" stroke="#8a989f" stroke-width="2"/>`;
+    // Castillo de proa: molinete, mástil, luz
+    b += `<rect x="900" y="-34" width="20" height="10" rx="2" fill="#2f86de"/><rect x="926" y="-33" width="12" height="9" rx="2" fill="#2f86de"/><line x1="968" y1="-26" x2="968" y2="-92" stroke="#d8e0e4" stroke-width="2.4"/><rect x="962" y="-70" width="12" height="2.5" fill="#d8e0e4"/><circle cx="968" cy="-94" r="2.6" fill="#fff6d0"/><path d="M968,-90 L1000,-31 M968,-90 L888,-22" stroke="#8a989f" stroke-width=".6"/>`;
+    let frail = "M884,-30 L1000,-37";
+    for (let px = 886; px <= 996; px += 9) frail += ` M${px},${-30 - (px - 884) * 7 / 116} v7`;
+    b += `<path d="${frail}" stroke="#8a9da8" stroke-width=".9" fill="none" opacity=".75"/>`;
+
+    // Grúas de cubierta (pedestal, caseta, pluma y cuchara)
+    for (let i = 0; i < n - 1; i++) {
+      const cx = hx0 + (i + 1) * (w + g) - g / 2;
+      const servirDer = d.bodegas[i + 1]?.activa || !d.bodegas[i]?.activa;
+      const t = labels[servirDer ? i + 1 : i];
+      const dir = servirDer ? 1 : -1;
+      const hxj = cx + dir * 8, hyj = -50, tipX = t.x - dir * w * .05, tipY = -118;
+      b += `<rect x="${cx - 7}" y="-38" width="14" height="38" fill="url(#pedestal)"/><rect x="${cx - 9}" y="-40" width="18" height="4" fill="#9c4f0c"/>`;
+      b += `<path d="M${cx - 15},-40 L${cx + 15},-40 L${cx + 13},-62 L${cx - 13},-62 Z" fill="url(#pedestal)"/><rect x="${cx + (dir > 0 ? 3 : -11)}" y="-58" width="8" height="7" rx="1" fill="url(#vidrio)"/>`;
+      b += `<path d="M${cx - 6},-62 L${cx},-86 L${cx + 6},-62" fill="none" stroke="#d06a12" stroke-width="3"/>`;
+      const ang = Math.atan2(tipY - hyj, tipX - hxj), nx = -Math.sin(ang), ny = Math.cos(ang);
+      b += `<path d="M${hxj + nx * 5},${hyj + ny * 5} L${tipX + nx * 2},${tipY + ny * 2} L${tipX - nx * 2},${tipY - ny * 2} L${hxj - nx * 5},${hyj - ny * 5} Z" fill="url(#jib)" stroke="#9c4f0c" stroke-width=".6"/>`;
+      b += `<line x1="${cx}" y1="-86" x2="${tipX}" y2="${tipY}" stroke="#aab4ba" stroke-width=".8"/><line x1="${cx}" y1="-86" x2="${tipX}" y2="${tipY}" stroke="#aab4ba" stroke-width=".8" transform="translate(0,3)"/>`;
+      b += `<circle cx="${cx}" cy="-87" r="2" fill="#ffd27a"/><circle cx="${tipX}" cy="${tipY}" r="2.2" fill="#3a2a10"/>`;
+      const anim = t.h.activa && t.h.rest > 0;
+      b += `<line class="${anim ? "wire" : ""}" x1="${tipX}" y1="${tipY}" x2="${tipX}" y2="${tipY + 50}" stroke="#c7d0d5" stroke-width="1"/>`;
+      b += `<g class="${anim ? "grab" : ""}"><path d="M${tipX - 2},${tipY + 50} h4 v4 h-4 Z" fill="#555"/><path d="M${tipX},${tipY + 54} L${tipX - 10},${tipY + 58} Q${tipX - 11},${tipY + 66} ${tipX - 2},${tipY + 68} Z" fill="#f2b632" stroke="#7a5a10" stroke-width=".7"/><path d="M${tipX},${tipY + 54} L${tipX + 10},${tipY + 58} Q${tipX + 11},${tipY + 66} ${tipX + 2},${tipY + 68} Z" fill="#e0a222" stroke="#7a5a10" stroke-width=".7"/></g>`;
+    }
+    // Luces de cubierta
+    for (const lx of [200, 420, 640, 860]) b += `<circle cx="${lx}" cy="-14" r="1.6" fill="#ffe7a8"/><circle cx="${lx}" cy="-14" r="6" fill="#ffe7a8" opacity=".12"/>`;
+    b += `</g>`;
+    // Etiquetas de bodega en píxeles (se leen igual en celular)
+    let lb = "";
+    const fs = narrow ? 13 : 17;
+    labels.forEach(L => {
+      const [lx, ly] = P(L.x, L.top), [, lyb] = P(0, L.bot), pw = L.w * k;
+      const pc = L.h.tot ? Math.round((1 - L.h.rest / L.h.tot) * 100) : null;
+      const halo = `stroke="#05090c" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round"`;
+      lb += `<text x="${lx}" y="${ly + fs + 4}" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="${fs + 3}" fill="#fff" ${halo}>B${L.h.b}</text>`;
+      if (pw > 44) lb += `<text x="${lx}" y="${ly + fs * 2 + 9}" text-anchor="middle" font-family="Barlow" font-weight="600" font-size="${fs - 3}" fill="#ffd9b0" ${halo}>${pc === null ? "vacía" : pc + "% desc."}</text>`;
+      if (!narrow && L.h.tot && pw > 86) lb += `<text x="${lx}" y="${lyb - 8}" text-anchor="middle" font-family="Barlow" font-weight="600" font-size="13" fill="#fff" ${halo}>${nf.format(L.h.rest)} TM</text>`;
+    });
+
+    let wv = `M0,${seaY}`;
+    for (let wx = 0; wx <= W + 40; wx += 40) wv += ` q10,-4 20,0 t20,0`;
+    o += `<path d="${wv} V${H} H0 Z" fill="url(#mar)"/>`; // mar detrás
+    o += `<g class="bob">${b}</g>`;
+    o += `<path d="${wv} V${H} H0 Z" fill="#0d4a78" opacity=".5"/>`; // agua al frente, transparente
+    o += `<g class="bob">${lb}</g>`;
+
+    // ---- Mar ----
+    o += `<path d="${wv}" stroke="#7fb8e6" stroke-opacity=".45" fill="none"/>`;
+    for (let i = 0; i < 18; i++) { const yy = seaY + 10 + r() * (H - seaY - 14); o += `<line x1="0" y1="${yy}" x2="${W}" y2="${yy}" stroke="#7fb8e6" stroke-opacity=".12" stroke-dasharray="${20 + r() * 40} ${60 + r() * 80}" stroke-dashoffset="${r() * 200}"/>`; }
+    const [rx] = P(120, 0);
+    for (let i = 0; i < 5; i++) o += `<rect x="${rx - 30 + r() * 60}" y="${seaY + 8 + i * 7}" width="${20 + r() * 30}" height="2" fill="#ffcf6e" opacity="${.35 - i * .05}"/>`;
+
+    svg.innerHTML = o;
+  }
+
+  window.dibujarBarco = dibujarBarco;
+})();

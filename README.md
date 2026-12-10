@@ -1,0 +1,51 @@
+# Descarga de buque · TAGSA
+
+Tablero web para seguir la descarga de un buque granelero (maíz, soya, DDGS o lo que pongas):
+buque con bodegas, avance por proveedor, producto y bodega, unidades en circuito, ritmo y hora estimada de fin.
+Importa y exporta Excel.
+
+## Cómo abrirlo en Visual Studio Code
+
+1. Descomprime `buque-descarga.zip` en una carpeta.
+2. En VS Code: **Archivo > Abrir carpeta…** y elige la carpeta `buque-descarga`.
+3. VS Code te va a sugerir la extensión **Live Server** (de Ritwick Dey). Instálala.
+4. Clic derecho en `index.html` > **Open with Live Server**. Se abre en el navegador y se recarga solo cuando cambias algo.
+
+También funciona con doble clic en `index.html`, sin VS Code.
+
+> Necesita internet para las letras (Google Fonts) y para leer y crear Excel (librería SheetJS desde cdnjs).
+
+## Cómo se usa en la operación
+
+1. En **Buque y operación** pon el nombre y la **carga total del buque** (ej. 35,000 TM). La cantidad por bodega es opcional; si no la pones, se reparte parejo.
+2. En **Arrastre general** pega las filas del arrastre (copiadas de tu Excel, con encabezados) y dale **Procesar**, o usa **Importar arrastre (Excel)**.
+3. De ahí sale todo solo: TM descargadas, lo que queda en el buque, unidades por transporte, bitácora por hora ("Transporte X sacó N unidades") y ritmo.
+4. Cada vez que tengas el arrastre actualizado, pégalo completo otra vez (reemplaza) o marca "Agregar" para sumar solo los viajes nuevos (no repite boletas).
+
+Columnas del arrastre que reconoce: Boleta, Fecha, Hora salida, Hora entrada, Transporte, Placa, Piloto, Proveedor, Producto, Bodega, Peso neto (TM o kg). Mira `plantilla_arrastre.xlsx`.
+Si un camión tiene hora de entrada pero todavía no tiene peso, cuenta como **en circuito**.
+
+## Dónde se guardan los datos
+
+- En el navegador de cada computadora (localStorage). Si cierras y vuelves a abrir, ahí siguen.
+- Para pasar los datos a otra computadora o guardarlos, usa **Exportar Excel** y luego **Importar Excel**.
+- `plantilla_descarga_buque.xlsx` es una plantilla para llenar desde cero.
+
+## Formato del Excel
+
+- Hoja **Buque**: Campo, Valor (Nombre, Viaje, Muelle, Carga total TM, Bodegas, Inicio de descarga, Bodega 1 TM…).
+- Hoja **Proveedores** (opcional): Proveedor, Producto, Bodega, Asignado TM.
+- Hoja **Arrastre** (opcional): igual que la plantilla de arrastre.
+- Hoja **Productos** (opcional): Producto, Color (ej. `#e9b824`).
+
+## Archivos
+
+| Archivo | Qué hace |
+|---|---|
+| `index.html` | Estructura de la página |
+| `css/estilos.css` | Colores, letras y diseño (colores de la marca TAGSA arriba del archivo) |
+| `js/barco.js` | Dibuja el buque, las bodegas, grúas y el mar |
+| `js/app.js` | Datos, cálculos, tabla de proveedores, guardado y Excel |
+| `img/` | Logo y favicon |
+
+Para cambiar los datos de ejemplo, edita `EJEMPLO` al inicio de `js/app.js`.

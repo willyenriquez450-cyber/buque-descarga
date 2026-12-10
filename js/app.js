@@ -1,0 +1,496 @@
+/* =========================================================
+   app.js — Lógica del tablero de descarga de buque (TAGSA)
+   - Pones la carga total del buque (ej. 35,000 TM). La cantidad
+     por bodega y por proveedor es opcional.
+   - El arrastre general (una fila por viaje) se pega o se importa
+     de Excel; de ahí salen las TM descargadas y las unidades por
+     transporte, proveedor y bodega, y baja la carga del buque.
+   - Guarda los datos en el navegador (localStorage) y, dentro de
+     Claude, también en la página en línea.
+   - Importa y exporta Excel con la librería SheetJS (xlsx).
+   ========================================================= */
+{
+  // ---------- Utilidades ----------
+  const $ = s => document.querySelector(s);
+  const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const nf = new Intl.NumberFormat("es-GT", { maximumFractionDigits: 0 });
+  const nf1 = new Intl.NumberFormat("es-GT", { maximumFractionDigits: 1 });
+  const num = v => { if (typeof v === "number") return isFinite(v) ? v : 0; let t = String(v ?? "").replace(/[^\d.,-]/g, ""); if (/,\d{3}(\D|$)/.test(t) || (t.includes(",") && t.includes("."))) t = t.replace(/,/g, ""); else t = t.replace(",", "."); const n = parseFloat(t); return isFinite(n) ? n : 0; };
+  const pad = n => String(n).padStart(2, "0");
+  const fechaLocal = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const hhmm = t => { const d = new Date(t); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+  const diaHora = t => { const d = new Date(t), hoy = new Date(); return (d.toDateString() === hoy.toDateString() ? "Hoy" : `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`) + " " + hhmm(t); };
+  const PALETA = ["#e9b824", "#c79a55", "#8a5530", "#6f9a3c", "#e06a2c", "#8a6bb5", "#2f9dab", "#c24d6a"];
+  const PAL_TRANS = ["#2f86de", "#f28a2a", "#46b07a", "#b07ae0", "#e0c040", "#e05a6a", "#5ac8d8", "#a0a8b0"];
+  const uid = () => Math.random().toString(36).slice(2, 9);
+  const norm = s => String(s ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]/g, "");
+  const CLAVE = "tagsa-buque-estado";
+
+  // ---------- Datos de ejemplo ----------
+  function ejemplo() {
+    const inicio = new Date(Date.now() - 26 * 3600e3); inicio.setMinutes(0, 0, 0);
+    const S = {
+      v: 2, muestra: true,
+      buque: { nombre: "MV Ocean Grace", viaje: "V-024", muelle: "Muelle 3", total: 35000, bodegas: 5, capBodegas: [], inicio: fechaLocal(inicio) },
+      productos: [{ id: "p1", nombre: "Maíz amarillo", color: "#e9b824" }, { id: "p2", nombre: "Soya", color: "#c79a55" }, { id: "p3", nombre: "DDGS", color: "#8a5530" }],
+      proveedores: [
+        { id: "a1", nombre: "Granos del Norte", prod: "p1", bodega: 1, asignado: 0, descargado: 0, despachadas: 0, circuito: 6 },
+        { id: "a2", nombre: "Avícola La Ceiba", prod: "p1", bodega: 2, asignado: 0, descargado: 0, despachadas: 0, circuito: 5 },
+        { id: "a3", nombre: "Molinos del Centro", prod: "p2", bodega: 3, asignado: 0, descargado: 0, despachadas: 0, circuito: 7 },
+        { id: "a4", nombre: "Pecuaria El Sauce", prod: "p2", bodega: 4, asignado: 0, descargado: 0, despachadas: 0, circuito: 3 },
+        { id: "a5", nombre: "Nutrimix", prod: "p3", bodega: 5, asignado: 0, descargado: 0, despachadas: 0, circuito: 2 }
+      ],
+      viajes: [], arrastre: { actualizado: Date.now(), conCircuito: false }
+    };
+    let seed = 11; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const trans = ["Transportes TAGSA", "Fletes del Pacífico", "Transportes Ixchel", "Carga Pesada Quetzal"];
+    const plan = [[0, 230, 0], [1, 130, 6], [2, 170, 3], [3, 30, 18], [4, 0, 26]]; // proveedor, viajes, hora en que empieza
+    let boleta = 10001;
+    for (const [pi, cant, desde] of plan) {
+      const p = S.proveedores[pi];
+      for (let i = 0; i < cant; i++) {
+        const t = inicio.getTime() + (desde + (26 - desde) * (i + r() * .8) / cant) * 3600e3;
+        S.viajes.push({ boleta: String(boleta++), hora: Math.min(t, Date.now() - 6e4), transporte: trans[Math.floor(r() * trans.length)], placa: `C-${100 + Math.floor(r() * 800)}BCD`, proveedor: p.nombre, producto: S.productos.find(x => x.id === p.prod).nombre, bodega: p.bodega, tm: Math.round((28 + r() * 6) * 100) / 100 });
+      }
+    }
+    S.viajes.sort((a, b) => a.hora - b.hora);
+    return S;
+  }
+
+  let S = ejemplo();
+  let historial = [], art = null, soloLectura = false, timer = null, dl = null;
+
+  const toast = m => { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 3400); };
+  const estado = (m, sucio) => { const p = $("#st"); p.textContent = m; p.classList.toggle("dirty", !!sucio); };
+  const prod = id => S.productos.find(p => p.id === id) || { nombre: "Sin producto", color: "#777" };
+  const nBodegas = () => Math.max(1, Math.min(9, Math.round(num(S.buque.bodegas)) || 1));
+  const salidos = () => (S.viajes || []).filter(v => v.tm > 0);
+  const conArrastre = () => (S.viajes || []).length > 0;
+  const colorTrans = (() => { const m = {}; return nombre => { const k = norm(nombre); if (!(k in m)) m[k] = PAL_TRANS[Object.keys(m).length % PAL_TRANS.length]; return m[k]; }; })();
+  const colorProdNombre = nm => (S.productos.find(p => norm(p.nombre) === norm(nm)) || { color: "#c9a24a" }).color;
+
+  // ---------- Arrastre → proveedores ----------
+  function productoPorNombre(nm) {
+    nm = String(nm ?? "").trim(); if (!nm) return null;
+    let p = S.productos.find(x => norm(x.nombre) === norm(nm));
+    if (!p) { p = { id: uid(), nombre: nm, color: PALETA[S.productos.length % PALETA.length] }; S.productos.push(p); }
+    return p;
+  }
+  function aplicarArrastre() {
+    if (!conArrastre()) return;
+    const sal = salidos();
+    for (const v of S.viajes) {
+      if (!v.proveedor) continue;
+      if (!S.proveedores.some(p => norm(p.nombre) === norm(v.proveedor))) {
+        const pr = productoPorNombre(v.producto);
+        S.proveedores.push({ id: uid(), nombre: v.proveedor, prod: pr ? pr.id : (S.productos[0]?.id || ""), bodega: num(v.bodega) || 0, asignado: 0, descargado: 0, despachadas: 0, circuito: 0 });
+      } else if (v.producto) productoPorNombre(v.producto);
+    }
+    for (const p of S.proveedores) {
+      const mios = sal.filter(v => norm(v.proveedor) === norm(p.nombre));
+      p.descargado = Math.round(mios.reduce((a, v) => a + v.tm, 0) * 100) / 100;
+      p.despachadas = mios.length;
+      if (S.arrastre.conCircuito) p.circuito = S.viajes.filter(v => !(v.tm > 0) && norm(v.proveedor) === norm(p.nombre)).length;
+      if (!num(p.bodega)) { const b = mios.find(v => num(v.bodega)); if (b) p.bodega = num(b.bodega); }
+    }
+    const mb = Math.max(0, ...S.proveedores.map(p => num(p.bodega)), ...S.viajes.map(v => num(v.bodega)));
+    if (mb > num(S.buque.bodegas)) S.buque.bodegas = Math.min(9, mb);
+    if (!S.buque.inicio && sal.length) S.buque.inicio = fechaLocal(new Date(sal[0].hora));
+  }
+
+  // ---------- Leer arrastre (pegado o Excel) ----------
+  const CAMPOS = {
+    boleta: ["boleta", "ticket", "guia", "envio", "correlativo"],
+    fechahora: ["fechahora", "fechayhora", "fechasalida", "horasalida", "salida", "hora"],
+    fecha: ["fecha"],
+    entrada: ["horaentrada", "entrada", "ingreso"],
+    transporte: ["transporte", "transportista", "empresa", "linea", "fletero"],
+    placa: ["placa", "camion", "unidad", "cabezal"],
+    piloto: ["piloto", "conductor", "chofer", "motorista"],
+    proveedor: ["proveedor", "cliente", "consignatario", "importador", "dueno"],
+    producto: ["producto", "grano", "mercaderia"],
+    bodega: ["bodega", "hold"],
+    neto: ["pesoneto", "neto", "tm", "toneladas", "peso"],
+    bruto: ["pesobruto", "bruto"],
+    tara: ["tara"]
+  };
+  function mapearEncabezados(headers) {
+    const m = {}, usados = new Set();
+    const orden = ["entrada", "bruto", "tara", "fechahora", "fecha", "boleta", "transporte", "placa", "piloto", "proveedor", "producto", "bodega", "neto"];
+    for (const campo of orden) {
+      for (let i = 0; i < headers.length; i++) {
+        if (usados.has(i)) continue; const h = norm(headers[i]); if (!h) continue;
+        if (CAMPOS[campo].some(k => h.startsWith(k) || (k.length > 4 && h.includes(k)))) { m[campo] = i; usados.add(i); break; }
+      }
+    }
+    m.kg = [m.neto, m.bruto].some(i => i != null && /kg|kilo/i.test(String(headers[i])));
+    return m;
+  }
+  function aFecha(v, base) {
+    if (v instanceof Date) return isNaN(v) ? null : v.getTime();
+    if (typeof v === "number") { // número de serie de Excel
+      if (v > 20000) { const utc = (v - 25569) * 864e5; return Math.round(utc + new Date(utc).getTimezoneOffset() * 6e4); }
+      if (v >= 0 && v < 1 && base != null) { const d = new Date(base); d.setHours(0, 0, 0, 0); return d.getTime() + Math.round(v * 864e5); }
+      return null;
+    }
+    const s = String(v ?? "").trim(); if (!s) return null;
+    let m = s.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})(?:[ T,]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([ap]\.?\s*m\.?)?)?/i);
+    if (m) { let [, d, mo, y, h = 0, mi = 0, se = 0, ap] = m; y = +y < 100 ? 2000 + +y : +y; h = +h; if (ap && /p/i.test(ap) && h < 12) h += 12; if (ap && /a/i.test(ap) && h === 12) h = 0; return new Date(y, mo - 1, d, h, mi, se).getTime(); }
+    m = s.match(/(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?/);
+    if (m) return new Date(+m[1], m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)).getTime();
+    m = s.match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*([ap]\.?\s*m\.?)?$/i);
+    if (m) { let h = +m[1]; if (m[3] && /p/i.test(m[3]) && h < 12) h += 12; if (m[3] && /a/i.test(m[3]) && h === 12) h = 0; const d = base != null ? new Date(base) : new Date(); d.setHours(h, +m[2], 0, 0); return d.getTime(); }
+    return null;
+  }
+  function filasAViajes(matriz) {
+    const hi = matriz.findIndex(r => r && r.filter(c => String(c ?? "").trim()).length >= 3);
+    if (hi < 0) return { viajes: [], faltan: ["encabezados"] };
+    const m = mapearEncabezados(matriz[hi].map(c => String(c ?? "")));
+    const faltan = [];
+    if (m.neto == null && m.bruto == null) faltan.push("Peso neto");
+    if (m.transporte == null) faltan.push("Transporte");
+    const viajes = [];
+    for (const r of matriz.slice(hi + 1)) {
+      if (!r || !r.some(c => String(c ?? "").trim())) continue;
+      const g = k => m[k] != null ? r[m[k]] : "";
+      const fechaBase = m.fecha != null ? aFecha(g("fecha")) : null;
+      let hora = m.fechahora != null ? aFecha(g("fechahora"), fechaBase) : fechaBase;
+      const entrada = m.entrada != null ? aFecha(g("entrada"), fechaBase) : null;
+      let tm = m.neto != null ? num(g("neto")) : 0;
+      if (!tm && m.bruto != null) tm = num(g("bruto")) - num(g("tara"));
+      if (m.kg || tm > 200) tm = tm / 1000;
+      tm = Math.round(tm * 1000) / 1000;
+      if (!(tm > 0) && !entrada) continue;
+      if (tm > 0 && hora == null) hora = entrada ?? Date.now();
+      viajes.push({ boleta: String(g("boleta") ?? "").trim(), hora: tm > 0 ? hora : null, entrada, transporte: String(g("transporte") || "Sin transporte").trim(), placa: String(g("placa") ?? "").trim(), piloto: String(g("piloto") ?? "").trim(), proveedor: String(g("proveedor") ?? "").trim(), producto: String(g("producto") ?? "").trim(), bodega: num(String(g("bodega") ?? "").replace(/\D/g, "")), tm: tm > 0 ? tm : 0 });
+    }
+    return { viajes, faltan, conCircuito: m.entrada != null };
+  }
+  function cargarViajes(res, origen) {
+    if (!res.viajes.length) { toast(res.faltan.length ? `No encontré columnas: ${res.faltan.join(", ")}.` : "No encontré viajes en lo que pegaste."); return; }
+    foto();
+    if (S.muestra) { S.viajes = []; S.proveedores = []; S.buque.inicio = ""; }
+    const agregar = $("#agregar").checked && !S.muestra;
+    let nuevos = res.viajes;
+    if (agregar) {
+      const clave = v => v.boleta ? "b" + norm(v.boleta) : `${norm(v.transporte)}|${norm(v.placa)}|${v.hora}|${v.tm}`;
+      const ya = new Set(S.viajes.filter(v => v.tm > 0).map(clave));
+      nuevos = res.viajes.filter(v => !ya.has(clave(v)));
+      S.viajes = S.viajes.filter(v => v.tm > 0).concat(nuevos);
+    } else S.viajes = nuevos;
+    S.viajes.sort((a, b) => (a.hora ?? a.entrada ?? 0) - (b.hora ?? b.entrada ?? 0));
+    S.arrastre = { actualizado: Date.now(), conCircuito: !!res.conCircuito };
+    S.muestra = false;
+    aplicarArrastre(); guardarLocal(); render(true); programarGuardado();
+    const sal = nuevos.filter(v => v.tm > 0);
+    toast(`${origen}: ${sal.length} viajes, ${nf1.format(sal.reduce((a, v) => a + v.tm, 0))} TM` + (res.faltan.length ? ` · faltó: ${res.faltan.join(", ")}` : ""));
+  }
+
+  // ---------- Cálculos ----------
+  function cargaTotal() {
+    const t = num(S.buque.total); if (t > 0) return t;
+    const caps = (S.buque.capBodegas || []).slice(0, nBodegas()).reduce((a, v) => a + num(v), 0); if (caps > 0) return caps;
+    return S.proveedores.reduce((a, p) => a + num(p.asignado), 0);
+  }
+  function totales() {
+    const T = { asig: cargaTotal(), desc: 0, desp: 0, circ: 0 };
+    for (const p of S.proveedores) T.circ += num(p.circuito);
+    if (conArrastre()) { const s = salidos(); T.desc = s.reduce((a, v) => a + v.tm, 0); T.desp = s.length; T.ultima = s.length ? s[s.length - 1].hora : null; }
+    else for (const p of S.proveedores) { T.desc += num(p.descargado); T.desp += num(p.despachadas); }
+    T.rest = Math.max(T.asig - T.desc, 0);
+    T.pct = T.asig ? Math.min(1, T.desc / T.asig) : 0;
+    const ini = S.buque.inicio ? new Date(S.buque.inicio) : null;
+    T.horas = ini && !isNaN(ini) ? (Date.now() - ini) / 3600e3 : 0;
+    T.ritmo = T.horas > 0.25 && T.desc > 0 ? T.desc / T.horas : 0;
+    if (conArrastre()) { const ult = salidos().filter(v => v.hora >= Date.now() - 3 * 3600e3); const tm3 = ult.reduce((a, v) => a + v.tm, 0); if (tm3) { T.ritmo = tm3 / 3; T.ritmo3 = true; } }
+    T.eta = T.ritmo && T.rest ? new Date(Date.now() + T.rest / T.ritmo * 3600e3) : null;
+    return T;
+  }
+  // Bodegas: capacidad opcional; si no hay, se reparte el total parejo.
+  function bodegas() {
+    const n = nBodegas(), T = totales(), caps = [], descs = [], mezcla = [];
+    const capsMan = S.buque.capBodegas || [];
+    const viajesConBodega = salidos().some(v => num(v.bodega));
+    for (let b = 1; b <= n; b++) {
+      const provs = S.proveedores.filter(p => +p.bodega === b);
+      let cap = num(capsMan[b - 1]) || provs.reduce((a, p) => a + num(p.asignado), 0) || null;
+      caps.push(cap);
+      let d = viajesConBodega ? salidos().filter(v => num(v.bodega) === b).reduce((a, v) => a + v.tm, 0) : provs.reduce((a, p) => a + num(p.descargado), 0);
+      descs.push(d);
+      const mx = {};
+      if (viajesConBodega) for (const v of salidos().filter(v => num(v.bodega) === b)) mx[colorProdNombre(v.producto)] = (mx[colorProdNombre(v.producto)] || 0) + v.tm;
+      for (const p of provs) mx[prod(p.prod).color] = (mx[prod(p.prod).color] || 0) + (num(p.asignado) || 1);
+      mezcla.push(mx);
+    }
+    // Reparto de lo que no tiene capacidad
+    const conocida = caps.reduce((a, c) => a + (c || 0), 0), sinCap = caps.filter(c => !c).length;
+    const parte = sinCap ? Math.max(T.asig - conocida, 0) / sinCap : 0;
+    for (let i = 0; i < n; i++) if (!caps[i]) caps[i] = parte;
+    // Lo descargado que no se sabe de qué bodega salió se reparte según lo que queda
+    const sinAsignar = Math.max(T.desc - descs.reduce((a, d) => a + d, 0), 0);
+    if (sinAsignar > 0) { const restos = caps.map((c, i) => Math.max(c - descs[i], 0)), sr = restos.reduce((a, r) => a + r, 0) || 1; for (let i = 0; i < n; i++) descs[i] += sinAsignar * restos[i] / sr; }
+    // Mezcla general por si la bodega no tiene datos
+    const general = {};
+    for (const v of salidos()) general[colorProdNombre(v.producto)] = (general[colorProdNombre(v.producto)] || 0) + v.tm;
+    if (!Object.keys(general).length) for (const p of S.proveedores) general[prod(p.prod).color] = (general[prod(p.prod).color] || 0) + 1;
+    if (!Object.keys(general).length) general[S.productos[0]?.color || "#e9b824"] = 1;
+    const recientes = salidos().filter(v => v.hora >= Date.now() - 3600e3);
+    return caps.map((cap, i) => {
+      const b = i + 1, rest = Math.max(cap - descs[i], 0);
+      const mx = Object.keys(mezcla[i]).length ? mezcla[i] : general, sm = Object.values(mx).reduce((a, v) => a + v, 0) || 1;
+      const provs = S.proveedores.filter(p => +p.bodega === b);
+      const activa = provs.some(p => num(p.circuito) > 0) || recientes.some(v => num(v.bodega) === b) || (!provs.length && !viajesConBodega && (T.circ > 0 || recientes.length > 0));
+      return { b, tot: cap, desc: Math.min(descs[i], cap), rest, activa, capas: Object.entries(mx).map(([color, w]) => ({ color, tm: rest * w / sm })) };
+    });
+  }
+  function dibujar() { const T = totales(); window.dibujarBarco($("#ship"), { bodegas: bodegas(), carga: T.asig ? T.rest / T.asig : 0, nombre: S.buque.nombre }); }
+
+  // ---------- Pintar pantalla ----------
+  function render(todo = true) {
+    const T = totales(), b = S.buque;
+    $("#ttl").textContent = b.nombre || "Descarga de buque";
+    document.title = (b.nombre ? b.nombre + " · " : "") + "Descarga de buque · TAGSA";
+    const prods = S.productos.filter(p => S.proveedores.some(x => x.prod === p.id) || salidos().some(v => norm(v.producto) === norm(p.nombre))).map(p => p.nombre).join(", ");
+    $("#sub").textContent = [b.viaje, b.muelle, prods].filter(Boolean).join(" · ");
+    $("#estado").textContent = !T.asig ? "Pon la carga total del buque" : T.rest <= 0 ? "Descarga terminada" : (T.circ || salidos().some(v => v.hora >= Date.now() - 3600e3)) ? "Operación en curso" : "Operación en pausa";
+    $("#pct").innerHTML = `${esc(nf1.format(T.pct * 100))}<small>%</small>`;
+    $("#pg").style.width = (T.pct * 100) + "%";
+    $("#pgt").textContent = `${nf.format(T.desc)} de ${nf.format(T.asig)} TM descargadas` + (T.horas > 0 ? ` · ${nf1.format(T.horas)} h de operación` : "") + (T.ultima ? ` · último viaje ${diaHora(T.ultima)}` : "");
+    $("#smp").hidden = !S.muestra;
+    const eta = T.eta ? T.eta.toLocaleString("es-GT", { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }) : "—";
+    $("#kpis").innerHTML = [
+      [nf.format(T.rest) + " TM", "Quedan en el buque"],
+      [nf.format(T.desp), "Unidades despachadas"],
+      [nf.format(T.circ), "Unidades en circuito"],
+      [T.ritmo ? nf.format(T.ritmo) + " TM/h" : "—", T.ritmo3 ? "Ritmo últimas 3 h" : "Ritmo promedio"],
+      [eta, "Fin estimado"]
+    ].map(k => `<div class="kpi"><b>${esc(k[0])}</b><span>${esc(k[1])}</span></div>`).join("");
+
+    renderArrastre(T);
+
+    // Por producto: lo descargado (y contra lo asignado si lo hay)
+    const porProd = S.productos.map(p => {
+      const f = S.proveedores.filter(x => x.prod === p.id), a = f.reduce((s, x) => s + num(x.asignado), 0);
+      const d = conArrastre() ? salidos().filter(v => v.producto ? norm(v.producto) === norm(p.nombre) : f.some(x => norm(x.nombre) === norm(v.proveedor))).reduce((s, v) => s + v.tm, 0) : f.reduce((s, x) => s + num(x.descargado), 0);
+      return { p, a, d };
+    }).filter(x => x.a || x.d);
+    const maxD = Math.max(1, ...porProd.map(x => x.d));
+    $("#byp").innerHTML = porProd.length ? porProd.map(x => { const w = x.a ? Math.min(100, x.d / x.a * 100) : x.d / maxD * 100; return `<div class="row"><div><span class="sw" style="background:${esc(x.p.color)}"></span>${esc(x.p.nombre)}</div><div class="bar"><i style="width:${w}%;background:${esc(x.p.color)}"></i></div><small>${x.a ? `${nf.format(x.d)} / ${nf.format(x.a)} TM · ${nf.format(w)}%` : `${nf.format(x.d)} TM descargadas`}</small></div>`; }).join("") : `<div class="empty">Aún no hay producto descargado.</div>`;
+    $("#byb").innerHTML = T.asig ? bodegas().map(h => { const pc = h.tot ? h.desc / h.tot * 100 : 0;
+      return `<div class="row"><div>Bodega ${h.b}</div><div class="bar"><i style="width:${pc}%;background:var(--blue)"></i></div><small>${nf.format(h.desc)} / ${nf.format(h.tot)} TM · ${nf.format(pc)}%</small></div>`; }).join("") + (num(b.total) && !(b.capBodegas || []).some(v => num(v)) && !S.proveedores.some(p => num(p.asignado)) ? `<p class="note">Bodegas repartidas parejo del total. Puedes poner la cantidad de cada una en “Buque y operación”.</p>` : "") : `<div class="empty">Pon la carga total del buque en “Buque y operación”.</div>`;
+
+    const enC = S.proveedores.filter(p => num(p.circuito) > 0);
+    $("#circ").innerHTML = enC.length ? enC.map(p => `<div class="row"><div>${esc(p.nombre)}<br><small>${esc(prod(p.prod).nombre)}</small></div><div class="trk" style="color:${esc(prod(p.prod).color)}">${'<svg aria-hidden="true"><use href="#truck"/></svg>'.repeat(Math.min(num(p.circuito), 20))}${num(p.circuito) > 20 ? "<small>+más</small>" : ""}</div><span class="cnt">${nf.format(num(p.circuito))}</span></div>`).join("") : `<div class="empty">No hay camiones en el circuito.</div>`;
+
+    if (todo) { renderTabla(); renderForm(); }
+    dibujar();
+  }
+
+  function renderArrastre(T) {
+    const sal = salidos();
+    $("#arrInfo").textContent = sal.length ? `${nf.format(sal.length)} viajes · ${nf.format(T.desc)} TM · actualizado ${diaHora(S.arrastre.actualizado)}` : "Sin arrastre cargado";
+    if (!sal.length) {
+      $("#trans").innerHTML = `<div class="empty">Pega el arrastre general arriba para ver cuántas unidades y TM lleva cada transporte.</div>`;
+      $("#horas").innerHTML = ""; $("#horas").hidden = true;
+      $("#bita").innerHTML = `<div class="empty">Aquí verás, hora por hora, qué transporte sacó cuántas unidades.</div>`;
+      return;
+    }
+    const fin = Math.max(...sal.map(v => v.hora)), hace1 = fin - 3600e3;
+    const porT = {};
+    for (const v of sal) { const k = v.transporte || "Sin transporte"; const o = porT[k] || (porT[k] = { n: 0, tm: 0, ult: 0, h1: 0, placas: new Set() }); o.n++; o.tm += v.tm; o.ult = Math.max(o.ult, v.hora); if (v.hora > hace1) o.h1++; if (v.placa) o.placas.add(v.placa); }
+    const lista = Object.entries(porT).sort((a, b) => b[1].tm - a[1].tm), maxTm = lista[0][1].tm;
+    $("#trans").innerHTML = lista.map(([t, o]) => `<div class="row rt"><div><span class="sw" style="background:${colorTrans(t)}"></span>${esc(t)}<br><small>último ${esc(diaHora(o.ult))}${o.placas.size ? ` · ${o.placas.size} camiones` : ""}</small></div><div class="bar"><i style="width:${o.tm / maxTm * 100}%;background:${colorTrans(t)}"></i></div><small><b class="cnt" style="font-size:22px">${nf.format(o.n)}</b> unid. · ${nf.format(o.tm)} TM<br>${o.h1} en la última hora</small></div>`).join("");
+    const h0 = new Date(fin); h0.setMinutes(0, 0, 0);
+    const cubetas = [];
+    for (let i = 23; i >= 0; i--) cubetas.push({ ini: h0.getTime() - i * 3600e3, tm: 0, n: 0 });
+    for (const v of sal) { const c = cubetas.find(c => v.hora >= c.ini && v.hora < c.ini + 3600e3); if (c) { c.tm += v.tm; c.n++; } }
+    const mx = Math.max(1, ...cubetas.map(c => c.tm));
+    $("#horas").hidden = false;
+    $("#horas").innerHTML = cubetas.map((c, i) => `<div title="${esc(hhmm(c.ini))} · ${c.n} unidades · ${esc(nf.format(c.tm))} TM"><i style="height:${c.tm / mx * 100}%"></i>${i % 4 === 3 || i === 23 ? `<span>${esc(hhmm(c.ini))}</span>` : ""}</div>`).join("");
+    const grupos = {};
+    for (const v of sal) { const d = new Date(v.hora); d.setMinutes(0, 0, 0); const k = d.getTime(), t = v.transporte; const g = grupos[k] || (grupos[k] = {}); const o = g[t] || (g[t] = { n: 0, tm: 0 }); o.n++; o.tm += v.tm; }
+    const horas = Object.keys(grupos).map(Number).sort((a, b) => b - a).slice(0, 12);
+    $("#bita").innerHTML = `<div class="bita">` + horas.map(h => { const ts = Object.entries(grupos[h]).sort((a, b) => b[1].n - a[1].n); const n = ts.reduce((a, t) => a + t[1].n, 0), tm = ts.reduce((a, t) => a + t[1].tm, 0);
+      return `<div class="hr"><span>${esc(diaHora(h))} – ${esc(hhmm(h + 3600e3))}</span><small>${n} unidades · ${esc(nf.format(tm))} TM</small></div>` + ts.map(([t, o]) => `<div class="ln"><span class="sw" style="background:${colorTrans(t)}"></span><span>${esc(t)} sacó <b>${o.n}</b> ${o.n === 1 ? "unidad" : "unidades"}</span><small>${esc(nf1.format(o.tm))} TM</small></div>`).join(""); }).join("") + `</div>`;
+  }
+
+  function avance(p) { return num(p.asignado) ? Math.min(100, num(p.descargado) / num(p.asignado) * 100) : null; }
+  function renderTabla() {
+    const nb = nBodegas(), auto = conArrastre(), dis = auto ? ' disabled title="Viene del arrastre general"' : "", disC = auto && S.arrastre.conCircuito ? ' disabled title="Viene del arrastre general"' : "";
+    $("#provNota").textContent = auto ? "Asignado es opcional. Descargado y despachadas vienen del arrastre general." : "Sin arrastre cargado: puedes escribir descargado y despachadas a mano. Asignado es opcional.";
+    $("#noprov").hidden = S.proveedores.length > 0;
+    $("#tb").innerHTML = S.proveedores.map(p => { const av = avance(p); return `<tr data-id="${esc(p.id)}">
+      <td><input data-k="nombre" value="${esc(p.nombre)}" aria-label="Proveedor"></td>
+      <td><select data-k="prod" aria-label="Producto">${S.productos.map(x => `<option value="${esc(x.id)}"${x.id === p.prod ? " selected" : ""}>${esc(x.nombre)}</option>`).join("")}</select></td>
+      <td style="width:88px"><select data-k="bodega" aria-label="Bodega"><option value="0">—</option>${Array.from({ length: nb }, (_, i) => `<option value="${i + 1}"${+p.bodega === i + 1 ? " selected" : ""}>B${i + 1}</option>`).join("")}</select></td>
+      <td style="width:130px"><input data-k="asignado" type="number" min="0" step="any" value="${num(p.asignado) ? esc(p.asignado) : ""}" placeholder="—" aria-label="Asignado TM"></td>
+      <td style="width:120px"><input data-k="descargado" type="number" min="0" step="any" value="${esc(p.descargado)}" aria-label="Descargado TM"${dis}></td>
+      <td><div class="mini"><i style="width:${av ?? 0}%"></i></div><small class="note">${av === null ? "—" : nf.format(av) + "%"}</small></td>
+      <td style="width:100px"><input data-k="despachadas" type="number" min="0" step="1" value="${esc(p.despachadas)}" aria-label="Despachadas"${dis}></td>
+      <td style="width:100px"><input data-k="circuito" type="number" min="0" step="1" value="${esc(p.circuito)}" aria-label="En circuito"${disC}></td>
+      <td><button class="del" data-a="del" aria-label="Eliminar proveedor">✕</button></td></tr>`; }).join("");
+  }
+  function renderForm() {
+    for (const i of document.querySelectorAll("[data-b]")) if (document.activeElement !== i) i.value = S.buque[i.dataset.b] || (i.dataset.b === "total" ? "" : S.buque[i.dataset.b] ?? "");
+    const caps = S.buque.capBodegas || [];
+    if (!document.activeElement?.dataset?.cap) $("#capb").innerHTML = Array.from({ length: nBodegas() }, (_, i) => `<label>Bodega ${i + 1} (TM)<input type="number" min="0" step="any" data-cap="${i}" value="${num(caps[i]) ? esc(caps[i]) : ""}" placeholder="Parejo"></label>`).join("");
+    $("#pl").innerHTML = S.productos.map(p => `<div data-pid="${esc(p.id)}"><input type="color" data-pk="color" value="${esc(p.color)}" aria-label="Color"><input data-pk="nombre" value="${esc(p.nombre)}" aria-label="Nombre del producto"><button class="del" data-a="dpr" aria-label="Eliminar producto">✕</button></div>`).join("");
+  }
+
+  // ---------- Guardar ----------
+  let ultimaFoto = 0;
+  function foto() { historial.push(JSON.stringify(S)); if (historial.length > 30) historial.shift(); }
+  function guardarLocal() { S.t = Date.now(); try { localStorage.setItem(CLAVE, JSON.stringify(S)); } catch (e) { } }
+  function cambio(todo, suave) {
+    if (!suave || Date.now() - ultimaFoto > 4000) { foto(); ultimaFoto = Date.now(); }
+    S.muestra = false; guardarLocal(); render(todo); programarGuardado();
+  }
+  function programarGuardado() {
+    if (!art || soloLectura) { estado("Guardado en este equipo"); return; }
+    estado("Sin guardar…", true); clearTimeout(timer); timer = setTimeout(guardarEnLinea, 2500);
+  }
+  async function guardarEnLinea() {
+    if (!art || soloLectura) return;
+    estado("Guardando…", true);
+    try { await art.publish({ "data/estado.json": { content: JSON.stringify(S), contentType: "application/json" } }); estado("Guardado"); }
+    catch (e) {
+      const c = e && e.code;
+      if (["not_writer", "not_granted", "capability_disabled", "not_declared"].includes(c)) { soloLectura = true; estado("Guardado en este equipo"); }
+      else if (c === "conflict") estado("Actualizando…");
+      else { estado("No se pudo guardar, reintentando", true); timer = setTimeout(guardarEnLinea, 8000); }
+    }
+  }
+
+  // ---------- Eventos ----------
+  $("#tb").addEventListener("input", e => {
+    const t = e.target, p = S.proveedores.find(x => x.id === t.closest("tr")?.dataset.id);
+    if (!p || !t.dataset.k) return;
+    const prev = p.nombre;
+    p[t.dataset.k] = t.type === "number" || t.dataset.k === "bodega" ? num(t.value) : t.value;
+    if (t.dataset.k === "nombre" && conArrastre()) for (const v of S.viajes) if (norm(v.proveedor) === norm(prev)) v.proveedor = p.nombre;
+    cambio(t.tagName === "SELECT", t.tagName !== "SELECT");
+    if (t.type === "number") { const r = t.closest("tr"), av = avance(p); r.querySelector(".mini i").style.width = (av ?? 0) + "%"; r.querySelector(".mini + small").textContent = av === null ? "—" : nf.format(av) + "%"; }
+  });
+  $("#tb").addEventListener("click", e => {
+    const bt = e.target.closest("button[data-a=del]"); if (!bt) return;
+    const i = S.proveedores.findIndex(x => x.id === bt.closest("tr").dataset.id);
+    S.proveedores.splice(i, 1); toast("Proveedor eliminado. Puedes deshacer."); cambio(true);
+  });
+  $("#addp").onclick = () => {
+    S.proveedores.push({ id: uid(), nombre: "Nuevo proveedor", prod: S.productos[0]?.id || "", bodega: 0, asignado: 0, descargado: 0, despachadas: 0, circuito: 0 });
+    cambio(true); const r = $("#tb").lastElementChild?.querySelector("input"); if (r) { r.focus(); r.select(); }
+  };
+  $("#bf").addEventListener("input", e => { const k = e.target.dataset.b; if (!k) return; S.buque[k] = e.target.type === "number" ? num(e.target.value) : e.target.value; cambio(k === "bodegas", true); });
+  $("#capb").addEventListener("input", e => { const i = e.target.dataset.cap; if (i == null) return; S.buque.capBodegas = S.buque.capBodegas || []; S.buque.capBodegas[+i] = num(e.target.value); cambio(false, true); });
+  $("#pl").addEventListener("input", e => { const p = S.productos.find(x => x.id === e.target.closest("[data-pid]")?.dataset.pid); if (!p) return; p[e.target.dataset.pk] = e.target.value; cambio(false, true); renderTabla(); });
+  $("#pl").addEventListener("click", e => {
+    if (e.target.dataset.a !== "dpr") return; const id = e.target.closest("[data-pid]").dataset.pid;
+    if (S.proveedores.some(p => p.prod === id)) { toast("Ese producto tiene proveedores: cámbialos primero."); return; }
+    S.productos = S.productos.filter(p => p.id !== id); cambio(true);
+  });
+  $("#addpr").onclick = () => { S.productos.push({ id: uid(), nombre: "Nuevo producto", color: PALETA[S.productos.length % PALETA.length] }); cambio(true); };
+  $("#undo").onclick = () => { const h = historial.pop(); if (!h) { toast("Nada que deshacer"); return; } S = JSON.parse(h); guardarLocal(); render(true); programarGuardado(); toast("Cambio deshecho"); };
+
+  // Arrastre pegado o importado
+  $("#procesar").onclick = () => {
+    const txt = $("#pega").value; if (!txt.trim()) { toast("Primero pega las filas del arrastre."); $("#pega").focus(); return; }
+    const lineas = txt.replace(/\r/g, "").split("\n").filter(l => l.trim());
+    const sep = lineas[0].includes("\t") ? "\t" : lineas[0].includes(";") ? ";" : ",";
+    cargarViajes(filasAViajes(lineas.map(l => l.split(sep))), "Arrastre pegado");
+    $("#pega").value = "";
+  };
+  $("#fiArr").addEventListener("change", async e => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    if (!window.XLSX) { toast("El lector de Excel necesita internet. Intenta de nuevo."); return; }
+    try {
+      const wb = XLSX.read(await f.arrayBuffer(), { cellDates: true });
+      const nom = wb.SheetNames.find(x => norm(x).startsWith("arrastre")) || wb.SheetNames[0];
+      cargarViajes(filasAViajes(XLSX.utils.sheet_to_json(wb.Sheets[nom], { header: 1, defval: "", raw: true })), "Arrastre importado");
+    } catch (err) { toast("No pude leer ese archivo. ¿Es un Excel válido?"); }
+  });
+  $("#borrarArr").onclick = () => {
+    if (!conArrastre()) { toast("No hay arrastre cargado."); return; }
+    foto(); S.viajes = []; S.arrastre = { actualizado: Date.now(), conCircuito: false }; S.muestra = false;
+    for (const p of S.proveedores) { p.descargado = 0; p.despachadas = 0; }
+    guardarLocal(); render(true); programarGuardado(); toast("Arrastre borrado. Puedes deshacer.");
+  };
+
+  // ---------- Excel: importar datos del tablero ----------
+  const tomar = (r, ...ks) => { for (const k of Object.keys(r)) if (ks.some(x => norm(k).startsWith(x))) return r[k]; return ""; };
+  $("#fi").addEventListener("change", async e => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    if (!window.XLSX) { toast("El lector de Excel necesita internet. Intenta de nuevo."); return; }
+    try {
+      const wb = XLSX.read(await f.arrayBuffer(), { cellDates: true });
+      const hoja = n => { const k = wb.SheetNames.find(x => norm(x).startsWith(n)); return k ? XLSX.utils.sheet_to_json(wb.Sheets[k], { defval: "" }) : null; };
+      const filas = hoja("proveedor"), arrK = wb.SheetNames.find(x => norm(x).startsWith("arrastre"));
+      if (!filas && !arrK && !hoja("buque")) { cargarViajes(filasAViajes(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: "", raw: true })), "Arrastre importado"); return; }
+      foto();
+      if (S.muestra) { S.viajes = []; S.arrastre = { actualizado: Date.now(), conCircuito: false }; }
+      for (const r of hoja("producto") || []) { const p = productoPorNombre(tomar(r, "producto", "nombre")); const col = String(tomar(r, "color")).trim(); if (p && /^#[0-9a-f]{6}$/i.test(col)) p.color = col; }
+      const mapa = { nombre: "nombre", buque: "nombre", viaje: "viaje", muelle: "muelle", bodegas: "bodegas", numerodebodegas: "bodegas", cargatotaltm: "total", cargatotaldelbuquetm: "total", cargatotal: "total", totaltm: "total", iniciodedescarga: "inicio", inicio: "inicio" };
+      for (const r of hoja("buque") || []) {
+        const c = norm(tomar(r, "campo")), v = tomar(r, "valor"), m = c.match(/^bodega(\d)/);
+        if (m) { S.buque.capBodegas = S.buque.capBodegas || []; S.buque.capBodegas[+m[1] - 1] = num(v); continue; }
+        const key = mapa[c]; if (key) S.buque[key] = key === "bodegas" || key === "total" ? num(v) : (v instanceof Date ? fechaLocal(v) : String(v));
+      }
+      if (filas) S.proveedores = filas.map(r => { const nm = String(tomar(r, "proveedor", "nombre")).trim(); if (!nm) return null; const p = productoPorNombre(tomar(r, "producto"));
+        return { id: uid(), nombre: nm, prod: p ? p.id : (S.productos[0]?.id || ""), bodega: num(String(tomar(r, "bodega")).replace(/\D/g, "")), asignado: num(tomar(r, "asignado")), descargado: num(tomar(r, "descargado")), despachadas: num(tomar(r, "despachada")), circuito: num(tomar(r, "encircuito", "circuito")) }; }).filter(Boolean);
+      if (arrK) { const res = filasAViajes(XLSX.utils.sheet_to_json(wb.Sheets[arrK], { header: 1, defval: "", raw: true })); S.viajes = res.viajes; S.arrastre = { actualizado: Date.now(), conCircuito: !!res.conCircuito }; }
+      S.muestra = false; aplicarArrastre(); guardarLocal(); render(true); programarGuardado();
+      toast(`Importado: ${S.proveedores.length} proveedores` + (conArrastre() ? `, ${salidos().length} viajes` : ""));
+    } catch (err) { toast("No pude leer ese archivo. ¿Es un Excel válido?"); }
+  });
+
+  // ---------- Excel: exportar ----------
+  $("#ex").onclick = async () => {
+    if (!window.XLSX) { toast("El generador de Excel necesita internet. Intenta de nuevo."); return; }
+    const T = totales(), b = S.buque, wb = XLSX.utils.book_new(), hoja = filas => XLSX.utils.json_to_sheet(filas, { cellDates: true });
+    const r2 = x => Math.round(x * 100) / 100;
+    XLSX.utils.book_append_sheet(wb, hoja([["Buque", b.nombre], ["Carga total TM", T.asig], ["Descargado TM", r2(T.desc)], ["Quedan en el buque TM", r2(T.rest)], ["Avance %", Math.round(T.pct * 1000) / 10], ["Unidades despachadas", T.desp], ["Unidades en circuito", T.circ], ["Ritmo TM/h", Math.round(T.ritmo)], ["Fin estimado", T.eta ? T.eta.toLocaleString("es-GT") : ""], ["Generado", new Date().toLocaleString("es-GT")]].map(r => ({ "Indicador": r[0], "Valor": r[1] }))), "Resumen");
+    XLSX.utils.book_append_sheet(wb, hoja(bodegas().map(h => ({ "Bodega": `B${h.b}`, "Cantidad TM": r2(h.tot), "Descargado TM": r2(h.desc), "Queda TM": r2(h.rest), "Avance %": h.tot ? Math.round(h.desc / h.tot * 1000) / 10 : 0 }))), "Bodegas");
+    if (conArrastre()) {
+      const porT = {}; for (const v of salidos()) { const o = porT[v.transporte] || (porT[v.transporte] = { n: 0, tm: 0, ult: 0 }); o.n++; o.tm += v.tm; o.ult = Math.max(o.ult, v.hora); }
+      XLSX.utils.book_append_sheet(wb, hoja(Object.entries(porT).map(([t, o]) => ({ "Transporte": t, "Unidades": o.n, "TM": r2(o.tm), "Último viaje": new Date(o.ult) }))), "Transportes");
+    }
+    XLSX.utils.book_append_sheet(wb, hoja(S.proveedores.map(p => ({ "Proveedor": p.nombre, "Producto": prod(p.prod).nombre, "Bodega": p.bodega ? `B${p.bodega}` : "", "Asignado TM": num(p.asignado) || "", "Descargado TM": num(p.descargado), "Despachadas": num(p.despachadas), "En circuito": num(p.circuito) }))), "Proveedores");
+    if (conArrastre()) XLSX.utils.book_append_sheet(wb, hoja(S.viajes.map(v => ({ "Boleta": v.boleta, "Hora salida": v.hora ? new Date(v.hora) : "", "Hora entrada": v.entrada ? new Date(v.entrada) : "", "Transporte": v.transporte, "Placa": v.placa, "Piloto": v.piloto || "", "Proveedor": v.proveedor, "Producto": v.producto, "Bodega": v.bodega ? `B${v.bodega}` : "", "Peso neto TM": v.tm }))), "Arrastre");
+    XLSX.utils.book_append_sheet(wb, hoja(S.productos.map(p => ({ "Producto": p.nombre, "Color": p.color }))), "Productos");
+    const filasB = [["Nombre", b.nombre], ["Viaje", b.viaje], ["Muelle", b.muelle], ["Carga total TM", num(b.total) || ""], ["Bodegas", b.bodegas], ["Inicio de descarga", b.inicio]];
+    (b.capBodegas || []).forEach((c, i) => { if (num(c)) filasB.push([`Bodega ${i + 1} TM`, num(c)]); });
+    XLSX.utils.book_append_sheet(wb, hoja(filasB.map(r => ({ "Campo": r[0], "Valor": r[1] }))), "Buque");
+    const datos = XLSX.write(wb, { type: "array", bookType: "xlsx" });
+    const nombre = `Descarga ${(b.nombre || "buque").replace(/[\\/:*?"<>|]/g, "")} ${fechaLocal(new Date()).slice(0, 10)}.xlsx`;
+    const blob = new Blob([datos], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    if (dl) { // dentro de Claude
+      try { await dl.save({ filename: nombre, data: blob }); toast("Excel listo"); }
+      catch (e) { if (e && e.code !== "declined") toast(e.code === "host_unavailable" ? "Abre la página en un navegador para descargar." : "No se pudo descargar el Excel."); }
+      return;
+    }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nombre; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); toast("Excel descargado");
+  };
+
+  // ---------- Inicio ----------
+  aplicarArrastre();
+  const obs = new ResizeObserver(() => dibujar()); obs.observe($("#fig"));
+  setInterval(() => render(false), 60000);
+  render(true);
+  estado("Guardado en este equipo");
+  (async () => {
+    let enLinea = null, local = null;
+    try { const r = await fetch("data/estado.json", { cache: "no-store" }); if (r.ok) enLinea = await r.json(); } catch (e) { }
+    try { local = JSON.parse(localStorage.getItem(CLAVE) || "null"); } catch (e) { }
+    const valido = x => x && x.buque && x.v >= 2;
+    let pendiente = false;
+    if (valido(enLinea)) S = enLinea;
+    if (valido(local) && (local.t || 0) > (S.t || 0)) { S = local; pendiente = valido(enLinea) || !!window.claude; }
+    S.viajes = S.viajes || []; S.arrastre = S.arrastre || { actualizado: Date.now(), conCircuito: false }; S.buque.capBodegas = S.buque.capBodegas || [];
+    render(true);
+    if (window.claude && typeof window.claude.use === "function") {
+      try { dl = await window.claude.use("downloads"); } catch (e) { }
+      try { art = await window.claude.use("artifact"); } catch (e) { }
+      if (art) { if (pendiente) programarGuardado(); else estado("Guardado"); }
+    }
+  })();
+}

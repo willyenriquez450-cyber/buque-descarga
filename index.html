@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Descarga de buque</title>
+<meta name="claude:search" content="Tablero en español para seguir la descarga de un buque granelero de noche: un barco dibujado de lado con grúas y bodegas llenas de grano que se vacían conforme avanza la operación. Se registran proveedores, productos, toneladas asignadas y descargadas, camiones despachados y unidades en circuito, con ritmo y hora estimada de fin. Importa y exporta Excel. Parecido a la pantalla de control de un muelle.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="stylesheet" href="css/estilos.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap top">
+    <div class="brand">
+      <div class="logo"><img src="img/logo-tagsa.png" alt="TAGSA, Transporte a Granel"></div>
+      <div>
+        <div class="tag"><i></i><span id="estado">Operación en curso</span></div>
+        <h1 id="ttl">Descarga de buque</h1>
+        <p class="sub" id="sub"></p>
+      </div>
+    </div>
+    <div class="acts">
+      <span class="pill" id="st">Cargando…</span>
+      <button id="undo" title="Deshacer último cambio">↶ Deshacer</button>
+      <label class="btn" for="fi">Importar Excel<input id="fi" type="file" accept=".xlsx,.xls,.csv" hidden></label>
+      <button class="pri" id="ex">Exportar Excel</button>
+    </div>
+  </div>
+  <div class="fig" id="fig" role="img" aria-label="Buque granelero con sus bodegas y el producto que queda en cada una"><svg id="ship"></svg></div>
+</header>
+
+<section class="stats">
+  <div class="wrap">
+    <div class="prog">
+      <div class="pct num" id="pct">0<small>%</small></div>
+      <div><div class="track"><i id="pg" style="width:0"></i></div><p id="pgt"></p></div>
+    </div>
+    <div class="kpis" id="kpis"></div>
+  </div>
+</section>
+
+<main class="wrap">
+  <p class="note" id="smp" hidden style="margin-top:16px">Los datos que ves son de ejemplo: cámbialos abajo o importa tu Excel.</p>
+  <section class="sec" id="arrastre">
+    <div class="card">
+      <div class="head"><h2>Arrastre general</h2><span class="pill" id="arrInfo">Sin arrastre cargado</span></div>
+      <p class="note" style="margin-top:0">Copia las filas del arrastre en tu Excel (con la fila de encabezados) y pégalas aquí, o importa el archivo. De ahí salen solas las unidades y las TM por transporte, proveedor y bodega.</p>
+      <textarea id="pega" rows="5" placeholder="Pega aquí el arrastre: Boleta · Fecha · Hora salida · Transporte · Placa · Proveedor · Producto · Bodega · Peso neto…"></textarea>
+      <div class="acts" style="margin-top:10px">
+        <button class="pri" id="procesar">Procesar arrastre pegado</button>
+        <label class="btn" for="fiArr">Importar arrastre (Excel)<input id="fiArr" type="file" accept=".xlsx,.xls,.csv" hidden></label>
+        <label class="chk"><input type="checkbox" id="agregar"> Agregar a lo que ya hay (si no, reemplaza)</label>
+        <button id="borrarArr">Borrar arrastre</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec grid2" style="padding-top:0">
+    <div class="card"><h2>Por transporte</h2><div id="trans"></div></div>
+    <div class="card"><h2>Bitácora por hora</h2><div class="cols" id="horas"></div><div id="bita"></div></div>
+  </section>
+
+  <section class="sec grid2" style="padding-top:0">
+    <div class="card"><h2>Avance por producto</h2><div id="byp"></div><h2 style="margin-top:26px">Avance por bodega</h2><div id="byb"></div></div>
+    <div class="card"><h2>Unidades en circuito</h2><p class="note" style="margin-top:-6px">Camiones que entraron y aún no salen cargados. Salen del arrastre si trae hora de entrada sin peso; si no, de la columna En circuito.</p><div id="circ"></div></div>
+  </section>
+
+  <section class="sec" style="padding-top:0">
+    <div class="card">
+      <div class="head"><h2>Proveedores</h2><button class="pri" id="addp">+ Agregar proveedor</button></div>
+      <p class="note" style="margin-top:0" id="provNota">Lo asignado lo pones tú. Descargado y despachadas se llenan solos con el arrastre.</p>
+      <div class="scroll"><table><thead><tr><th>Proveedor</th><th>Producto</th><th>Bodega</th><th class="n">Asignado TM <small>(opcional)</small></th><th class="n">Descargado TM</th><th>Avance</th><th class="n">Despachadas</th><th class="n">En circuito</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+      <div id="noprov" class="empty" hidden>Aún no hay proveedores. Agrega el primero o importa tu Excel.</div>
+    </div>
+  </section>
+
+  <section class="sec grid2" style="padding-top:0">
+    <div class="card"><h2>Buque y operación</h2><div class="form" id="bf">
+      <label>Nombre del buque<input data-b="nombre"></label>
+      <label>Carga total del buque (TM)<input data-b="total" type="number" min="0" step="any" placeholder="Ej. 35000"></label>
+      <label>Viaje<input data-b="viaje"></label>
+      <label>Muelle<input data-b="muelle"></label>
+      <label>Número de bodegas<input data-b="bodegas" type="number" min="1" max="9"></label>
+      <label>Inicio de descarga<input data-b="inicio" type="datetime-local"></label>
+    </div>
+    <details id="capWrap" style="margin-top:14px"><summary>Cantidad por bodega (opcional)</summary><p class="note" style="margin-top:4px">Si la dejas vacía, el total del buque se reparte parejo entre las bodegas.</p><div class="form" id="capb"></div></details></div>
+    <div class="card"><h2>Productos</h2><div class="prods" id="pl"></div><button id="addpr" style="margin-top:12px">+ Agregar producto</button></div>
+  </section>
+</main>
+<footer class="wrap">
+  <p class="note">TAGSA · Transporte a Granel, S.A. · Control de descarga de buques</p>
+  <details><summary>Formato del Excel</summary>
+  <p class="note"><b>Arrastre general</b>: una fila por viaje. Columnas que reconoce: Boleta, Fecha, Hora salida (o Fecha y hora), Hora entrada, Transporte, Placa, Piloto, Proveedor, Producto, Bodega, Peso neto (TM o kg; si pasa de 200 lo toma como kg). También sirve Peso bruto y Tara. Usa <b>plantilla_arrastre.xlsx</b> como guía.</p>
+  <p class="note">Hoja <b>Proveedores</b> con columnas: Proveedor, Producto, Bodega, Asignado TM, Descargado TM, Despachadas, En circuito. Opcional: hoja <b>Productos</b> (Producto, Color) y hoja <b>Buque</b> (Campo, Valor). Importar reemplaza la lista de proveedores; si te equivocas, usa Deshacer. Exportar te da el mismo formato, más una hoja de Resumen.</p></details>
+</footer>
+<div class="toast" id="toast" role="status"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="truck" viewBox="0 0 38 22"><rect x="1" y="3" width="23" height="12" rx="2" fill="currentColor"/><rect x="1" y="3" width="23" height="3" rx="1" fill="#fff" opacity=".25"/><path d="M25 6h7l5 5v5H25z" fill="#d8e1e5"/><rect x="27" y="7.5" width="5" height="3.5" rx=".5" fill="#2b4654"/><rect x="0" y="15" width="37" height="2" fill="#2a3940"/><circle cx="7" cy="18" r="3.2" fill="#141c20" stroke="#5c6b72"/><circle cx="16" cy="18" r="3.2" fill="#141c20" stroke="#5c6b72"/><circle cx="31" cy="18" r="3.2" fill="#141c20" stroke="#5c6b72"/></symbol></svg>
+<script src="js/barco.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
