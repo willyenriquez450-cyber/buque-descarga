@@ -29,7 +29,8 @@
     pacifico: { id: "pacifico", nombre: "Plan Pacífico", puerto: "Puerto Quetzal", clave: "tagsa-buque-estado", archivo: "data/estado.json" },
     atlantico: { id: "atlantico", nombre: "Plan Atlántico", puerto: "Santo Tomás de Castilla", clave: "tagsa-buque-estado-atlantico", archivo: "data/estado-atlantico.json" }
   };
-  const REG = (() => { const q = (location.search.match(/[?&]region=(\w+)/) || [])[1]; if (q && REGIONES[q]) return REGIONES[q]; let u = null; try { u = localStorage.getItem("tagsa-region"); } catch (e) { } return REGIONES[u] || REGIONES.pacifico; })();
+  const CON_REGIONES = false; // poner en true para mostrar Plan Pacífico / Plan Atlántico
+  const REG = !CON_REGIONES ? REGIONES.pacifico : (() => { const q = (location.search.match(/[?&]region=(\w+)/) || [])[1]; if (q && REGIONES[q]) return REGIONES[q]; let u = null; try { u = localStorage.getItem("tagsa-region"); } catch (e) { } return REGIONES[u] || REGIONES.pacifico; })();
   try { localStorage.setItem("tagsa-region", REG.id); } catch (e) { }
   const CLAVE = REG.clave;
 
@@ -479,6 +480,7 @@
   estadoDe.cache = {};
   function renderRegiones(T) {
     const el = $("#regiones"); if (!el) return;
+    if (!CON_REGIONES) { el.hidden = true; return; }
     el.innerHTML = Object.values(REGIONES).map(reg => {
       let t = T, nom = S.buque.nombre;
       if (reg.id !== REG.id) { const guard = S; try { S = estadoDe(reg); S.viajes = S.viajes || []; S.arrastre = S.arrastre || {}; S.buque.capBodegas = S.buque.capBodegas || []; S.transportes = S.transportes || []; nom = S.buque.nombre; t = totales(); } catch (e) { t = null; } S = guard; }

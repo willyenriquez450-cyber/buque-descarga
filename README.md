@@ -71,7 +71,7 @@ Si un camión tiene hora de entrada pero todavía no tiene peso, cuenta como **e
 
 Para cambiar los datos de ejemplo, edita `EJEMPLO` al inicio de `js/app.js`.
 
-## Plan Pacífico y Plan Atlántico
+## Plan Pacífico y Plan Atlántico (apagado por ahora: `CON_REGIONES` en js/app.js)
 
 Arriba hay una pestaña por región. Cada plan guarda sus propios datos (arrastre, proveedores, transportes, pilotos e historial). Link directo: `?region=pacifico` o `?region=atlantico`.
 

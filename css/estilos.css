@@ -293,3 +293,4 @@ body.pres .reloj b{font-size:40px}
 .cerrarw{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .cerrarw .note{flex:1 1 220px;margin:0}
 @media(max-width:760px){.hb summary{grid-template-columns:repeat(2,minmax(0,1fr))}.hn{grid-column:1/-1}.hd{grid-template-columns:minmax(0,1fr)}.hist .head .acts input{width:100%}}
+.regs[hidden]{display:none}
