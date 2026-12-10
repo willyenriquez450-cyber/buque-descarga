@@ -416,3 +416,65 @@ body.pres .tabs{display:none}
 #bodSel{align-items:center}
 #bodSel button{min-width:52px;justify-content:center;font-weight:700}
 #bodSel .note{margin-left:6px;font-size:13px}
+
+/* ===== Estilo sobrio: menos color y márgenes parejos ===== */
+:root{--gap:20px;--pad:20px}
+@media(max-width:700px){:root{--gap:14px;--pad:16px}}
+.wrap{padding-inline:clamp(16px,4vw,40px)}
+/* Encabezado */
+.hero{border-top-width:4px}
+.top{padding-block:18px 16px}
+@media(max-width:700px){.top{padding-block:14px 12px}}
+/* Pestañas neutras */
+.tabs{box-shadow:none}
+.tl{padding-block:8px}
+.tab[aria-selected=true]{background:var(--panel2);border-color:var(--line);color:var(--neg);box-shadow:none}
+.tab[aria-selected=true] svg{color:var(--blue2)}
+.tab[aria-selected=true] small{color:var(--mut)}
+.tab[aria-selected=true]::after{height:2px;bottom:-9px;background:var(--blue2)}
+.tab .bd,.tab .bd.r{background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:600}
+.fija::before{display:none}
+/* Cifras */
+.stats{border-top:0;box-shadow:none;border-bottom:1px solid var(--line)}
+.prog{padding-top:16px}
+.kpis{margin:14px 0 20px}
+.kpi:first-child b{color:var(--neg)}
+.track i{background:var(--acc)}
+/* Secciones: el mismo espacio entre todas */
+main > section,main > .sec{padding-block:0 !important;margin-top:var(--gap)}
+main > section:first-of-type:not([hidden]),body:not([data-tab=resumen]) main > section[data-v]:not([hidden]){margin-top:calc(var(--gap) + 4px)}
+main{padding-bottom:calc(var(--gap) * 2)}
+#smp{margin:var(--gap) 0 0 !important}
+.arrbar{margin-top:var(--gap);border-left:1px solid var(--line);box-shadow:none;padding:12px var(--pad)}
+.grid2,.ger{gap:var(--gap)}
+.ger{padding-bottom:0}
+/* Tarjetas sin franja de color */
+.card{border-top:1px solid var(--line);padding:var(--pad);box-shadow:0 1px 2px rgba(15,26,36,.04)}
+.card:hover{box-shadow:0 1px 2px rgba(15,26,36,.04)}
+.card h2,.gcard h2{font-size:21px}
+.head{margin-bottom:12px}
+/* Alertas y etiquetas más sobrias */
+.al li{background:#fff;border:1px solid var(--line)}
+.al li::before{width:3px}
+.upd{background:var(--panel2)}
+.upd.viejo{background:rgba(229,132,47,.1)}
+.pc{border-left-width:3px}
+.pc.x{background:#fff}
+.pc em,.un{background:transparent;color:var(--blue2);border:1px solid #c9d6e8;padding:0 5px}
+.chips span{background:var(--panel2);color:var(--ink);font-weight:500}
+.tst span{background:var(--panel2)}
+.tst .top{background:var(--panel2);color:var(--ink)}
+.tst .top b{color:var(--ink)}.tst .top svg{color:var(--acc)}
+.cols i{background:#9fb2c9}
+.cols div:last-child i,.cols.c6 div:last-child i{background:var(--blue2)}
+.hb summary{border-left:0}
+.hb[open]{box-shadow:none}
+.unums div{background:#fff}
+.unums .on b{color:var(--neg)}
+.est.d{background:rgba(229,132,47,.1)}
+.slot{border-top:1px solid var(--line);background:#fff}
+.reg.on{box-shadow:none}
+@media(max-width:700px){.ut tr{border-left-width:3px;box-shadow:none}}
+footer{padding-block:var(--gap) calc(var(--gap) * 2)}
+#arrInfo{white-space:normal;overflow-wrap:anywhere;max-width:100%}
+main > .arrbar{padding:var(--pad) !important}
