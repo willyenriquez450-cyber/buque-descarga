@@ -138,8 +138,11 @@
     if (!conArrastre()) return;
     const mp = mapaPlacas();
     for (const v of S.viajes) {
-      const m = v.placa && mp[norm(v.placa)]; if (!m) continue;
-      if (!v.transporte || v.transporte === "Sin transporte") v.transporte = nombreSlot(m.t, m.i);
+      if (v.trArr == null) v.trArr = v.transporte || "";
+      const m = v.placa && mp[norm(v.placa)]; if (!m) { v.transporte = v.trArr || v.transporte; continue; }
+      // La placa está en un listado: el transporte es el del listado
+      const nom = String(m.t.nombre || "").trim();
+      v.transporte = nom || (v.trArr && v.trArr !== "Sin transporte" ? v.trArr : nombreSlot(m.t, m.i));
       if (!v.piloto && m.p.piloto) v.piloto = m.p.piloto;
     }
     const sal = salidos();
@@ -782,12 +785,12 @@
     const i = e.target.dataset.tn; if (i == null) return; const t = slots()[+i], antes = nombreSlot(t, +i);
     t.nombre = e.target.value; const ahora = nombreSlot(t, +i);
     for (const v of S.viajes || []) if (norm(v.transporte) === norm(antes)) v.transporte = ahora;
-    cambio(false, true);
+    aplicarArrastre(); cambio(false, true);
   });
   $("#slots").addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.sl != null) { slotSel = +b.dataset.sl; $("#fiPil").click(); }
-    if (b.dataset.qs != null) { const t = slots()[+b.dataset.qs]; foto(); t.pilotos = []; t.archivo = ""; cambio(true); toast("Listado quitado. Puedes deshacer."); }
+    if (b.dataset.qs != null) { const t = slots()[+b.dataset.qs]; foto(); t.pilotos = []; t.archivo = ""; aplicarArrastre(); cambio(true); toast("Listado quitado. Puedes deshacer."); }
   });
   $("#fiPil").addEventListener("change", async e => {
     const f = e.target.files[0]; e.target.value = ""; if (!f) return;
