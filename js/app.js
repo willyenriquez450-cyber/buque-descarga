@@ -78,6 +78,7 @@
     return vs.filter(v => (v.placa && placas.has(norm(v.placa))) || (!v.placa && v.piloto && pilotos.has(norm(v.piloto))));
   }
   const salidos = () => viajesVis().filter(v => v.tm > 0);
+  const todos = () => (S.viajes || []).filter(v => v.tm > 0); // todo el arrastre (para el buque)
   const conArrastre = () => (S.viajes || []).length > 0;
   const colorTrans = (() => { const m = {}; return nombre => { const k = norm(nombre); if (!(k in m)) m[k] = PAL_TRANS[Object.keys(m).length % PAL_TRANS.length]; return m[k]; }; })();
   const colorProdNombre = nm => (S.productos.find(p => norm(p.nombre) === norm(nm)) || { color: "#c9a24a" }).color;
@@ -141,7 +142,11 @@
 
   // ---------- Leer arrastre (pegado o Excel) ----------
   const CAMPOS = {
-    boleta: ["boleta", "ticket", "guia", "envio", "correlativo"],
+    boleta: ["pase", "boleta", "ticket", "guia", "envio", "correlativo"],
+    ciclo: ["ciclo"],
+    saldo: ["saldo", "acumulado"],
+    pendiente: ["pendiente", "pordescargar", "restante"],
+    bultos: ["bultos", "sacos"],
     fechahora: ["fechahora", "fechayhora", "fechasalida", "horasalida", "salida", "hora"],
     fecha: ["fecha"],
     entrada: ["horaentrada", "entrada", "ingreso"],
@@ -157,7 +162,7 @@
   };
   function mapearEncabezados(headers) {
     const m = {}, usados = new Set();
-    const orden = ["entrada", "bruto", "tara", "fechahora", "fecha", "boleta", "transporte", "placa", "piloto", "proveedor", "producto", "bodega", "neto"];
+    const orden = ["entrada", "bruto", "tara", "saldo", "pendiente", "bultos", "ciclo", "fechahora", "fecha", "boleta", "transporte", "placa", "piloto", "proveedor", "producto", "bodega", "neto"];
     for (const campo of orden) {
       for (let i = 0; i < headers.length; i++) {
         if (usados.has(i)) continue; const h = norm(headers[i]); if (!h) continue;
@@ -175,10 +180,10 @@
       return null;
     }
     const s = String(v ?? "").trim(); if (!s) return null;
-    let m = s.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})(?:[ T,]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([ap]\.?\s*m\.?)?)?/i);
+    let m = s.match(/(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+    if (m) return new Date(+m[1], m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)).getTime();
+    m = s.match(/(?<!\d)(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})(?:[ T,]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([ap]\.?\s*m\.?)?)?/i);
     if (m) { let [, d, mo, y, h = 0, mi = 0, se = 0, ap] = m; y = +y < 100 ? 2000 + +y : +y; h = +h; if (ap && /p/i.test(ap) && h < 12) h += 12; if (ap && /a/i.test(ap) && h === 12) h = 0; return new Date(y, mo - 1, d, h, mi, se).getTime(); }
-    m = s.match(/(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?/);
-    if (m) return new Date(+m[1], m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)).getTime();
     m = s.match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*([ap]\.?\s*m\.?)?$/i);
     if (m) { let h = +m[1]; if (m[3] && /p/i.test(m[3]) && h < 12) h += 12; if (m[3] && /a/i.test(m[3]) && h === 12) h = 0; const d = base != null ? new Date(base) : new Date(); d.setHours(h, +m[2], 0, 0); return d.getTime(); }
     return null;
@@ -203,14 +208,15 @@
       tm = Math.round(tm * 1000) / 1000;
       if (!(tm > 0) && !entrada) continue;
       if (tm > 0 && hora == null) hora = entrada ?? Date.now();
-      viajes.push({ boleta: String(g("boleta") ?? "").trim(), hora: tm > 0 ? hora : null, entrada, transporte: String(g("transporte") || "Sin transporte").trim(), placa: String(g("placa") ?? "").trim(), piloto: String(g("piloto") ?? "").trim(), proveedor: String(g("proveedor") ?? "").trim(), producto: String(g("producto") ?? "").trim(), bodega: num(String(g("bodega") ?? "").replace(/\D/g, "")), tm: tm > 0 ? tm : 0 });
+      const tr = String(g("transporte") || "Sin transporte").trim().replace(/\s+/g, " ");
+      viajes.push({ boleta: String(g("boleta") ?? "").trim(), ciclo: String(g("ciclo") ?? "").trim(), saldo: m.saldo != null ? num(g("saldo")) : null, pendiente: m.pendiente != null ? num(g("pendiente")) : null, bultos: m.bultos != null ? num(g("bultos")) : null, hora: tm > 0 ? hora : null, entrada, transporte: tr === tr.toLowerCase() || tr === tr.toUpperCase() ? tr.toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase()) : tr, placa: String(g("placa") ?? "").trim(), piloto: String(g("piloto") ?? "").trim(), proveedor: String(g("proveedor") ?? "").trim(), producto: String(g("producto") ?? "").trim(), bodega: num(String(g("bodega") ?? "").replace(/\D/g, "")), tm: tm > 0 ? tm : 0 });
     }
     return { viajes, faltan, conCircuito: m.entrada != null };
   }
   function cargarViajes(res, origen) {
     if (!res.viajes.length) { toast(res.faltan.length ? `No encontré columnas: ${res.faltan.join(", ")}.` : "No encontré viajes en lo que pegaste."); return; }
     foto();
-    if (S.muestra) { S.viajes = []; S.proveedores = []; S.buque.inicio = ""; }
+    if (S.muestra) { S.viajes = []; S.proveedores = []; S.buque.inicio = ""; S.transportes = (S.transportes || []).filter(t => t.archivo !== "ejemplo.xlsx"); }
     const agregar = $("#agregar").checked && !S.muestra;
     let nuevos = res.viajes;
     if (agregar) {
@@ -220,7 +226,10 @@
       S.viajes = S.viajes.filter(v => v.tm > 0).concat(nuevos);
     } else S.viajes = nuevos;
     S.viajes.sort((a, b) => (a.hora ?? a.entrada ?? 0) - (b.hora ?? b.entrada ?? 0));
-    S.arrastre = { actualizado: Date.now(), conCircuito: !!res.conCircuito };
+    const eraMuestra = S.muestra;
+    S.arrastre = { actualizado: Date.now(), conCircuito: !!res.conCircuito, totalBuque: 0 };
+    const conSaldo = S.viajes.filter(v => v.saldo != null && v.pendiente != null && v.tm > 0);
+    if (conSaldo.length) { const u = conSaldo.reduce((a, v) => v.saldo > a.saldo ? v : a); S.arrastre.totalBuque = Math.round((u.saldo + u.pendiente) * 100) / 100; if (eraMuestra) S.buque.total = 0; }
     S.muestra = false; fechaSel = null; bloqueSel = null;
     aplicarArrastre(); guardarLocal(); render(true); programarGuardado();
     const sal = nuevos.filter(v => v.tm > 0);
@@ -230,6 +239,7 @@
   // ---------- Cálculos ----------
   function cargaTotal() {
     const t = num(S.buque.total); if (t > 0) return t;
+    if (S.arrastre && S.arrastre.totalBuque > 0) return S.arrastre.totalBuque;
     const caps = (S.buque.capBodegas || []).slice(0, nBodegas()).reduce((a, v) => a + num(v), 0); if (caps > 0) return caps;
     return S.proveedores.reduce((a, p) => a + num(p.asignado), 0);
   }
@@ -276,14 +286,14 @@
   function totales() {
     const T = { asig: cargaTotal(), desc: 0, desp: 0, circ: 0 };
     for (const p of S.proveedores) T.circ += num(p.circuito);
-    if (conArrastre()) { const s = salidos(); T.desc = s.reduce((a, v) => a + v.tm, 0); T.desp = s.length; T.ultima = s.length ? s[s.length - 1].hora : null; const U = unidades(); T.circ = U.lista.filter(u => u.est !== "f").length; }
+    if (conArrastre()) { const s = todos(), mi = salidos(); T.desc = s.reduce((a, v) => a + v.tm, 0); T.desp = s.length; T.ultima = s.length ? Math.max(...s.map(v => v.hora)) : null; T.mioTm = mi.reduce((a, v) => a + v.tm, 0); T.mioN = mi.length; const U = unidades(); T.circ = U.lista.filter(u => u.est !== "f").length; }
     else for (const p of S.proveedores) { T.desc += num(p.descargado); T.desp += num(p.despachadas); }
     T.rest = Math.max(T.asig - T.desc, 0);
     T.pct = T.asig ? Math.min(1, T.desc / T.asig) : 0;
     const ini = S.buque.inicio ? new Date(S.buque.inicio) : null;
     T.horas = ini && !isNaN(ini) ? (Date.now() - ini) / 3600e3 : 0;
     T.ritmo = T.horas > 0.25 && T.desc > 0 ? T.desc / T.horas : 0;
-    if (conArrastre()) { const ult = salidos().filter(v => v.hora >= Date.now() - 3 * 3600e3); const tm3 = ult.reduce((a, v) => a + v.tm, 0); if (tm3) { T.ritmo = tm3 / 3; T.ritmo3 = true; } }
+    if (conArrastre()) { const ult = todos().filter(v => v.hora >= Date.now() - 3 * 3600e3); const tm3 = ult.reduce((a, v) => a + v.tm, 0); if (tm3) { T.ritmo = tm3 / 3; T.ritmo3 = true; } }
     T.eta = T.ritmo && T.rest ? new Date(Date.now() + T.rest / T.ritmo * 3600e3) : null;
     return T;
   }
@@ -291,15 +301,15 @@
   function bodegas() {
     const n = nBodegas(), T = totales(), caps = [], descs = [], mezcla = [];
     const capsMan = S.buque.capBodegas || [];
-    const viajesConBodega = salidos().some(v => num(v.bodega));
+    const viajesConBodega = todos().some(v => num(v.bodega));
     for (let b = 1; b <= n; b++) {
       const provs = S.proveedores.filter(p => +p.bodega === b);
       let cap = num(capsMan[b - 1]) || provs.reduce((a, p) => a + num(p.asignado), 0) || null;
       caps.push(cap);
-      let d = viajesConBodega ? salidos().filter(v => num(v.bodega) === b).reduce((a, v) => a + v.tm, 0) : provs.reduce((a, p) => a + num(p.descargado), 0);
+      let d = viajesConBodega ? todos().filter(v => num(v.bodega) === b).reduce((a, v) => a + v.tm, 0) : provs.reduce((a, p) => a + num(p.descargado), 0);
       descs.push(d);
       const mx = {};
-      if (viajesConBodega) for (const v of salidos().filter(v => num(v.bodega) === b)) mx[colorProdNombre(v.producto)] = (mx[colorProdNombre(v.producto)] || 0) + v.tm;
+      if (viajesConBodega) for (const v of todos().filter(v => num(v.bodega) === b)) mx[colorProdNombre(v.producto)] = (mx[colorProdNombre(v.producto)] || 0) + v.tm;
       for (const p of provs) mx[prod(p.prod).color] = (mx[prod(p.prod).color] || 0) + (num(p.asignado) || 1);
       mezcla.push(mx);
     }
@@ -312,10 +322,10 @@
     if (sinAsignar > 0) { const restos = caps.map((c, i) => Math.max(c - descs[i], 0)), sr = restos.reduce((a, r) => a + r, 0) || 1; for (let i = 0; i < n; i++) descs[i] += sinAsignar * restos[i] / sr; }
     // Mezcla general por si la bodega no tiene datos
     const general = {};
-    for (const v of salidos()) general[colorProdNombre(v.producto)] = (general[colorProdNombre(v.producto)] || 0) + v.tm;
+    for (const v of todos()) general[colorProdNombre(v.producto)] = (general[colorProdNombre(v.producto)] || 0) + v.tm;
     if (!Object.keys(general).length) for (const p of S.proveedores) general[prod(p.prod).color] = (general[prod(p.prod).color] || 0) + 1;
     if (!Object.keys(general).length) general[S.productos[0]?.color || "#e9b824"] = 1;
-    const recientes = salidos().filter(v => v.hora >= Date.now() - 3600e3);
+    const recientes = todos().filter(v => v.hora >= Date.now() - 3600e3);
     return caps.map((cap, i) => {
       const b = i + 1, rest = Math.max(cap - descs[i], 0);
       const mx = Object.keys(mezcla[i]).length ? mezcla[i] : general, sm = Object.values(mx).reduce((a, v) => a + v, 0) || 1;
@@ -331,12 +341,12 @@
     const T = totales(), b = S.buque;
     $("#ttl").textContent = b.nombre || "Descarga de buque";
     document.title = (b.nombre ? b.nombre + " · " : "") + "Descarga de buque · TAGSA";
-    const prods = S.productos.filter(p => S.proveedores.some(x => x.prod === p.id) || salidos().some(v => norm(v.producto) === norm(p.nombre))).map(p => p.nombre).join(", ");
+    const prods = S.productos.filter(p => S.proveedores.some(x => x.prod === p.id) || todos().some(v => norm(v.producto) === norm(p.nombre))).map(p => p.nombre).join(", ");
     $("#sub").textContent = [b.viaje, b.muelle, prods].filter(Boolean).join(" · ");
     $("#estado").textContent = !T.asig ? "Pon la carga total del buque" : T.rest <= 0 ? "Descarga terminada" : (T.circ || salidos().some(v => v.hora >= Date.now() - 3600e3)) ? "Operación en curso" : "Operación en pausa";
     $("#pct").innerHTML = `${esc(nf1.format(T.pct * 100))}<small>%</small>`;
     $("#pg").style.width = (T.pct * 100) + "%";
-    $("#pgt").textContent = `${nf.format(T.desc)} de ${nf.format(T.asig)} TM descargadas` + (T.horas > 0 ? ` · ${nf1.format(T.horas)} h de operación` : "") + (T.ultima ? ` · último viaje ${diaHora(T.ultima)}` : "");
+    $("#pgt").textContent = `${nf.format(T.desc)} de ${nf.format(T.asig)} TM descargadas` + (T.horas > 0 ? ` · ${nf1.format(T.horas)} h de operación` : "") + (T.ultima ? ` · último viaje ${diaHora(T.ultima)}` : "") + (filtrando() && T.mioN != null ? ` · tus transportes: ${nf.format(T.mioN)} viajes, ${nf.format(T.mioTm)} TM (${nf.format(T.desc ? T.mioTm / T.desc * 100 : 0)}%)` : "");
     $("#smp").hidden = !S.muestra;
     const eta = T.eta ? T.eta.toLocaleString("es-GT", { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }) : "—";
     $("#kpis").innerHTML = [
@@ -354,7 +364,7 @@
     // Por producto: lo descargado (y contra lo asignado si lo hay)
     const porProd = S.productos.map(p => {
       const f = S.proveedores.filter(x => x.prod === p.id), a = f.reduce((s, x) => s + num(x.asignado), 0);
-      const d = conArrastre() ? salidos().filter(v => v.producto ? norm(v.producto) === norm(p.nombre) : f.some(x => norm(x.nombre) === norm(v.proveedor))).reduce((s, v) => s + v.tm, 0) : f.reduce((s, x) => s + num(x.descargado), 0);
+      const d = conArrastre() ? todos().filter(v => v.producto ? norm(v.producto) === norm(p.nombre) : f.some(x => norm(x.nombre) === norm(v.proveedor))).reduce((s, v) => s + v.tm, 0) : f.reduce((s, x) => s + num(x.descargado), 0);
       return { p, a, d };
     }).filter(x => x.a || x.d);
     const maxD = Math.max(1, ...porProd.map(x => x.d));
@@ -438,6 +448,8 @@
     }
     for (const h of bodegas()) { const pc = h.tot ? h.desc / h.tot : 0; if (pc >= .9 && h.rest > 0) al.push(["a", `Bodega ${h.b} al ${nf.format(pc * 100)}%: quedan ${nf.format(h.rest)} TM`, "Prepara el cambio de grúa o de bodega."]); }
     for (const [t, o] of filas) { const sin = o.lst - o.trab; if (hayListados() && o.lst && sin / o.lst >= .3) al.push(["i", `${t}: ${sin} unidades del listado no han hecho ningún viaje`, "Revisa si están disponibles o si faltan en el arrastre."]); }
+    if (filtrando() && todos().length && !sal.length) al.push(["r", "Ninguna placa del arrastre coincide con tus listados de pilotos", "Revisa que las placas del listado estén escritas igual que en el arrastre (ej. C-786BGK), o desmarca “Solo mis pilotos”."]);
+    { const tb = num(S.buque.total), ta = S.arrastre && S.arrastre.totalBuque; if (tb > 0 && ta > 0 && Math.abs(tb - ta) > Math.max(5, ta * .005)) al.push(["i", `El total del buque (${nf.format(tb)} TM) no cuadra con el arrastre (${nf.format(ta)} TM)`, "El arrastre dice Saldo + Pendiente = " + nf.format(ta) + " TM. Borra el total en Buque y operación para usar el del arrastre."]); }
     if (conArrastre() && Date.now() - S.arrastre.actualizado > 2 * 3600e3) al.push(["a", "El arrastre no se actualiza desde " + diaHora(S.arrastre.actualizado), "Pega el arrastre más reciente para que las cifras estén al día."]);
     if (!al.length) al.push(["v", "Todo en orden", conArrastre() ? "No hay unidades paradas ni bajas de ritmo." : "Pega el arrastre para empezar a vigilar la operación."]);
     const orden = { r: 0, a: 1, i: 2, v: 3 }; al.sort((a, b) => orden[a[0]] - orden[b[0]]);

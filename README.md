@@ -22,7 +22,9 @@ También funciona con doble clic en `index.html`, sin VS Code.
 3. De ahí sale todo solo: TM descargadas, lo que queda en el buque, unidades por transporte, bitácora por hora ("Transporte X sacó N unidades") y ritmo.
 4. Cada vez que tengas el arrastre actualizado, pégalo completo otra vez (reemplaza) o marca "Agregar" para sumar solo los viajes nuevos (no repite boletas).
 
-Columnas del arrastre que reconoce: Boleta, Fecha, Hora salida, Hora entrada, Transporte, Placa, Piloto, Proveedor, Producto, Bodega, Peso neto (TM o kg). Mira `plantilla_arrastre.xlsx`.
+Formato del arrastre general (como sale el Excel "Hoja1"): **# · Ciclo · Pase · Placa · Transporte · Fecha · Peso · Saldo Acum. · Pendiente · Bultos**. Obligatorias: Placa, Transporte, Fecha y Peso (TM). El **Pase** se usa como boleta para no repetir viajes, y **Saldo Acum. + Pendiente** da el total del buque si no lo escribes a mano. El nombre del piloto sale de tus listados por la placa. También reconoce columnas como Boleta, Hora salida, Piloto, Proveedor, Producto y Bodega si vienen. Mira `plantilla_arrastre.xlsx`.
+
+- El **% del buque** y el barco usan todo el arrastre (todos los transportes). Los paneles de transporte, unidades y bitácora usan solo tus pilotos si "Solo mis pilotos" está marcado.
 Si un camión tiene hora de entrada pero todavía no tiene peso, cuenta como **en circuito**.
 
 ## Proveedores y pilotos
