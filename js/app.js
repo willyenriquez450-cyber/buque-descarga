@@ -585,6 +585,9 @@
     if (!al.length) al.push(["v", "Ningún transporte ha sacado unidades", conArrastre() ? "Todas las unidades que trabajan han aparecido en el arrastre en las últimas 4 h." : "Pega el arrastre para empezar a vigilar la operación."]);
     const orden = { r: 0, a: 1, i: 2, v: 3 }; al.sort((a, b) => orden[a[0]] - orden[b[0]]);
     { const n = al.filter(a => a[0] === "r").length; $("#alN").textContent = n ? `${n} ${n === 1 ? "transporte" : "transportes"}` : ""; }
+    { const u = $("#alUpd"); if (!conArrastre()) { u.hidden = true; } else { const act = S.arrastre.actualizado, todo = todos(), ultV = todo.length ? Math.max(...todo.map(v => v.hora)) : 0, viejo = Date.now() - act > 2 * 3600e3;
+      u.hidden = false; u.classList.toggle("viejo", viejo);
+      u.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Arrastre actualizado <b>${esc(diaHora(act))}</b> (hace ${esc(dur(Math.max(0, Date.now() - act)))})${ultV ? ` · último viaje en el arrastre <b>${esc(diaHora(ultV))}</b>` : ""}</span>`; } }
     $("#alertas").innerHTML = al.map(([k, t, d]) => `<li class="${k}"><div><b>${esc(t)}</b><span>${esc(d)}</span></div></li>`).join("");
     // Meta
     const mi = $("#meta"); if (document.activeElement !== mi) mi.value = S.buque.meta || "";

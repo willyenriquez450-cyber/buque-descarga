@@ -339,3 +339,8 @@ body.pres .fija{display:none}
 .tst .top{display:inline-flex;align-items:center;gap:6px;background:rgba(229,132,47,.12);color:var(--acc2)}
 .tst .top b{color:var(--acc2)}
 .tst svg{width:16px;height:16px;flex:none}
+
+.upd{display:flex;gap:8px;align-items:flex-start;margin:-2px 0 10px;font-size:13.5px;color:var(--mut);background:rgba(42,108,180,.08);border-radius:8px;padding:7px 10px}
+.upd svg{width:16px;height:16px;flex:none;margin-top:2px;color:var(--blue2)}
+.upd b{color:var(--ink)}
+.upd.viejo{background:rgba(229,132,47,.13)}.upd.viejo svg,.upd.viejo b{color:var(--acc2)}
