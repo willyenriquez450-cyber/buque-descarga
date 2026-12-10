@@ -378,6 +378,13 @@
       [eta, "Fin estimado"]
     ].map(k => `<div class="kpi"><b>${esc(k[0])}</b><span>${esc(k[1])}</span></div>`).join("");
 
+    $("#fNom").textContent = b.nombre || "Descarga de buque";
+    $("#fSub").textContent = $("#estado").textContent;
+    $("#fPct").textContent = nf1.format(T.pct * 100) + "%";
+    $("#fPg").style.width = (T.pct * 100) + "%";
+    $("#fRest").textContent = nf.format(T.rest) + " TM";
+    $("#fCirc").textContent = nf.format(T.circ);
+    $("#fEta").textContent = eta;
     if (!render.yaAnimo) { render.yaAnimo = true; animarCifras([$("#pct"), ...document.querySelectorAll("#kpis .kpi b, #regiones b")]); }
     renderArrastre(T);
     renderUnidades();
@@ -863,6 +870,14 @@
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); toast("Excel descargado");
   }
   $("#ex").onclick = () => exportar();
+  // Menú del celular
+  const menu = $("#menuActs"), mb = $("#menuBtn");
+  const cerrarMenu = () => { menu.classList.remove("open"); mb.setAttribute("aria-expanded", "false"); };
+  mb.onclick = e => { e.stopPropagation(); const on = !menu.classList.contains("open"); menu.classList.toggle("open", on); mb.setAttribute("aria-expanded", on); };
+  document.addEventListener("click", e => { if (!menu.contains(e.target) && e.target !== mb) cerrarMenu(); else if (e.target.closest("#menuActs button")) setTimeout(cerrarMenu, 150); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") cerrarMenu(); });
+  // Barra fija: aparece cuando el avance ya no se ve
+  if ("IntersectionObserver" in window) new IntersectionObserver(([en]) => { const on = !en.isIntersecting && en.boundingClientRect.top < 0; $("#fija").classList.toggle("on", on); $("#fija").setAttribute("aria-hidden", !on); }).observe($(".stats"));
   $("#cerrar").onclick = cerrarBuque;
   $("#cerrar2").onclick = cerrarBuque;
   $("#histBus").addEventListener("input", renderHistorial);

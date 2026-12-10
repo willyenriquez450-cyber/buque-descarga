@@ -23,8 +23,9 @@
         <p class="sub" id="sub"></p>
       </div>
     </div>
-    <div class="acts">
-      <div class="reloj" id="reloj" aria-live="off"><b>--:--</b><span></span></div>
+    <div class="reloj" id="reloj" aria-live="off"><b>--:--</b><span></span></div>
+    <button class="menub" id="menuBtn" aria-expanded="false" aria-controls="menuActs" aria-label="Menú"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+    <div class="acts" id="menuActs">
       <span class="pill adm" id="st">Cargando…</span>
       <button id="pres" title="Mostrar solo lo importante, en grande"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 16v4M8 20h8" stroke="currentColor" stroke-width="2"/></svg> <span>Presentación</span></button>
       <button id="undo" class="adm" title="Deshacer último cambio">↶ Deshacer</button>
@@ -34,6 +35,17 @@
   </div>
   <div class="fig" id="fig" role="img" aria-label="Buque granelero con sus bodegas y el producto que queda en cada una"><svg id="ship"></svg></div>
 </header>
+
+<div class="fija" id="fija" aria-hidden="true">
+  <div class="wrap fi">
+    <img src="img/favicon.png" alt="">
+    <div class="fn"><b id="fNom"></b><span id="fSub"></span></div>
+    <div class="fp"><b id="fPct"></b><span class="track"><i id="fPg"></i></span></div>
+    <div class="fk"><b id="fRest"></b><span>quedan</span></div>
+    <div class="fk"><b id="fCirc"></b><span>en circuito</span></div>
+    <div class="fk fe"><b id="fEta"></b><span>fin estimado</span></div>
+  </div>
+</div>
 
 <section class="stats">
   <div class="wrap">
