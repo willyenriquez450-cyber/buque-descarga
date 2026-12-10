@@ -142,3 +142,17 @@ input:disabled{opacity:.65;cursor:not-allowed}
 .arrbar + .sec{padding-top:22px !important}
 .cols.c6{margin-top:28px}
 .cols.c6 div:last-child i{background:var(--blue)}
+
+.ico{width:20px;height:20px;flex:none}
+.slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:start}
+.slot{background:var(--panel2);border:1px solid var(--line);border-top:3px solid var(--c,var(--blue));border-radius:12px;padding:12px;display:grid;gap:8px;align-content:start}
+.slot .n{font:700 13px Barlow,sans-serif;color:var(--mut)}
+.slot .st{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center}
+.slot .st b{display:block;font:700 22px "Barlow Condensed",sans-serif}
+.slot .st span{font-size:12px;color:var(--mut)}
+.slot .acts button,.slot .acts .btn{min-height:40px;padding:0 10px;font-size:14px}
+.slot details summary{font-size:14px;min-height:28px}
+.pil{width:100%;min-width:0;font-size:13px;margin-top:6px}
+.pil th,.pil td{padding:4px 4px;white-space:nowrap}
+.pil td.n{text-align:right}
+.pilw{max-height:240px;overflow:auto}

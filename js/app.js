@@ -54,6 +54,10 @@
       }
     }
     S.viajes.sort((a, b) => a.hora - b.hora);
+    // Listados de pilotos de ejemplo (uno por transporte)
+    const nom = ["Juan", "Carlos", "Luis", "José", "Mario", "Pedro", "Edgar", "Byron", "Selvin", "Marvin", "Óscar", "Erick"], ape = ["López", "García", "Pérez", "Morales", "Ramírez", "Hernández", "Cifuentes", "Ajú", "Chávez", "Orellana", "Barrios", "Tzul"];
+    S.transportes = trans.map((t, ti) => ({ id: "t" + ti, nombre: t, archivo: "ejemplo.xlsx", fecha: Date.now(), pilotos: [...new Set(S.viajes.filter(v => v.transporte === t).map(v => v.placa))].map(pl => ({ piloto: `${nom[Math.floor(r() * nom.length)]} ${ape[Math.floor(r() * ape.length)]}`, placa: pl, licencia: "A-" + (100000 + Math.floor(r() * 899999)), telefono: "" })) }));
+    for (const v of S.viajes) { const t = S.transportes.find(x => x.nombre === v.transporte); const pl = t && t.pilotos.find(x => x.placa === v.placa); if (pl) v.piloto = pl.piloto; }
     return S;
   }
 
@@ -69,6 +73,28 @@
   const colorTrans = (() => { const m = {}; return nombre => { const k = norm(nombre); if (!(k in m)) m[k] = PAL_TRANS[Object.keys(m).length % PAL_TRANS.length]; return m[k]; }; })();
   const colorProdNombre = nm => (S.productos.find(p => norm(p.nombre) === norm(nm)) || { color: "#c9a24a" }).color;
 
+  // ---------- Transportes y pilotos ----------
+  function slots() {
+    S.transportes = S.transportes || [];
+    while (S.transportes.length < 5) S.transportes.push({ id: uid(), nombre: "", archivo: "", fecha: 0, pilotos: [] });
+    return S.transportes.slice(0, 5);
+  }
+  const nombreSlot = (t, i) => t.nombre || `Transporte ${i + 1}`;
+  function mapaPlacas() {
+    const m = {};
+    slots().forEach((t, i) => { for (const p of t.pilotos) if (p.placa) m[norm(p.placa)] = { i, t, p }; });
+    return m;
+  }
+  function leerPilotos(matriz) {
+    const hi = matriz.findIndex(r => r && r.filter(c => String(c ?? "").trim()).length >= 2);
+    if (hi < 0) return [];
+    const h = matriz[hi].map(c => norm(c));
+    const col = ks => h.findIndex(x => x && ks.some(k => x.startsWith(k) || (k.length > 4 && x.includes(k))));
+    const cPil = col(["piloto", "nombre", "conductor", "chofer", "motorista"]), cPla = col(["placa", "cabezal", "camion", "unidad"]), cLic = col(["licencia"]), cTel = col(["telefono", "tel", "celular", "cel"]);
+    if (cPil < 0 && cPla < 0) return null;
+    return matriz.slice(hi + 1).filter(r => r && r.some(c => String(c ?? "").trim())).map(r => ({ piloto: cPil >= 0 ? String(r[cPil] ?? "").trim() : "", placa: cPla >= 0 ? String(r[cPla] ?? "").trim().toUpperCase() : "", licencia: cLic >= 0 ? String(r[cLic] ?? "").trim() : "", telefono: cTel >= 0 ? String(r[cTel] ?? "").trim() : "" })).filter(p => p.piloto || p.placa);
+  }
+
   // ---------- Arrastre → proveedores ----------
   function productoPorNombre(nm) {
     nm = String(nm ?? "").trim(); if (!nm) return null;
@@ -78,6 +104,12 @@
   }
   function aplicarArrastre() {
     if (!conArrastre()) return;
+    const mp = mapaPlacas();
+    for (const v of S.viajes) {
+      const m = v.placa && mp[norm(v.placa)]; if (!m) continue;
+      if (!v.transporte || v.transporte === "Sin transporte") v.transporte = nombreSlot(m.t, m.i);
+      if (!v.piloto && m.p.piloto) v.piloto = m.p.piloto;
+    }
     const sal = salidos();
     for (const v of S.viajes) {
       if (!v.proveedor) continue;
@@ -282,7 +314,7 @@
     const enC = S.proveedores.filter(p => num(p.circuito) > 0);
     $("#circ").innerHTML = enC.length ? enC.map(p => `<div class="row"><div>${esc(p.nombre)}<br><small>${esc(prod(p.prod).nombre)}</small></div><div class="trk" style="color:${esc(prod(p.prod).color)}">${'<svg aria-hidden="true"><use href="#truck"/></svg>'.repeat(Math.min(num(p.circuito), 20))}${num(p.circuito) > 20 ? "<small>+más</small>" : ""}</div><span class="cnt">${nf.format(num(p.circuito))}</span></div>`).join("") : `<div class="empty">No hay camiones en el circuito.</div>`;
 
-    if (todo) { renderTabla(); renderForm(); }
+    if (todo) { renderTabla(); renderForm(); renderSlots(); } else actualizarSlots();
     dibujar();
   }
 
@@ -320,6 +352,37 @@
     const fechaTxt = new Date(d0).toLocaleDateString("es-GT", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
     $("#bita").innerHTML = `<p class="note" style="margin:0 0 4px">${esc(fechaTxt)} · ${nf.format(nDia)} unidades · ${esc(nf.format(totDia))} TM</p>` + (conDatos.length ? `<div class="bita">` + conDatos.map(b => { const ts = Object.entries(b.por).sort((a, c) => c[1].n - a[1].n);
       return `<div class="hr"><span>${esc(hhmm(b.ini))} – ${new Date(b.fin).getHours() === 0 ? "24:00" : esc(hhmm(b.fin))}</span><small>${b.n} unidades · ${esc(nf.format(b.tm))} TM</small></div>` + ts.map(([t, o]) => `<div class="ln"><span class="sw" style="background:${colorTrans(t)}"></span><span>${esc(t)} sacó <b>${o.n}</b> ${o.n === 1 ? "unidad" : "unidades"}</span><small>${esc(nf1.format(o.tm))} TM</small></div>`).join(""); }).join("") + `</div>` : `<div class="empty">No hay viajes en esa fecha.</div>`);
+  }
+
+  function statsSlot(t, i) {
+    const placas = new Set(t.pilotos.map(p => norm(p.placa)).filter(Boolean)), nm = norm(nombreSlot(t, i));
+    const mios = salidos().filter(v => (v.placa && placas.has(norm(v.placa))) || (t.nombre && norm(v.transporte) === nm));
+    const porPlaca = {};
+    for (const v of mios) { const k = norm(v.placa); const o = porPlaca[k] || (porPlaca[k] = { n: 0, tm: 0, ult: 0 }); o.n++; o.tm += v.tm; o.ult = Math.max(o.ult, v.hora); }
+    return { viajes: mios.length, tm: mios.reduce((a, v) => a + v.tm, 0), activos: t.pilotos.filter(p => porPlaca[norm(p.placa)]).length, porPlaca };
+  }
+  function htmlStats(t, i) {
+    const st = statsSlot(t, i);
+    return `<div><b>${nf.format(t.pilotos.length)}</b><span>pilotos</span></div><div><b>${nf.format(st.activos)}</b><span>con viajes</span></div><div><b>${nf.format(st.viajes)}</b><span>viajes</span></div>`;
+  }
+  function htmlLista(t, i) {
+    if (!t.pilotos.length) return "";
+    const st = statsSlot(t, i);
+    const filas = t.pilotos.map(p => ({ p, o: st.porPlaca[norm(p.placa)] || { n: 0, tm: 0, ult: 0 } })).sort((a, b) => b.o.n - a.o.n);
+    return `<details><summary>Ver listado (${t.pilotos.length})</summary><div class="pilw"><table class="pil"><thead><tr><th>Piloto</th><th>Placa</th><th class="n">Viajes</th><th class="n">TM</th><th>Último</th></tr></thead><tbody>${filas.map(({ p, o }) => `<tr><td>${esc(p.piloto)}</td><td>${esc(p.placa)}</td><td class="n">${o.n}</td><td class="n">${esc(nf.format(o.tm))}</td><td>${o.ult ? esc(diaHora(o.ult)) : "—"}</td></tr>`).join("")}</tbody></table></div></details>`;
+  }
+  function renderSlots() {
+    if (document.activeElement?.dataset?.tn != null) { actualizarSlots(); return; }
+    $("#slots").innerHTML = slots().map((t, i) => `<div class="slot" data-i="${i}" style="--c:${colorTrans(nombreSlot(t, i))}">
+      <span class="n">Transporte ${i + 1}</span>
+      <input data-tn="${i}" value="${esc(t.nombre)}" placeholder="Nombre del transporte" aria-label="Nombre del transporte ${i + 1}">
+      <div class="st">${htmlStats(t, i)}</div>
+      <small class="note">${t.archivo ? `${esc(t.archivo)} · ${esc(diaHora(t.fecha))}` : "Sin listado de pilotos"}</small>
+      <div class="acts"><button data-sl="${i}" title="Agregar Excel de pilotos"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6z" fill="#1d7a46"/><path d="M15 2v5h5" fill="#5fbf86"/><path d="M9 11l5 7m0-7l-5 7" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg> ${t.pilotos.length ? "Cambiar Excel" : "Agregar Excel"}</button>${t.pilotos.length ? `<button data-qs="${i}">Quitar</button>` : ""}</div>
+      <div class="lista">${htmlLista(t, i)}</div></div>`).join("");
+  }
+  function actualizarSlots() {
+    slots().forEach((t, i) => { const el = document.querySelector(`.slot[data-i="${i}"]`); if (!el) return; el.querySelector(".st").innerHTML = htmlStats(t, i); el.style.setProperty("--c", colorTrans(nombreSlot(t, i))); });
   }
 
   function avance(p) { return num(p.asignado) ? Math.min(100, num(p.descargado) / num(p.asignado) * 100) : null; }
@@ -425,6 +488,56 @@
     guardarLocal(); render(true); programarGuardado(); toast("Arrastre borrado. Puedes deshacer.");
   };
 
+  // Transportes: nombre, Excel de pilotos, quitar
+  let slotSel = 0;
+  $("#slots").addEventListener("input", e => {
+    const i = e.target.dataset.tn; if (i == null) return; const t = slots()[+i], antes = nombreSlot(t, +i);
+    t.nombre = e.target.value; const ahora = nombreSlot(t, +i);
+    for (const v of S.viajes || []) if (norm(v.transporte) === norm(antes)) v.transporte = ahora;
+    cambio(false, true);
+  });
+  $("#slots").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.sl != null) { slotSel = +b.dataset.sl; $("#fiPil").click(); }
+    if (b.dataset.qs != null) { const t = slots()[+b.dataset.qs]; foto(); t.pilotos = []; t.archivo = ""; cambio(true); toast("Listado quitado. Puedes deshacer."); }
+  });
+  $("#fiPil").addEventListener("change", async e => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    if (!window.XLSX) { toast("El lector de Excel necesita internet. Intenta de nuevo."); return; }
+    try {
+      const wb = XLSX.read(await f.arrayBuffer());
+      const pil = leerPilotos(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: "", raw: false }));
+      if (!pil) { toast("No encontré columnas de Piloto o Placa en ese Excel."); return; }
+      if (!pil.length) { toast("Ese Excel no trae pilotos."); return; }
+      foto(); const t = slots()[slotSel];
+      t.pilotos = pil; t.archivo = f.name; t.fecha = Date.now();
+      if (!t.nombre) t.nombre = f.name.replace(/\.(xlsx|xls|csv)$/i, "").replace(/[_-]+/g, " ").trim();
+      S.muestra = false; aplicarArrastre(); guardarLocal(); render(true); programarGuardado();
+      toast(`${nombreSlot(t, slotSel)}: ${pil.length} pilotos cargados`);
+    } catch (err) { toast("No pude leer ese archivo. ¿Es un Excel válido?"); }
+  });
+  // Excel de proveedores (agrega o actualiza, no borra)
+  $("#fiProv").addEventListener("change", async e => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    if (!window.XLSX) { toast("El lector de Excel necesita internet. Intenta de nuevo."); return; }
+    try {
+      const wb = XLSX.read(await f.arrayBuffer());
+      const k = wb.SheetNames.find(x => norm(x).startsWith("proveedor")) || wb.SheetNames[0];
+      const filas = XLSX.utils.sheet_to_json(wb.Sheets[k], { defval: "" });
+      foto(); let nuevos = 0, act = 0;
+      for (const r of filas) {
+        const nm = String(tomar(r, "proveedor", "nombre", "cliente")).trim(); if (!nm) continue;
+        const pr = productoPorNombre(tomar(r, "producto", "grano")), bod = num(String(tomar(r, "bodega")).replace(/\D/g, "")), asig = num(tomar(r, "asignado", "cantidad", "tm"));
+        let p = S.proveedores.find(x => norm(x.nombre) === norm(nm));
+        if (!p) { p = { id: uid(), nombre: nm, prod: pr ? pr.id : (S.productos[0]?.id || ""), bodega: 0, asignado: 0, descargado: 0, despachadas: 0, circuito: 0 }; S.proveedores.push(p); nuevos++; } else act++;
+        if (pr) p.prod = pr.id; if (bod) p.bodega = bod; if (asig) p.asignado = asig;
+      }
+      if (!nuevos && !act) { historial.pop(); toast("No encontré la columna Proveedor en ese Excel."); return; }
+      S.muestra = false; aplicarArrastre(); guardarLocal(); render(true); programarGuardado();
+      toast(`Proveedores: ${nuevos} nuevos, ${act} actualizados`);
+    } catch (err) { toast("No pude leer ese archivo. ¿Es un Excel válido?"); }
+  });
+
   // ---------- Excel: importar datos del tablero ----------
   const tomar = (r, ...ks) => { for (const k of Object.keys(r)) if (ks.some(x => norm(k).startsWith(x))) return r[k]; return ""; };
   $("#fi").addEventListener("change", async e => {
@@ -465,6 +578,8 @@
     }
     XLSX.utils.book_append_sheet(wb, hoja(S.proveedores.map(p => ({ "Proveedor": p.nombre, "Producto": prod(p.prod).nombre, "Bodega": p.bodega ? `B${p.bodega}` : "", "Asignado TM": num(p.asignado) || "", "Descargado TM": num(p.descargado), "Despachadas": num(p.despachadas), "En circuito": num(p.circuito) }))), "Proveedores");
     if (conArrastre()) XLSX.utils.book_append_sheet(wb, hoja(S.viajes.map(v => ({ "Boleta": v.boleta, "Hora salida": v.hora ? new Date(v.hora) : "", "Hora entrada": v.entrada ? new Date(v.entrada) : "", "Transporte": v.transporte, "Placa": v.placa, "Piloto": v.piloto || "", "Proveedor": v.proveedor, "Producto": v.producto, "Bodega": v.bodega ? `B${v.bodega}` : "", "Peso neto TM": v.tm }))), "Arrastre");
+    const pils = []; slots().forEach((t, i) => { const st = statsSlot(t, i); for (const p of t.pilotos) { const o = st.porPlaca[norm(p.placa)] || { n: 0, tm: 0 }; pils.push({ "Transporte": nombreSlot(t, i), "Piloto": p.piloto, "Placa": p.placa, "Licencia": p.licencia, "Teléfono": p.telefono, "Viajes": o.n, "TM": r2(o.tm) }); } });
+    if (pils.length) XLSX.utils.book_append_sheet(wb, hoja(pils), "Pilotos");
     XLSX.utils.book_append_sheet(wb, hoja(S.productos.map(p => ({ "Producto": p.nombre, "Color": p.color }))), "Productos");
     const filasB = [["Nombre", b.nombre], ["Viaje", b.viaje], ["Muelle", b.muelle], ["Carga total TM", num(b.total) || ""], ["Bodegas", b.bodegas], ["Inicio de descarga", b.inicio]];
     (b.capBodegas || []).forEach((c, i) => { if (num(c)) filasB.push([`Bodega ${i + 1} TM`, num(c)]); });

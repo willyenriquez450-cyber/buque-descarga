@@ -76,10 +76,18 @@
 
   <section class="sec" style="padding-top:0">
     <div class="card">
-      <div class="head"><h2>Proveedores</h2><button class="pri" id="addp">+ Agregar proveedor</button></div>
+      <div class="head"><h2>Proveedores</h2><div class="acts"><label class="btn" for="fiProv" title="Agregar Excel de proveedores"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6z" fill="#1d7a46"/><path d="M15 2v5h5" fill="#5fbf86"/><path d="M9 11l5 7m0-7l-5 7" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg> Agregar Excel<input id="fiProv" type="file" accept=".xlsx,.xls,.csv" hidden></label><button class="pri" id="addp">+ Agregar proveedor</button></div></div>
       <p class="note" style="margin-top:0" id="provNota">Lo asignado lo pones tú. Descargado y despachadas se llenan solos con el arrastre.</p>
       <div class="scroll"><table><thead><tr><th>Proveedor</th><th>Producto</th><th>Bodega</th><th class="n">Asignado TM <small>(opcional)</small></th><th class="n">Descargado TM</th><th>Avance</th><th class="n">Despachadas</th><th class="n">En circuito</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
       <div id="noprov" class="empty" hidden>Aún no hay proveedores. Agrega el primero o importa tu Excel.</div>
+    </div>
+  </section>
+
+  <section class="sec" style="padding-top:0">
+    <div class="card">
+      <div class="head"><h2>Transportes y listados de pilotos</h2><small class="note">Hasta 5 transportes</small></div>
+      <p class="note" style="margin-top:0">Sube el Excel con el listado de pilotos de cada transporte (Piloto, Placa, Licencia, Teléfono). Con las placas, el tablero sabe de qué transporte es cada viaje del arrastre y cuántos viajes lleva cada piloto.</p>
+      <div class="slots" id="slots"></div>
     </div>
   </section>
 
@@ -104,6 +112,7 @@
 </footer>
 <div class="toast" id="toast" role="status"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="truck" viewBox="0 0 38 22"><rect x="1" y="3" width="23" height="12" rx="2" fill="currentColor"/><rect x="1" y="3" width="23" height="3" rx="1" fill="#fff" opacity=".25"/><path d="M25 6h7l5 5v5H25z" fill="#d8e1e5"/><rect x="27" y="7.5" width="5" height="3.5" rx=".5" fill="#2b4654"/><rect x="0" y="15" width="37" height="2" fill="#2a3940"/><circle cx="7" cy="18" r="3.2" fill="#141c20" stroke="#5c6b72"/><circle cx="16" cy="18" r="3.2" fill="#141c20" stroke="#5c6b72"/><circle cx="31" cy="18" r="3.2" fill="#141c20" stroke="#5c6b72"/></symbol></svg>
+<input id="fiPil" type="file" accept=".xlsx,.xls,.csv" hidden>
 <script src="js/barco.js"></script>
 <script src="js/app.js"></script>
 </body>
