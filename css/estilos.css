@@ -331,3 +331,11 @@ body.pres .reloj b{font-size:40px}
 @media(max-width:900px){.fi{grid-template-columns:auto minmax(0,1fr) auto auto}.fp{grid-column:1/-1;order:9}.fe{display:none}}
 @media(max-width:520px){.fi{grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;padding-block:6px}.fk:nth-of-type(4){display:none}.fn span{display:none}}
 body.pres .fija{display:none}
+
+/* Promedios y mejor unidad por transporte */
+.rt .tst{grid-column:1/-1;order:4;display:flex;flex-wrap:wrap;gap:6px 8px;margin-top:2px}
+.tst span{font-size:13px;color:var(--mut);background:var(--panel2);border-radius:8px;padding:4px 9px;white-space:nowrap}
+.tst b{color:var(--ink);font-variant-numeric:tabular-nums}
+.tst .top{display:inline-flex;align-items:center;gap:6px;background:rgba(229,132,47,.12);color:var(--acc2)}
+.tst .top b{color:var(--acc2)}
+.tst svg{width:16px;height:16px;flex:none}
