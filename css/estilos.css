@@ -221,3 +221,11 @@ body.pres .fig{height:clamp(220px,32vw,400px)}
 body.pres #pres{background:var(--acc);border-color:var(--acc);color:#1d0d00}
 body.pres .kpi b{font-size:clamp(32px,3.8vw,46px)}
 body.pres #smp{display:none}
+
+.ublq{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:10px}
+.bq{display:flex;flex-wrap:wrap;gap:6px}
+.bq button{min-height:40px;padding:0 12px;font-size:14px;display:grid;line-height:1.1;text-align:center}
+.bq button small{font-size:11.5px;color:var(--mut);font-weight:500}
+.bq button[aria-pressed=true]{background:var(--blue2);border-color:var(--blue)}
+.bq button[aria-pressed=true] small{color:#d6e7fa}
+.bq button:disabled{opacity:.4;cursor:default}

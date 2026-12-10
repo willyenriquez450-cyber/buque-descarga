@@ -77,12 +77,13 @@
     <div class="card unid">
       <div class="head"><h2>Unidades en circuito</h2><small class="note" id="unidRef"></small></div>
       <div class="unums" id="unums"></div>
+      <div class="ublq"><label class="fecha">Fecha <input type="date" id="ufecha" aria-label="Fecha de unidades en circuito"></label><div class="bq" id="ublq" role="group" aria-label="Bloque de 4 horas"></div></div>
       <div class="ufil">
         <input id="ubus" type="search" placeholder="Buscar placa o piloto" aria-label="Buscar placa o piloto">
         <select id="utra" aria-label="Filtrar por transporte"><option value="">Todos los transportes</option></select>
-        <select id="uest" aria-label="Filtrar por estado"><option value="">Todos</option><option value="c">En circuito</option><option value="d">Dentro (sin salir)</option><option value="f">Fuera de circuito</option></select>
+        <select id="uest" aria-label="Filtrar por estado"><option value="">Todos</option><option value="c">En circuito</option><option value="d">Dentro (sin salir)</option><option value="f">Sin salidas en el bloque</option></select>
       </div>
-      <div class="scroll utw"><table class="ut"><thead><tr><th>Estado</th><th>Placa</th><th>Piloto</th><th>Transporte</th><th class="n">Viajes</th><th class="n">TM</th><th>Última salida</th><th class="n">Vuelta prom.</th><th>Horas de salida <span id="uFecha"></span></th></tr></thead><tbody id="utb"></tbody></table></div>
+      <div class="scroll utw"><table class="ut"><thead><tr><th>Estado</th><th>Placa</th><th>Piloto</th><th>Transporte</th><th class="n">Viajes bloque</th><th class="n">Viajes total</th><th class="n">TM bloque</th><th>Última salida</th><th class="n">Vuelta prom.</th><th>Horas de salida <span id="uFecha"></span></th></tr></thead><tbody id="utb"></tbody></table></div>
       <div id="uvac" class="empty" hidden></div>
       <div id="circ" hidden></div>
     </div>

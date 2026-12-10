@@ -62,7 +62,7 @@
   }
 
   let S = ejemplo();
-  let historial = [], art = null, soloLectura = false, timer = null, dl = null, fechaSel = null;
+  let historial = [], art = null, soloLectura = false, timer = null, dl = null, fechaSel = null, bloqueSel = null;
 
   const toast = m => { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 3400); };
   const estado = (m, sucio) => { const p = $("#st"); p.textContent = m; p.classList.toggle("dirty", !!sucio); };
@@ -221,7 +221,7 @@
     } else S.viajes = nuevos;
     S.viajes.sort((a, b) => (a.hora ?? a.entrada ?? 0) - (b.hora ?? b.entrada ?? 0));
     S.arrastre = { actualizado: Date.now(), conCircuito: !!res.conCircuito };
-    S.muestra = false; fechaSel = null;
+    S.muestra = false; fechaSel = null; bloqueSel = null;
     aplicarArrastre(); guardarLocal(); render(true); programarGuardado();
     const sal = nuevos.filter(v => v.tm > 0);
     toast(`${origen}: ${sal.length} viajes, ${nf1.format(sal.reduce((a, v) => a + v.tm, 0))} TM` + (res.faltan.length ? ` · faltó: ${res.faltan.join(", ")}` : ""));
@@ -234,10 +234,19 @@
     return S.proveedores.reduce((a, p) => a + num(p.asignado), 0);
   }
   // Unidades (camiones) a partir del arrastre y los listados
-  function unidades() {
+  // Bloques de 4 horas: 00–04, 04–08, … 20–24
+  const bloqueDe = t => { const d = new Date(t), h = Math.floor(d.getHours() / 4) * 4; return [new Date(d.getFullYear(), d.getMonth(), d.getDate(), h).getTime(), new Date(d.getFullYear(), d.getMonth(), d.getDate(), h + 4).getTime()]; };
+  function rangoUltimo() { const sal = salidos(); return bloqueDe(sal.length ? Math.max(...sal.map(v => v.hora)) : Date.now()); }
+  function rangoSel() {
+    if (!fechaSel || bloqueSel == null) return rangoUltimo();
+    const [y, m, d] = fechaSel.split("-").map(Number);
+    return [new Date(y, m - 1, d, bloqueSel * 4).getTime(), new Date(y, m - 1, d, bloqueSel * 4 + 4).getTime()];
+  }
+  function unidades(rango) {
     const vis = viajesVis(), sal = vis.filter(v => v.tm > 0);
+    const [ra, rb] = rango || rangoUltimo();
     const ult = sal.length ? Math.max(...sal.map(v => v.hora)) : Date.now();
-    const ref = Date.now() - ult < 6 * 3600e3 ? Date.now() : ult;
+    const ref = Math.min(rb, Date.now() - ult < 6 * 3600e3 ? Date.now() : ult);
     const m = {};
     const clave = (placa, piloto) => placa ? "p" + norm(placa) : "n" + norm(piloto);
     slots().forEach((t, i) => { for (const p of t.pilotos) { const k = clave(p.placa, p.piloto); if (!m[k]) m[k] = { placa: p.placa, piloto: p.piloto, transporte: nombreSlot(t, i), salidas: [], tm: 0, entrada: null }; } });
@@ -251,12 +260,16 @@
       u.salidas.sort((a, b) => a - b); u.last = u.salidas[u.salidas.length - 1] || 0;
       const difs = []; for (let i = 1; i < u.salidas.length; i++) { const d = u.salidas[i] - u.salidas[i - 1]; if (d > 5 * 6e4 && d < 12 * 3600e3) difs.push(d); }
       u.vuelta = difs.length ? difs.reduce((a, d) => a + d, 0) / difs.length : 0;
-      const ventana = Math.max(3 * 3600e3, u.vuelta * 1.5);
-      u.est = u.entrada && u.entrada > u.last ? "d" : u.last && ref - u.last <= ventana ? "c" : "f";
+      u.enB = u.salidas.filter(h => h >= ra && h < rb);
+      u.tmB = 0;
+      const enRango = u.entrada && u.entrada >= ra && u.entrada < rb && u.entrada > (u.enB[u.enB.length - 1] || 0);
+      u.est = enRango ? "d" : u.enB.length ? "c" : "f";
+      u.parada = u.last && u.last < ra && ref - u.last > Math.max(3 * 3600e3, u.vuelta * 1.5) && ref - u.last < 8 * 3600e3;
       return u;
     });
     const vueltas = lista.filter(u => u.vuelta).map(u => u.vuelta);
-    return { lista, ref, vuelta: vueltas.length ? vueltas.reduce((a, d) => a + d, 0) / vueltas.length : 0, conEntrada: vis.some(v => v.entrada) };
+    for (const v of sal) if (v.hora >= ra && v.hora < rb) { const u = m[clave(v.placa, v.piloto)]; if (u) u.tmB += v.tm; }
+    return { lista, ref, ra, rb, vuelta: vueltas.length ? vueltas.reduce((a, d) => a + d, 0) / vueltas.length : 0, conEntrada: vis.some(v => v.entrada) };
   }
   const dur = ms => { const h = Math.floor(ms / 3600e3), mi = Math.round((ms % 3600e3) / 6e4); return h ? `${h} h ${pad(mi)} min` : `${mi} min`; };
 
@@ -404,7 +417,7 @@
     // Semáforo por transporte
     const porT = {};
     for (const u of L) { const k = u.transporte || "Sin transporte"; const o = porT[k] || (porT[k] = { lst: 0, act: 0, trab: 0, par: [], vueltas: [], tm3: 0 }); o.lst++; if (u.est !== "f") o.act++; if (u.salidas.length) o.trab++; if (u.vuelta) o.vueltas.push(u.vuelta);
-      if (u.est === "f" && u.last && ahora - u.last < 8 * 3600e3) o.par.push(u); }
+      if (u.parada) o.par.push(u); }
     for (const v of sal) if (v.hora > ahora - 3 * 3600e3) { const o = porT[v.transporte]; if (o) o.tm3 += v.tm; }
     const filas = Object.entries(porT).filter(([, o]) => o.trab || hayListados()).sort((a, b) => b[1].tm3 - a[1].tm3);
     $("#sema").innerHTML = filas.length ? filas.map(([t, o]) => {
@@ -447,25 +460,31 @@
     const vacio = $("#uvac");
     if (!conArrastre() && !hayListados()) { $("#unums").innerHTML = ""; $("#utb").innerHTML = ""; vacio.hidden = false; vacio.textContent = "Sube los listados de pilotos y pega el arrastre para ver aquí cada unidad, si está en circuito y a qué horas salió."; $("#unidRef").textContent = ""; return; }
     vacio.hidden = true;
-    const U = unidades(), L = U.lista;
+    // Fecha y bloque elegidos
+    const sal = salidos(), ymd = t => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+    if (!fechaSel && sal.length) fechaSel = ymd(Math.max(...sal.map(v => v.hora)));
+    const uf = $("#ufecha"); if (document.activeElement !== uf) uf.value = fechaSel || "";
+    if (bloqueSel == null) { const [a] = rangoUltimo(); bloqueSel = fechaSel === ymd(a) ? new Date(a).getHours() / 4 : 0; }
+    const U = unidades(rangoSel()), L = U.lista;
+    const [fy, fm, fd] = (fechaSel || ymd(Date.now())).split("-").map(Number);
+    $("#ublq").innerHTML = [0, 1, 2, 3, 4, 5].map(i => { const a = new Date(fy, fm - 1, fd, i * 4).getTime(), b = a + 4 * 3600e3; const n = new Set(sal.filter(v => v.hora >= a && v.hora < b).map(v => norm(v.placa || v.piloto))).size;
+      return `<button data-bq="${i}" aria-pressed="${i === bloqueSel}">${pad(i * 4)}:00–${i === 5 ? "24" : pad(i * 4 + 4)}:00<small>${n ? n + " unid." : "—"}</small></button>`; }).join("");
     const nC = L.filter(u => u.est === "c").length, nD = L.filter(u => u.est === "d").length, nT = L.filter(u => u.salidas.length).length;
-    $("#unidRef").textContent = `En circuito = salió en las últimas 3 h${U.conEntrada ? " o entró y no ha salido" : ""} · referencia ${diaHora(U.ref)}`;
-    $("#unums").innerHTML = [["on", nC + nD, "En circuito ahora"], ...(U.conEntrada ? [["", nD, "Dentro, sin salir"]] : []), ["", nT, "Trabajaron en la operación"], ["", L.length, hayListados() ? "Unidades en listados" : "Unidades en el arrastre"], ["", U.vuelta ? dur(U.vuelta) : "—", "Vuelta promedio"]].map(x => `<div class="${x[0]}"><b>${esc(x[1])}</b><span>${esc(x[2])}</span></div>`).join("");
+    $("#unidRef").textContent = `En circuito = unidades que salieron en el bloque ${pad(bloqueSel * 4)}:00–${bloqueSel === 5 ? "24" : pad(bloqueSel * 4 + 4)}:00 del ${pad(fd)}/${pad(fm)}/${fy}`;
+    $("#unums").innerHTML = [["on", nC + nD, "En circuito en el bloque"], ...(U.conEntrada ? [["", nD, "Dentro, sin salir"]] : []), ["", nT, "Trabajaron en la operación"], ["", L.length, hayListados() ? "Unidades en listados" : "Unidades en el arrastre"], ["", U.vuelta ? dur(U.vuelta) : "—", "Vuelta promedio"]].map(x => `<div class="${x[0]}"><b>${esc(x[1])}</b><span>${esc(x[2])}</span></div>`).join("");
     const sel = $("#utra"), cur = sel.value, ts = [...new Set(L.map(u => u.transporte).filter(Boolean))].sort();
     sel.innerHTML = `<option value="">Todos los transportes</option>` + ts.map(t => `<option${t === cur ? " selected" : ""}>${esc(t)}</option>`).join("");
     const q = norm($("#ubus").value), fe = $("#uest").value, ft = sel.value;
-    const dia = fechaSel ? fechaSel.split("-").map(Number) : null;
-    const d0 = dia ? new Date(dia[0], dia[1] - 1, dia[2]).getTime() : null, d1 = d0 ? d0 + 864e5 : null;
-    $("#uFecha").textContent = d0 ? `(${pad(dia[2])}/${pad(dia[1])})` : "";
+    $("#uFecha").textContent = "(bloque)";
     const orden = { d: 0, c: 1, f: 2 };
     const filas = L.filter(u => (!q || norm(u.placa).includes(q) || norm(u.piloto).includes(q)) && (!fe || u.est === fe) && (!ft || u.transporte === ft))
       .sort((a, b) => orden[a.est] - orden[b.est] || b.last - a.last);
-    const etiqueta = { c: "En circuito", d: "Dentro", f: "Fuera" };
+    const etiqueta = { c: "En circuito", d: "Dentro", f: "Sin salidas" };
     $("#utb").innerHTML = filas.slice(0, 400).map(u => {
-      const hoy = d0 ? u.salidas.filter(h => h >= d0 && h < d1) : u.salidas;
+      const hoy = u.enB;
       const ch = hoy.slice(-8).map(h => `<span>${esc(hhmm(h))}</span>`).join("") + (hoy.length > 8 ? `<em>+${hoy.length - 8}</em>` : "") || `<em>—</em>`;
-      return `<tr><td><span class="est ${u.est}"><i></i>${etiqueta[u.est]}</span></td><td class="pl">${esc(u.placa || "—")}</td><td>${esc(u.piloto || "—")}</td><td><span class="sw" style="background:${colorTrans(u.transporte || "")}"></span>${esc(u.transporte || "—")}</td><td class="n">${u.salidas.length}</td><td class="n">${esc(nf.format(u.tm))}</td><td>${u.last ? esc(diaHora(u.last)) : (u.entrada ? "entró " + esc(hhmm(u.entrada)) : "—")}</td><td class="n">${u.vuelta ? esc(dur(u.vuelta)) : "—"}</td><td><div class="chips">${ch}</div></td></tr>`;
-    }).join("") || `<tr><td colspan="9" class="note">Ninguna unidad coincide con el filtro.</td></tr>`;
+      return `<tr><td><span class="est ${u.est}"><i></i>${etiqueta[u.est]}</span></td><td class="pl">${esc(u.placa || "—")}</td><td>${esc(u.piloto || "—")}</td><td><span class="sw" style="background:${colorTrans(u.transporte || "")}"></span>${esc(u.transporte || "—")}</td><td class="n"><b>${u.enB.length}</b></td><td class="n">${u.salidas.length}</td><td class="n">${esc(nf.format(u.tmB))}</td><td>${u.last ? esc(diaHora(u.last)) : (u.entrada ? "entró " + esc(hhmm(u.entrada)) : "—")}</td><td class="n">${u.vuelta ? esc(dur(u.vuelta)) : "—"}</td><td><div class="chips">${ch}</div></td></tr>`;
+    }).join("") || `<tr><td colspan="10" class="note">Ninguna unidad coincide con el filtro.</td></tr>`;
   }
 
   function statsSlot(t, i) {
@@ -594,6 +613,8 @@
     } catch (err) { toast("No pude leer ese archivo. ¿Es un Excel válido?"); }
   });
   $("#ubus").addEventListener("input", () => renderUnidades());
+  $("#ublq").addEventListener("click", e => { const b = e.target.closest("button[data-bq]"); if (!b) return; bloqueSel = +b.dataset.bq; renderUnidades(); });
+  $("#ufecha").addEventListener("change", e => { if (!e.target.value) return; fechaSel = e.target.value; bloqueSel = 0; const [y, m, d] = fechaSel.split("-").map(Number); const sal = salidos().filter(v => v.hora >= new Date(y, m - 1, d).getTime() && v.hora < new Date(y, m - 1, d + 1).getTime()); if (sal.length) bloqueSel = new Date(Math.max(...sal.map(v => v.hora))).getHours() / 4 | 0; render(false); });
   $("#meta").addEventListener("change", e => { S.buque.meta = e.target.value; cambio(false, true); });
   const ponerPres = on => { document.body.classList.toggle("pres", on); $("#pres span").textContent = on ? "Salir de presentación" : "Presentación"; dibujar(); };
   $("#pres").onclick = () => { const on = !document.body.classList.contains("pres"); ponerPres(on); try { history.replaceState(null, "", on ? "#presentacion" : location.pathname + location.search); } catch (e) { } if (on && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => { }); else if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => { }); };
@@ -601,7 +622,7 @@
   $("#utra").addEventListener("change", () => renderUnidades());
   $("#uest").addEventListener("change", () => renderUnidades());
   $("#soloMios").addEventListener("change", e => { S.soloMios = e.target.checked; aplicarArrastre(); cambio(true); toast(e.target.checked ? "Contando solo los viajes de tus pilotos" : "Contando todos los viajes del arrastre"); });
-  $("#fechaBita").addEventListener("change", e => { if (e.target.value) { fechaSel = e.target.value; render(false); } });
+  $("#fechaBita").addEventListener("change", e => { if (e.target.value) { fechaSel = e.target.value; bloqueSel = 0; const [y, m, d] = fechaSel.split("-").map(Number); const sal = salidos().filter(v => v.hora >= new Date(y, m - 1, d).getTime() && v.hora < new Date(y, m - 1, d + 1).getTime()); if (sal.length) bloqueSel = new Date(Math.max(...sal.map(v => v.hora))).getHours() / 4 | 0; render(false); } });
   $("#abrirPega").onclick = () => { const p = $("#pegaPanel"), abrir = p.hidden; p.hidden = !abrir; $("#abrirPega").setAttribute("aria-expanded", abrir); if (abrir) $("#pega").focus(); };
   $("#borrarArr").onclick = () => {
     if (!conArrastre()) { toast("No hay arrastre cargado."); return; }

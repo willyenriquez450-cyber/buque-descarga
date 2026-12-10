@@ -40,7 +40,7 @@ Si un camión tiene hora de entrada pero todavía no tiene peso, cuenta como **e
 ## Unidades en circuito
 
 - Con **Solo mis pilotos** activado, del arrastre general solo cuentan los viajes de las placas y pilotos que están en tus listados.
-- **En circuito** = unidad que salió en las últimas 3 horas (o más, si su vuelta promedio es más larga), o que entró y todavía no sale si el arrastre trae hora de entrada.
+- **En circuito** = unidades que salieron en el bloque de 4 horas elegido (00–04, 04–08 … 20–24), o que entraron en ese bloque y no han salido si el arrastre trae hora de entrada. Igual que la bitácora, se elige la fecha y el bloque.
 - La tabla muestra estado, placa, piloto, transporte, viajes, TM, última salida, vuelta promedio y las horas de salida del día elegido.
 - En la bitácora, al tocar un transporte se despliegan las unidades que sacó en ese bloque, con hora, placa y piloto.
 
