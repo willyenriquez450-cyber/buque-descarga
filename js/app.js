@@ -337,6 +337,8 @@
     return T;
   }
   // Bodegas: capacidad opcional; si no hay, se reparte el total parejo.
+  // Bodegas que traen tu producto (vacío = todas)
+  const bodegaUsada = b => { const sel = S.buque.bodSel || []; return !sel.length || sel.includes(b); };
   function bodegas() {
     const n = nBodegas(), T = totales(), caps = [], descs = [], mezcla = [];
     const capsMan = S.buque.capBodegas || [];
@@ -344,6 +346,7 @@
     for (let b = 1; b <= n; b++) {
       const provs = S.proveedores.filter(p => +p.bodega === b);
       let cap = num(capsMan[b - 1]) || provs.reduce((a, p) => a + num(p.asignado), 0) || null;
+      if (!bodegaUsada(b)) cap = 0; // esta bodega no trae tu producto
       caps.push(cap);
       let d = viajesConBodega ? todos().filter(v => num(v.bodega) === b).reduce((a, v) => a + v.tm, 0) : provs.reduce((a, p) => a + num(p.descargado), 0);
       descs.push(d);
@@ -353,9 +356,9 @@
       mezcla.push(mx);
     }
     // Reparto de lo que no tiene capacidad
-    const conocida = caps.reduce((a, c) => a + (c || 0), 0), sinCap = caps.filter(c => !c).length;
+    const conocida = caps.reduce((a, c) => a + (c || 0), 0), sinCap = caps.filter(c => c === null).length;
     const parte = sinCap ? Math.max(T.asig - conocida, 0) / sinCap : 0;
-    for (let i = 0; i < n; i++) if (!caps[i]) caps[i] = parte;
+    for (let i = 0; i < n; i++) if (caps[i] === null) caps[i] = parte;
     // Lo descargado que no se sabe de qué bodega salió se reparte según lo que queda
     const sinAsignar = Math.max(T.desc - descs.reduce((a, d) => a + d, 0), 0);
     if (sinAsignar > 0) { const restos = caps.map((c, i) => Math.max(c - descs[i], 0)), sr = restos.reduce((a, r) => a + r, 0) || 1; for (let i = 0; i < n; i++) descs[i] += sinAsignar * restos[i] / sr; }
@@ -370,7 +373,7 @@
       const mx = Object.keys(mezcla[i]).length ? mezcla[i] : general, sm = Object.values(mx).reduce((a, v) => a + v, 0) || 1;
       const provs = S.proveedores.filter(p => +p.bodega === b);
       const activa = provs.some(p => num(p.circuito) > 0) || recientes.some(v => num(v.bodega) === b) || (!provs.length && !viajesConBodega && (T.circ > 0 || recientes.length > 0));
-      return { b, tot: cap, desc: Math.min(descs[i], cap), rest, activa, capas: Object.entries(mx).map(([color, w]) => ({ color, tm: rest * w / sm })) };
+      return { b, tot: cap, desc: Math.min(descs[i], cap), rest, activa: activa && bodegaUsada(b), sinCarga: !bodegaUsada(b), capas: Object.entries(mx).map(([color, w]) => ({ color, tm: rest * w / sm })) };
     });
   }
   function dibujar() { const T = totales(); window.dibujarBarco($("#ship"), { bodegas: bodegas(), carga: T.asig ? T.rest / T.asig : 0, nombre: S.buque.nombre }); }
@@ -420,8 +423,8 @@
     }).filter(x => x.a || x.d);
     const maxD = Math.max(1, ...porProd.map(x => x.d));
     $("#byp").innerHTML = porProd.length ? porProd.map(x => { const w = x.a ? Math.min(100, x.d / x.a * 100) : x.d / maxD * 100; return `<div class="row"><div><span class="sw" style="background:${esc(x.p.color)}"></span>${esc(x.p.nombre)}</div><div class="bar"><i style="width:${w}%;background:${esc(x.p.color)}"></i></div><small>${x.a ? `${nf.format(x.d)} / ${nf.format(x.a)} TM · ${nf.format(w)}%` : `${nf.format(x.d)} TM descargadas`}</small></div>`; }).join("") : `<div class="empty">Aún no hay producto descargado.</div>`;
-    $("#byb").innerHTML = T.asig ? bodegas().map(h => { const pc = h.tot ? h.desc / h.tot * 100 : 0;
-      return `<div class="row"><div>Bodega ${h.b}</div><div class="bar"><i style="width:${pc}%;background:var(--blue)"></i></div><small>${nf.format(h.desc)} / ${nf.format(h.tot)} TM · ${nf.format(pc)}%</small></div>`; }).join("") + (num(b.total) && !(b.capBodegas || []).some(v => num(v)) && !S.proveedores.some(p => num(p.asignado)) ? `<p class="note">Bodegas repartidas parejo del total. Puedes poner la cantidad de cada una en “Buque y operación”.</p>` : "") : `<div class="empty">Pon la carga total del buque en “Buque y operación”.</div>`;
+    $("#byb").innerHTML = T.asig ? bodegas().filter(h => !h.sinCarga).map(h => { const pc = h.tot ? h.desc / h.tot * 100 : 0;
+      return `<div class="row"><div>Bodega ${h.b}</div><div class="bar"><i style="width:${pc}%;background:var(--blue)"></i></div><small>${nf.format(h.desc)} / ${nf.format(h.tot)} TM · ${nf.format(pc)}%</small></div>`; }).join("") + (num(b.total) && !(b.capBodegas || []).some(v => num(v)) && !S.proveedores.some(p => num(p.asignado)) && (S.buque.bodSel || []).length !== 1 ? `<p class="note">Bodegas repartidas parejo del total. Puedes poner la cantidad de cada una en “Buque y operación”.</p>` : "") : `<div class="empty">Pon la carga total del buque en “Buque y operación”.</div>`;
 
     const enC = S.proveedores.filter(p => num(p.circuito) > 0);
     $("#circ").innerHTML = enC.length ? enC.map(p => `<div class="row"><div>${esc(p.nombre)}<br><small>${esc(prod(p.prod).nombre)}</small></div><div class="trk" style="color:${esc(prod(p.prod).color)}">${'<svg aria-hidden="true"><use href="#truck"/></svg>'.repeat(Math.min(num(p.circuito), 20))}${num(p.circuito) > 20 ? "<small>+más</small>" : ""}</div><span class="cnt">${nf.format(num(p.circuito))}</span></div>`).join("") : `<div class="empty">No hay camiones en el circuito.</div>`;
@@ -698,7 +701,8 @@
   function renderForm() {
     for (const i of document.querySelectorAll("[data-b]")) if (document.activeElement !== i) i.value = S.buque[i.dataset.b] || (i.dataset.b === "total" ? "" : S.buque[i.dataset.b] ?? "");
     const caps = S.buque.capBodegas || [];
-    if (!document.activeElement?.dataset?.cap) $("#capb").innerHTML = Array.from({ length: nBodegas() }, (_, i) => `<label>Bodega ${i + 1} (TM)<input type="number" min="0" step="any" data-cap="${i}" value="${num(caps[i]) ? esc(caps[i]) : ""}" placeholder="Parejo"></label>`).join("");
+    { const sel = S.buque.bodSel || []; $("#bodSel").innerHTML = Array.from({ length: nBodegas() }, (_, i) => `<button type="button" data-bs="${i + 1}" aria-pressed="${!sel.length || sel.includes(i + 1)}">B${i + 1}</button>`).join("") + `<span class="note">${sel.length ? `Tu producto va en ${sel.map(b => "B" + b).join(", ")}. Las demás bodegas salen como “sin carga”.` : "Todas las bodegas traen tu producto."}</span>`; }
+    if (!document.activeElement?.dataset?.cap) $("#capb").innerHTML = Array.from({ length: nBodegas() }, (_, i) => `<label>Bodega ${i + 1} (TM)<input type="number" min="0" step="any" data-cap="${i}" value="${num(caps[i]) ? esc(caps[i]) : ""}" placeholder="${bodegaUsada(i + 1) ? "Parejo" : "Sin carga"}"${bodegaUsada(i + 1) ? "" : " disabled"}></label>`).join("");
     $("#pl").innerHTML = S.productos.map(p => `<div data-pid="${esc(p.id)}"><input type="color" data-pk="color" value="${esc(p.color)}" aria-label="Color"><input data-pk="nombre" value="${esc(p.nombre)}" aria-label="Nombre del producto"><button class="del" data-a="dpr" aria-label="Eliminar producto">✕</button></div>`).join("");
   }
 
@@ -746,6 +750,13 @@
     cambio(true); const r = $("#tb").lastElementChild?.querySelector("input"); if (r) { r.focus(); r.select(); }
   };
   $("#bf").addEventListener("input", e => { const k = e.target.dataset.b; if (!k) return; S.buque[k] = e.target.type === "number" ? num(e.target.value) : e.target.value; cambio(k === "bodegas", true); });
+  $("#bodSel").addEventListener("click", e => {
+    const bt = e.target.closest("button[data-bs]"); if (!bt) return; const b = +bt.dataset.bs, n = nBodegas();
+    let sel = (S.buque.bodSel || []).length ? S.buque.bodSel.slice() : Array.from({ length: n }, (_, i) => i + 1);
+    sel = sel.includes(b) ? sel.filter(x => x !== b) : sel.concat(b).sort((a, c) => a - c);
+    if (!sel.length) { toast("Deja al menos una bodega con producto."); return; }
+    S.buque.bodSel = sel.length === n ? [] : sel; cambio(true);
+  });
   $("#capb").addEventListener("input", e => { const i = e.target.dataset.cap; if (i == null) return; S.buque.capBodegas = S.buque.capBodegas || []; S.buque.capBodegas[+i] = num(e.target.value); cambio(false, true); });
   $("#pl").addEventListener("input", e => { const p = S.productos.find(x => x.id === e.target.closest("[data-pid]")?.dataset.pid); if (!p) return; p[e.target.dataset.pk] = e.target.value; cambio(false, true); renderTabla(); });
   $("#pl").addEventListener("click", e => {

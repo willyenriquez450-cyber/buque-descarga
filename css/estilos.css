@@ -410,3 +410,9 @@ body.pres .tabs{display:none}
   .ut td.c-ch .chips{flex-wrap:wrap}
   .ut td.c-ch .chips:empty,.ut td.c-ch:has(.chips > em:only-child){display:none}
 }
+
+.bsel{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.bsel h3{font:600 15px Barlow,sans-serif;margin:0 0 2px}
+#bodSel{align-items:center}
+#bodSel button{min-width:52px;justify-content:center;font-weight:700}
+#bodSel .note{margin-left:6px;font-size:13px}

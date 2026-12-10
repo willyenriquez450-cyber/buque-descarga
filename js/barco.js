@@ -114,7 +114,7 @@
       const cx0 = x + w * .1, cw = w * .8;
       b += `<rect x="${cx0}" y="-17" width="${cw}" height="17" fill="#2c3a44"/><rect x="${cx0}" y="-17" width="${cw}" height="2.5" fill="#55697a"/>`;
       for (let sx = cx0 + 6; sx < cx0 + cw - 3; sx += 9) b += `<line x1="${sx}" y1="-14" x2="${sx}" y2="0" stroke="#1d272e" stroke-width="1.2"/>`;
-      if (h.tot && h.rest <= 0) {
+      if ((h.tot && h.rest <= 0) || h.sinCarga) {
         for (let pnl = 0; pnl < 4; pnl++) b += `<path d="M${cx0 + pnl * cw / 4},-17 l${cw / 8},-6 l${cw / 8},6 Z" fill="${pnl % 2 ? "#1659a8" : "#2f86de"}"/>`;
       } else {
         for (const ex of [cx0 - 3, cx0 + cw - 9]) for (let s = 0; s < 4; s++) b += `<rect x="${ex + (s % 2) * 1.5}" y="${-22 - s * 6}" width="12" height="6" fill="${s % 2 ? "#1659a8" : "#2f86de"}" stroke="#0b2a4d" stroke-width=".6"/>`;
@@ -183,7 +183,7 @@
       const pc = L.h.tot ? Math.round((1 - L.h.rest / L.h.tot) * 100) : null;
       const halo = `stroke="#05090c" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round"`;
       lb += `<text x="${lx}" y="${ly + fs + 4}" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="${fs + 3}" fill="#fff" ${halo}>B${L.h.b}</text>`;
-      if (pw > 44) lb += `<text x="${lx}" y="${ly + fs * 2 + 9}" text-anchor="middle" font-family="Barlow" font-weight="600" font-size="${fs - 3}" fill="#ffd9b0" ${halo}>${pc === null ? "vacía" : pc + "% desc."}</text>`;
+      if (pw > 44) lb += `<text x="${lx}" y="${ly + fs * 2 + 9}" text-anchor="middle" font-family="Barlow" font-weight="600" font-size="${fs - 3}" fill="#ffd9b0" ${halo}>${L.h.sinCarga ? "sin carga" : pc === null ? "vacía" : pc + "% desc."}</text>`;
       if (!narrow && L.h.tot && pw > 86) lb += `<text x="${lx}" y="${lyb - 8}" text-anchor="middle" font-family="Barlow" font-weight="600" font-size="13" fill="#fff" ${halo}>${nf.format(L.h.rest)} TM</text>`;
     });
 

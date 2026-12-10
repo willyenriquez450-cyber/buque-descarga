@@ -82,6 +82,10 @@ Cuando termines un buque, dale **Terminar buque y guardar** (en "Buque y operaci
 
 Los datos se guardan en el navegador de cada equipo. Para pasarlos a otro equipo, usa Exportar/Importar Excel.
 
+## Bodegas con tu producto
+
+En Configuración → Buque y operación toca las bodegas que traen tu carga. Si es una sola (ej. B3 con 1,000 TM), deja solo esa: el barco descarga solo esa bodega y las demás salen "sin carga". El arrastre no necesita columna de bodega.
+
 ## Ventanas
 
 La página está en 4 ventanas: **Resumen** (barco, cifras, alertas, semáforo, meta y arrastre), **Unidades** (unidades en circuito, por transporte y bitácora), **Avance** (producto, bodegas e historial) y **Configuración** (proveedores, listados de pilotos, buque y productos). Cada unidad lleva su número (#1, #2…) según el orden en el listado de su transporte.
