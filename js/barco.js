@@ -15,6 +15,8 @@
    * d: { bodegas:[{b,tot,rest,capas:[{color,tm}],activa}], carga: 0..1 (lo que queda), nombre }
    */
   function dibujarBarco(svg, d) {
+    // B1 va en la proa (punta del barco, a la derecha) y la última junto al puente
+    d = Object.assign({}, d, { bodegas: [...(d.bodegas || [])].reverse() });
     const W = svg.clientWidth, H = svg.clientHeight;
     if (!W || !H) return;
     const narrow = W < 600;
