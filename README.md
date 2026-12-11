@@ -60,6 +60,7 @@ buque-descarga/
 │   └── plantilla_descarga_buque.xlsx
 ├── .vscode/                Extensión recomendada (Live Server)
 ├── .editorconfig           Formato común del código
+├── .prettierrc.json        Reglas de formato (Prettier)
 ├── package.json            Comandos para correr y revisar
 └── README.md
 ```
@@ -136,6 +137,7 @@ Con Node.js:
 ```bash
 npm start        # sirve la página en http://localhost:8080
 npm run check    # revisa que el JavaScript no tenga errores de sintaxis
+npm run format   # da formato al código con Prettier (reglas en .prettierrc.json)
 ```
 
 ## Publicación
