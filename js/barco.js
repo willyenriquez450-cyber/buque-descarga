@@ -157,9 +157,14 @@
     b += `<path d="${frail}" stroke="#8a9da8" stroke-width=".9" fill="none" opacity=".75"/>`;
 
     // Grúas de cubierta (pedestal, caseta, pluma y cuchara)
+    // Hay una grúa menos que bodegas: cada grúa atiende una bodega distinta y solo queda sin grúa
+    // la que menos trabajo tiene (vacía o sin carga primero; si todas cargan, la de menos TM)
+    const peso = h => (h && h.activa && h.rest > 0) ? h.rest : -1;
+    let salta = 0;
+    d.bodegas.forEach((h, j) => { if (peso(h) < peso(d.bodegas[salta])) salta = j; });
     for (let i = 0; i < n - 1; i++) {
       const cx = hx0 + (i + 1) * (w + g) - g / 2;
-      const servirDer = d.bodegas[i + 1]?.activa || !d.bodegas[i]?.activa;
+      const servirDer = i >= salta;
       const t = labels[servirDer ? i + 1 : i];
       const dir = servirDer ? 1 : -1;
       const hxj = cx + dir * 8, hyj = -50, tipX = t.x - dir * w * .05, tipY = -118;
