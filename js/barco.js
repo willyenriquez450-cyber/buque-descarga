@@ -67,6 +67,7 @@
     b += `<defs><clipPath id="cc"><path d="${hull}"/></clipPath>
       <linearGradient id="pedestal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b85d10"/><stop offset=".45" stop-color="#ffab55"/><stop offset="1" stop-color="#c8650f"/></linearGradient>
       <linearGradient id="jib" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb066"/><stop offset="1" stop-color="#d06a12"/></linearGradient>
+      <linearGradient id="relieve" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".10"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset=".8" stop-color="#000" stop-opacity=".12"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient>
       <linearGradient id="vidrio" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d6f8f"/><stop offset="1" stop-color="#0e2433"/></linearGradient></defs>`;
     // Timón y hélice
     b += `<path d="M18,84 L40,84 L42,124 L22,124 Z" fill="#1c2329"/><ellipse cx="54" cy="108" rx="4.5" ry="15" fill="#a9843a"/><ellipse cx="54" cy="108" rx="2.4" ry="6" fill="#d9b562"/>`;
@@ -74,6 +75,12 @@
     b += `<path d="${hull}" fill="url(#casco)"/>`;
     b += `<rect x="-5" y="50" width="1020" height="90" fill="url(#fondo)" clip-path="url(#cc)"/>`;
     b += `<rect x="-5" y="47" width="1020" height="3.5" fill="#eef2f4" clip-path="url(#cc)"/>`;
+    // Relieve del casco: luz arriba, sombra abajo, costuras de las planchas y ojos de buey en proa
+    b += `<path d="${hull}" fill="url(#relieve)"/>`;
+    for (let px = 70; px < 980; px += 22) b += `<line x1="${px}" y1="0" x2="${px}" y2="46" stroke="#000" stroke-opacity=".07" clip-path="url(#cc)"/>`;
+    b += `<line x1="0" y1="-2" x2="1000" y2="-2" stroke="#fff" stroke-opacity=".18" stroke-width=".8" clip-path="url(#cc)"/>`;
+    for (let px = 900; px < 975; px += 11) b += `<circle cx="${px}" cy="-12" r="1.6" fill="#0b1116" stroke="#8796a0" stroke-width=".5"/>`;
+    b += `<text x="300" y="40" font-family="Barlow" font-weight="600" font-size="6" letter-spacing="1" fill="#fff" opacity=".35">IMO 9${String((d.nombre || "").length * 731 % 1000000).padStart(6, "0")}</text>`;
     for (const sy of [14, 30]) b += `<line x1="0" y1="${sy}" x2="1000" y2="${sy}" stroke="#fff" stroke-opacity=".05" clip-path="url(#cc)"/>`;
     for (let px = 90; px < 960; px += 44) b += `<line x1="${px}" y1="-4" x2="${px}" y2="124" stroke="#fff" stroke-opacity=".028" clip-path="url(#cc)"/>`;
     b += `<path d="M0,-9 L52,-9 L52,-5 L880,-4 L884,-22 L958,-24 Q984,-26 1000,-31" stroke="#6d808c" stroke-width="1.6" fill="none"/>`;
@@ -167,17 +174,49 @@
       const servirDer = i >= salta;
       const t = labels[servirDer ? i + 1 : i];
       const dir = servirDer ? 1 : -1;
-      const hxj = cx + dir * 8, hyj = -50, tipX = t.x - dir * w * .05, tipY = -118;
-      b += `<rect x="${cx - 7}" y="-38" width="14" height="38" fill="url(#pedestal)"/><rect x="${cx - 9}" y="-40" width="18" height="4" fill="#9c4f0c"/>`;
-      b += `<path d="M${cx - 15},-40 L${cx + 15},-40 L${cx + 13},-62 L${cx - 13},-62 Z" fill="url(#pedestal)"/><rect x="${cx + (dir > 0 ? 3 : -11)}" y="-58" width="8" height="7" rx="1" fill="url(#vidrio)"/>`;
-      b += `<path d="M${cx - 6},-62 L${cx},-86 L${cx + 6},-62" fill="none" stroke="#d06a12" stroke-width="3"/>`;
+      // Grúa de cubierta tipo buque granelero: pedestal, caseta giratoria, pluma de celosía, cables y cuchara
+      const hxj = cx + dir * 9, hyj = -60, tipX = t.x - dir * w * .05, tipY = -126;
+      const ax = cx - dir * 4, ay = -100; // punta del marco A (de ahí salen los cables de la pluma)
+      // Pedestal cilíndrico con anillos y escalera
+      b += `<rect x="${cx - 8}" y="-40" width="16" height="40" fill="url(#pedestal)"/><rect x="${cx - 9.5}" y="-3" width="19" height="3" fill="#7d3f08"/>`;
+      b += `<rect x="${cx - 8}" y="-26" width="16" height="1.2" fill="#000" opacity=".18"/><rect x="${cx - 8}" y="-14" width="16" height="1.2" fill="#000" opacity=".18"/>`;
+      b += `<path d="M${cx - dir * 11},-1 V-40 M${cx - dir * 14},-1 V-40" stroke="#c9d2d7" stroke-width=".7"/>`;
+      for (let ly = -4; ly > -40; ly -= 4) b += `<line x1="${cx - dir * 14}" y1="${ly}" x2="${cx - dir * 11}" y2="${ly}" stroke="#c9d2d7" stroke-width=".6"/>`;
+      // Anillo de giro y caseta con maquinaria
+      b += `<rect x="${cx - 12}" y="-44" width="24" height="5" rx="1" fill="#8f4709"/><rect x="${cx - 12}" y="-44" width="24" height="1.4" fill="#ffbf80" opacity=".5"/>`;
+      b += `<path d="M${cx - 17},-44 L${cx + 17},-44 L${cx + 16},-68 L${cx - 16},-68 Z" fill="url(#pedestal)"/><path d="M${cx - 17},-44 L${cx + 17},-44 L${cx + 17},-47 L${cx - 17},-47 Z" fill="#000" opacity=".2"/>`;
+      for (let vx = cx - 13; vx < cx + 13; vx += 4) b += `<line x1="${vx}" y1="-64" x2="${vx}" y2="-59" stroke="#7d3f08" stroke-width=".8"/>`;
+      b += `<path d="M${cx + dir * 17},-49 L${cx + dir * 25},-49 L${cx + dir * 27},-63 L${cx + dir * 17},-64 Z" fill="url(#pedestal)" stroke="#8f4709" stroke-width=".5"/>`;
+      b += `<path d="M${cx + dir * 18.5},-52 L${cx + dir * 24.5},-52 L${cx + dir * 25.6},-61 L${cx + dir * 18.5},-61.5 Z" fill="url(#vidrio)"/><rect x="${cx + dir * 22 - .4}" y="-61" width=".8" height="9" fill="#dfe6ea" opacity=".6"/>`;
+      // Marco A
+      b += `<path d="M${cx - 10},-68 L${ax},${ay} L${cx + 10},-68" fill="none" stroke="#d06a12" stroke-width="3.2" stroke-linejoin="round"/><path d="M${cx - 6},-80 H${cx + 6}" stroke="#d06a12" stroke-width="1.6"/>`;
+      b += `<circle cx="${ax}" cy="${ay}" r="2.6" fill="#8f4709"/><circle cx="${ax}" cy="${ay}" r="1.1" fill="#ffd9b0"/>`;
+      // Lo que se mueve: la pluma sube y baja un poco, y el cable y la cuchara bajan y suben (cada grúa a su ritmo)
+      const dl = (-(i * 1.7)).toFixed(1), per = (7 + (i % 3) * 1.1).toFixed(1);
+      const luff = `<animateTransform attributeName="transform" type="rotate" values="0 ${hxj} ${hyj};${(-dir * 4).toFixed(1)} ${hxj} ${hyj};${(dir * 1.5).toFixed(1)} ${hxj} ${hyj};0 ${hxj} ${hyj}" keyTimes="0;.35;.7;1" dur="${per}s" begin="${dl}s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1;.45 0 .55 1"/>`;
+      b += `<g>`;
+      // Pluma de celosía: dos cordones que se angostan hacia la punta, con diagonales
       const ang = Math.atan2(tipY - hyj, tipX - hxj), nx = -Math.sin(ang), ny = Math.cos(ang);
-      b += `<path d="M${hxj + nx * 5},${hyj + ny * 5} L${tipX + nx * 2},${tipY + ny * 2} L${tipX - nx * 2},${tipY - ny * 2} L${hxj - nx * 5},${hyj - ny * 5} Z" fill="url(#jib)" stroke="#9c4f0c" stroke-width=".6"/>`;
-      b += `<line x1="${cx}" y1="-86" x2="${tipX}" y2="${tipY}" stroke="#aab4ba" stroke-width=".8"/><line x1="${cx}" y1="-86" x2="${tipX}" y2="${tipY}" stroke="#aab4ba" stroke-width=".8" transform="translate(0,3)"/>`;
-      b += `<circle cx="${cx}" cy="-87" r="2" fill="#ffd27a"/><circle cx="${tipX}" cy="${tipY}" r="2.2" fill="#3a2a10"/>`;
-      const anim = t.h.activa && t.h.rest > 0;
-      b += `<line class="${anim ? "wire" : ""}" x1="${tipX}" y1="${tipY}" x2="${tipX}" y2="${tipY + 50}" stroke="#c7d0d5" stroke-width="1"/>`;
-      b += `<g class="${anim ? "grab" : ""}"><path d="M${tipX - 2},${tipY + 50} h4 v4 h-4 Z" fill="#555"/><path d="M${tipX},${tipY + 54} L${tipX - 10},${tipY + 58} Q${tipX - 11},${tipY + 66} ${tipX - 2},${tipY + 68} Z" fill="#f2b632" stroke="#7a5a10" stroke-width=".7"/><path d="M${tipX},${tipY + 54} L${tipX + 10},${tipY + 58} Q${tipX + 11},${tipY + 66} ${tipX + 2},${tipY + 68} Z" fill="#e0a222" stroke="#7a5a10" stroke-width=".7"/></g>`;
+      const P1 = f => [hxj + (tipX - hxj) * f, hyj + (tipY - hyj) * f], ancho = f => 5.5 - 3.8 * f;
+      const tp = [], bt = [];
+      for (let s = 0; s <= 10; s++) { const f = s / 10, [px, py] = P1(f), a = ancho(f); tp.push([px + nx * a, py + ny * a]); bt.push([px - nx * a, py - ny * a]); }
+      const ln = arr => arr.map(q => q[0].toFixed(1) + "," + q[1].toFixed(1)).join(" L");
+      b += `<path d="M${ln(tp)} L${ln(bt.slice().reverse())} Z" fill="#e5842f" opacity=".16"/>`;
+      let lat = "";
+      for (let s = 0; s < 10; s++) { const A = s % 2 ? tp : bt, B = s % 2 ? bt : tp; lat += `M${A[s][0].toFixed(1)},${A[s][1].toFixed(1)} L${B[s + 1][0].toFixed(1)},${B[s + 1][1].toFixed(1)} `; }
+      b += `<path d="${lat}" stroke="#e98a35" stroke-width="1" fill="none"/>`;
+      b += `<path d="M${ln(tp)}" stroke="#ffab55" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M${ln(bt)}" stroke="#c8650f" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+      b += `<circle cx="${hxj}" cy="${hyj}" r="3" fill="#8f4709"/><circle cx="${tipX}" cy="${tipY}" r="3" fill="#6b3606"/><circle cx="${tipX}" cy="${tipY}" r="1.3" fill="#c9d2d7"/>`;
+      // Cables de la pluma (del marco A a la punta)
+      b += `<path d="M${ax},${ay} L${tipX},${tipY} M${ax},${ay + 2.5} L${tipX},${tipY + 2}" stroke="#aab4ba" stroke-width=".7"/>`;
+      // Cables de izado (dos) y cuchara de almeja
+      b += `<g class="wire" style="animation-delay:${dl}s;animation-duration:${per}s"><line x1="${tipX - 1.2}" y1="${tipY}" x2="${tipX - 1.2}" y2="${tipY + 52}" stroke="#c7d0d5" stroke-width=".8"/><line x1="${tipX + 1.2}" y1="${tipY}" x2="${tipX + 1.2}" y2="${tipY + 52}" stroke="#c7d0d5" stroke-width=".8"/></g>`;
+      b += `<g class="grab" style="animation-delay:${dl}s;animation-duration:${per}s"><rect x="${tipX - 4}" y="${tipY + 50}" width="8" height="4" rx="1" fill="#4a5258"/>`
+        + `<path d="M${tipX - 3},${tipY + 54} L${tipX - 7},${tipY + 59} M${tipX + 3},${tipY + 54} L${tipX + 7},${tipY + 59}" stroke="#4a5258" stroke-width="1.2"/>`
+        + `<path d="M${tipX},${tipY + 55} L${tipX - 11},${tipY + 59} Q${tipX - 12.5},${tipY + 68} ${tipX - 1.5},${tipY + 71} L${tipX},${tipY + 71} Z" fill="#f2b632" stroke="#7a5a10" stroke-width=".7"/>`
+        + `<path d="M${tipX},${tipY + 55} L${tipX + 11},${tipY + 59} Q${tipX + 12.5},${tipY + 68} ${tipX + 1.5},${tipY + 71} L${tipX},${tipY + 71} Z" fill="#dc9c1e" stroke="#7a5a10" stroke-width=".7"/>`
+        + `<path d="M${tipX - 9},${tipY + 61} h18 M${tipX - 10},${tipY + 65} h20" stroke="#7a5a10" stroke-width=".5" opacity=".7"/></g>`;
+      b += `${luff}</g>`;
     }
     // Luces de cubierta
     for (const lx of [200, 420, 640, 860]) b += `<circle cx="${lx}" cy="-14" r="1.6" fill="#ffe7a8"/><circle cx="${lx}" cy="-14" r="6" fill="#ffe7a8" opacity=".12"/>`;

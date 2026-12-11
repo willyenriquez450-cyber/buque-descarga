@@ -18,8 +18,8 @@
   const num = v => { if (typeof v === "number") return isFinite(v) ? v : 0; let t = String(v ?? "").replace(/[^\d.,-]/g, ""); if (/,\d{3}(\D|$)/.test(t) || (t.includes(",") && t.includes("."))) t = t.replace(/,/g, ""); else t = t.replace(",", "."); const n = parseFloat(t); return isFinite(n) ? n : 0; };
   const pad = n => String(n).padStart(2, "0");
   const fechaLocal = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-  const hhmm = t => { const d = new Date(t); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
-  const diaHora = t => { const d = new Date(t), hoy = new Date(); return (d.toDateString() === hoy.toDateString() ? "Hoy" : `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`) + " " + hhmm(t); };
+  const hm = t => { const d = new Date(t); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+  const diaHora = t => { const d = new Date(t), hoy = new Date(); return (d.toDateString() === hoy.toDateString() ? "Hoy" : `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`) + " " + hm(t); };
   const PALETA = ["#e9b824", "#c79a55", "#8a5530", "#6f9a3c", "#e06a2c", "#8a6bb5", "#2f9dab", "#c24d6a"];
   const PAL_TRANS = ["#2f86de", "#f28a2a", "#46b07a", "#b07ae0", "#c9a21c", "#e05a6a", "#2aa5b8", "#6b7785"];
   const uid = () => Math.random().toString(36).slice(2, 9);
@@ -554,12 +554,12 @@
     for (const v of sal) { const blq = bloques.find(b => v.hora >= b.ini && v.hora < b.fin); if (!blq) continue; blq.tm += v.tm; blq.n++; const o = blq.por[v.transporte] || (blq.por[v.transporte] = { n: 0, tm: 0, vs: [] }); o.n++; o.tm += v.tm; o.vs.push(v); }
     const mx = Math.max(1, ...bloques.map(c => c.tm));
     $("#horas").hidden = false;
-    $("#horas").innerHTML = bloques.map(c => `<div title="${esc(hhmm(c.ini))}–${esc(hhmm(c.fin))} · ${c.n} unidades · ${esc(nf.format(c.tm))} TM" style="--h:${c.tm / mx * 100}%"><i style="height:${c.tm / mx * 100}%"></i>${c.n ? `<b>${esc(nf.format(c.tm))}</b>` : ""}<span>${esc(hhmm(c.ini))}–${c.fin - c.ini === 4 * 3600e3 && new Date(c.fin).getHours() === 0 ? "24:00" : esc(hhmm(c.fin))}</span></div>`).join("");
+    $("#horas").innerHTML = bloques.map(c => `<div title="${esc(hm(c.ini))}–${esc(hm(c.fin))} · ${c.n} unidades · ${esc(nf.format(c.tm))} TM" style="--h:${c.tm / mx * 100}%"><i style="height:${c.tm / mx * 100}%"></i>${c.n ? `<b>${esc(nf.format(c.tm))}</b>` : ""}<span>${esc(hm(c.ini))}–${c.fin - c.ini === 4 * 3600e3 && new Date(c.fin).getHours() === 0 ? "24:00" : esc(hm(c.fin))}</span></div>`).join("");
     const conDatos = bloques.filter(b => b.n).reverse();
     const totDia = bloques.reduce((a, b) => a + b.tm, 0), nDia = bloques.reduce((a, b) => a + b.n, 0);
     const fechaTxt = new Date(d0).toLocaleDateString("es-GT", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
     $("#bita").innerHTML = `<p class="note" style="margin:0 0 4px">${esc(fechaTxt)} · ${nf.format(nDia)} unidades · ${esc(nf.format(totDia))} TM</p>` + (conDatos.length ? `<div class="bita">` + conDatos.map(b => { const ts = Object.entries(b.por).sort((a, c) => c[1].n - a[1].n);
-      return `<div class="hr"><span>${esc(hhmm(b.ini))} – ${new Date(b.fin).getHours() === 0 ? "24:00" : esc(hhmm(b.fin))}</span><small>${b.n} unidades · ${esc(nf.format(b.tm))} TM</small></div>` + ts.map(([t, o]) => `<details class="bt"><summary class="ln"><span class="sw" style="background:${colorTrans(t)}"></span><span>${esc(t)} sacó <b>${o.n}</b> ${o.n === 1 ? "unidad" : "unidades"}</span><small>${esc(nf1.format(o.tm))} TM</small></summary><div class="uls">${o.vs.sort((a, c) => a.hora - c.hora).map(v => `<span title="${esc(v.piloto || "")}${v.boleta ? " · boleta " + esc(v.boleta) : ""}"><b>${esc(hhmm(v.hora))}</b> ${numHtml(v.placa)}${esc(v.placa || "s/placa")}${v.piloto ? ` · ${esc(v.piloto)}` : ""} <i>${esc(nf1.format(v.tm))} TM</i></span>`).join("")}</div></details>`).join(""); }).join("") + `</div>` : `<div class="empty">No hay viajes en esa fecha.</div>`);
+      return `<div class="hr"><span>${esc(hm(b.ini))} – ${new Date(b.fin).getHours() === 0 ? "24:00" : esc(hm(b.fin))}</span><small>${b.n} unidades · ${esc(nf.format(b.tm))} TM</small></div>` + ts.map(([t, o]) => `<details class="bt"><summary class="ln"><span class="sw" style="background:${colorTrans(t)}"></span><span>${esc(t)} sacó <b>${o.n}</b> ${o.n === 1 ? "unidad" : "unidades"}</span><small>${esc(nf1.format(o.tm))} TM</small></summary><div class="uls">${o.vs.sort((a, c) => a.hora - c.hora).map(v => `<span title="${esc(v.piloto || "")}${v.boleta ? " · boleta " + esc(v.boleta) : ""}"><b>${esc(hm(v.hora))}</b> ${numHtml(v.placa)}${esc(v.placa || "s/placa")}${v.piloto ? ` · ${esc(v.piloto)}` : ""} <i>${esc(nf1.format(v.tm))} TM</i></span>`).join("")}</div></details>`).join(""); }).join("") + `</div>` : `<div class="empty">No hay viajes en esa fecha.</div>`);
   }
 
   // ---------- Panel del gerente ----------
@@ -582,8 +582,8 @@
       return `<div class="sem ${k}"><span class="dot"></span><div>${esc(t)}<small>${o.act} de ${base} activas · vuelta ${vp ? esc(dur(vp)) : "—"}${o.par.length ? ` · <b style="color:#d63c3c">${o.par.length} fuera</b>` : ""}</small></div><div class="num">${esc(nf.format(o.tm3 / 3))}<small> TM/h</small></div><div class="mbar"><i style="width:${Math.min(100, util * 100)}%"></i></div></div>`;
     }).join("") : `<div class="empty">Sube listados y arrastre para ver cómo va cada transporte.</div>`;
     // Alertas
-    for (const [t, o] of filas) if (o.par.length) al.push(["r", `${t} sacó ${o.par.length} ${o.par.length === 1 ? "unidad" : "unidades"} de la operación`, "Más de 4 h sin aparecer en el arrastre", o.par.sort((a, b) => a.last - b.last).map(u => { const h = (ahora - u.last) / 3600e3; return { n: numUnidad(u.placa), placa: u.placa || u.piloto, t: dur(ahora - u.last), sub: "último " + hhmm(u.last), k: h >= 10 ? "x" : h >= 6 ? "r" : "a" }; })]);
-    for (const [t, o] of filas) if (o.abi && o.abi.length) { const L = o.abi.sort((a, b) => a.entrada - b.entrada), viejo = ahora - L[0].entrada; al.push([viejo > 2 * 3600e3 ? "r" : "a", `${t}: ${L.length} ${L.length === 1 ? "unidad no ha" : "unidades no han"} cerrado peso`, `Entraron a la operación y todavía no salen: ` + L.slice(0, 6).map(u => `${u.placa || u.piloto} (entró ${hhmm(u.entrada)}, hace ${dur(ahora - u.entrada)})`).join(", ") + (L.length > 6 ? "…" : "")]); }
+    for (const [t, o] of filas) if (o.par.length) al.push(["r", `${t} sacó ${o.par.length} ${o.par.length === 1 ? "unidad" : "unidades"} de la operación`, "Más de 4 h sin aparecer en el arrastre", o.par.sort((a, b) => a.last - b.last).map(u => { const h = (ahora - u.last) / 3600e3; return { n: numUnidad(u.placa), placa: u.placa || u.piloto, t: dur(ahora - u.last), sub: "último " + hm(u.last), k: h >= 10 ? "x" : h >= 6 ? "r" : "a" }; })]);
+    for (const [t, o] of filas) if (o.abi && o.abi.length) { const L = o.abi.sort((a, b) => a.entrada - b.entrada), viejo = ahora - L[0].entrada; al.push([viejo > 2 * 3600e3 ? "r" : "a", `${t}: ${L.length} ${L.length === 1 ? "unidad no ha" : "unidades no han"} cerrado peso`, `Entraron a la operación y todavía no salen: ` + L.slice(0, 6).map(u => `${u.placa || u.piloto} (entró ${hm(u.entrada)}, hace ${dur(ahora - u.entrada)})`).join(", ") + (L.length > 6 ? "…" : "")]); }
     if (r0 > 0 && r1 < r0 * .8) al.push(["r", `El ritmo bajó ${nf.format((1 - r1 / r0) * 100)}% en las últimas 2 h`, `${nf.format(r1)} TM/h ahora contra ${nf.format(r0)} TM/h antes.`]);
     else if (r0 > 0 && r1 > r0 * 1.15) al.push(["v", `El ritmo subió ${nf.format((r1 / r0 - 1) * 100)}% en las últimas 2 h`, `${nf.format(r1)} TM/h ahora contra ${nf.format(r0)} TM/h antes.`]);
     const meta = S.buque.meta ? new Date(S.buque.meta).getTime() : null;
@@ -646,8 +646,8 @@
     const etiqueta = { c: "En circuito", d: "Sin cerrar peso", f: "Sin salidas" };
     $("#utb").innerHTML = filas.slice(0, 400).map(u => {
       const hoy = u.enB;
-      const ch = hoy.slice(-8).map(h => `<span>${esc(hhmm(h))}</span>`).join("") + (hoy.length > 8 ? `<em>+${hoy.length - 8}</em>` : "") || `<em>—</em>`;
-      return `<tr><td class="c-est"><span class="est ${u.est}"><i></i>${etiqueta[u.est]}</span></td><td class="pl">${numHtml(u.placa)}${esc(u.placa || "—")}</td><td class="c-pil">${esc(u.piloto || "—")}</td><td class="c-tr"><span class="sw" style="background:${colorTrans(u.transporte || "")}"></span>${esc(u.transporte || "—")}</td><td class="n c-m" data-l="Viajes bloque"><b>${u.enB.length}</b></td><td class="n c-m" data-l="Viajes total">${u.salidas.length}</td><td class="n c-m" data-l="TM bloque">${esc(nf.format(u.tmB))}</td><td class="c-m" data-l="Última salida">${u.last ? esc(diaHora(u.last)) : (u.entrada ? "entró " + esc(hhmm(u.entrada)) : "—")}</td><td class="n c-m" data-l="Vuelta prom.">${u.vuelta ? esc(dur(u.vuelta)) : "—"}</td><td class="c-ch"><div class="chips">${ch}</div></td></tr>`;
+      const ch = hoy.slice(-8).map(h => `<span>${esc(hm(h))}</span>`).join("") + (hoy.length > 8 ? `<em>+${hoy.length - 8}</em>` : "") || `<em>—</em>`;
+      return `<tr><td class="c-est"><span class="est ${u.est}"><i></i>${etiqueta[u.est]}</span></td><td class="pl">${numHtml(u.placa)}${esc(u.placa || "—")}</td><td class="c-pil">${esc(u.piloto || "—")}</td><td class="c-tr"><span class="sw" style="background:${colorTrans(u.transporte || "")}"></span>${esc(u.transporte || "—")}</td><td class="n c-m" data-l="Viajes bloque"><b>${u.enB.length}</b></td><td class="n c-m" data-l="Viajes total">${u.salidas.length}</td><td class="n c-m" data-l="TM bloque">${esc(nf.format(u.tmB))}</td><td class="c-m" data-l="Última salida">${u.last ? esc(diaHora(u.last)) : (u.entrada ? "entró " + esc(hm(u.entrada)) : "—")}</td><td class="n c-m" data-l="Vuelta prom.">${u.vuelta ? esc(dur(u.vuelta)) : "—"}</td><td class="c-ch"><div class="chips">${ch}</div></td></tr>`;
     }).join("") || `<tr><td colspan="10" class="note">Ninguna unidad coincide con el filtro.</td></tr>`;
   }
 
@@ -714,7 +714,39 @@
     if (!suave || Date.now() - ultimaFoto > 4000) { foto(); ultimaFoto = Date.now(); }
     S.muestra = false; guardarLocal(); render(todo); programarGuardado();
   }
+  // ---------- Compartir con todos (se publica en GitHub y el link lo lee) ----------
+  const GH = { api: "https://api.github.com/repos/willyenriquez450-cyber/buque-descarga/contents/" + REG.archivo, rama: "main" };
+  const ghTok = () => { try { return localStorage.getItem("tagsa-gh-token") || ""; } catch (e) { return ""; } };
+  const b64 = str => { const by = new TextEncoder().encode(str); let bin = ""; for (let i = 0; i < by.length; i += 0x8000) bin += String.fromCharCode.apply(null, by.subarray(i, i + 0x8000)); return btoa(bin); };
+  function ghEstado(m) { const e = $("#ghEst"); if (e) e.textContent = m; }
+  async function guardarEnGitHub() {
+    const tok = ghTok(); if (!tok) return;
+    estado("Publicando…", true); ghEstado("Publicando…");
+    const h = { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json" };
+    try {
+      let sha;
+      const g = await fetch(GH.api + "?ref=" + GH.rama + "&t=" + Date.now(), { headers: h, cache: "no-store" });
+      if (g.ok) sha = (await g.json()).sha; else if (g.status !== 404) throw g.status;
+      const datos = JSON.stringify(S);
+      const r = await fetch(GH.api, { method: "PUT", headers: h, body: JSON.stringify({ message: "Datos del buque " + new Date().toLocaleString("es-GT"), content: b64(datos), branch: GH.rama, ...(sha ? { sha } : {}) }) });
+      if (!r.ok) throw r.status;
+      estado("Compartido " + hm(Date.now())); ghEstado("Encendido · último envío " + hm(Date.now()) + " (los demás lo ven en 1 a 2 min)");
+    } catch (c) {
+      if (c === 401 || c === 403) { estado("Llave no válida", true); ghEstado("La llave no sirve o no tiene permiso de Contents. Revisa los pasos."); }
+      else if (c === 409) { clearTimeout(timer); timer = setTimeout(guardarEnGitHub, 3000); }
+      else { estado("Sin internet, reintentando", true); ghEstado("No se pudo publicar, reintento en 20 s"); clearTimeout(timer); timer = setTimeout(guardarEnGitHub, 20000); }
+    }
+  }
+  $("#ghOn").onclick = () => {
+    const v = $("#ghTok").value.trim(); if (!v && !ghTok()) { toast("Pega primero tu llave de GitHub."); return; }
+    if (v) try { localStorage.setItem("tagsa-gh-token", v); } catch (e) { }
+    $("#ghTok").value = ""; $("#ghTok").placeholder = "Llave guardada en este equipo"; toast("Compartir encendido. Publicando…"); guardarEnGitHub();
+  };
+  $("#ghOff").onclick = () => { try { localStorage.removeItem("tagsa-gh-token"); } catch (e) { } $("#ghTok").placeholder = "Pega aquí tu llave de GitHub (github_pat_…)"; ghEstado("Apagado"); estado("Guardado en este equipo"); toast("Compartir apagado en este equipo."); };
+  if (ghTok()) { $("#ghTok").placeholder = "Llave guardada en este equipo"; ghEstado("Encendido"); }
+
   function programarGuardado() {
+    if (ghTok()) { estado("Sin publicar…", true); clearTimeout(timer); timer = setTimeout(guardarEnGitHub, 3000); return; }
     if (!art || soloLectura) { estado("Guardado en este equipo"); return; }
     estado("Sin guardar…", true); clearTimeout(timer); timer = setTimeout(guardarEnLinea, 2500);
   }
@@ -903,7 +935,7 @@
       for (const bq of Object.keys(dias[k]).map(Number).sort((a, c) => c - a)) {
         const vs = dias[k][bq], tb = r2(vs.reduce((a, v) => a + v.tm, 0)), pt = {};
         for (const v of vs) (pt[v.transporte || "Sin transporte"] ||= []).push(v);
-        Object.entries(pt).sort((a, c) => c[1].length - a[1].length).forEach(([t, l], idx) => bit.push({ fecha: nomDia.charAt(0).toUpperCase() + nomDia.slice(1), bloque: `${pad(bq * 4)}:00–${pad(bq * 4 + 4)}:00`, primero: idx === 0, totBloque: tb, t, n: l.length, tm: r2(l.reduce((a, v) => a + v.tm, 0)), placas: l.sort((a, c) => a.hora - c.hora).map(v => `${hhmm(v.hora)} ${conNum(v.placa || "s/placa")}`).join(", ") }));
+        Object.entries(pt).sort((a, c) => c[1].length - a[1].length).forEach(([t, l], idx) => bit.push({ fecha: nomDia.charAt(0).toUpperCase() + nomDia.slice(1), bloque: `${pad(bq * 4)}:00–${pad(bq * 4 + 4)}:00`, primero: idx === 0, totBloque: tb, t, n: l.length, tm: r2(l.reduce((a, v) => a + v.tm, 0)), placas: l.sort((a, c) => a.hora - c.hora).map(v => `${hm(v.hora)} ${conNum(v.placa || "s/placa")}`).join(", ") }));
       }
     }
     const fuera = U.lista.filter(u => u.parada).sort((a, c) => a.last - c.last).map(u => ({ t: u.transporte, n: numUnidad(u.placa) || null, placa: u.placa, piloto: u.piloto, ult: xd(u.last), horas: (ahora - u.last) / 3600e3 }));
@@ -989,12 +1021,23 @@
   estado("Guardado en este equipo");
   (async () => {
     let enLinea = null, local = null;
-    try { const r = await fetch(REG.archivo, { cache: "no-store" }); if (r.ok) enLinea = await r.json(); } catch (e) { }
+    const leer = async () => { try { const r = await fetch(REG.archivo + "?t=" + Date.now(), { cache: "no-store" }); if (r.ok) return await r.json(); } catch (e) { } return null; };
+    enLinea = await leer();
     try { local = JSON.parse(localStorage.getItem(CLAVE) || "null"); } catch (e) { }
     const valido = x => x && x.buque && x.v >= 2;
     let pendiente = false;
     if (valido(enLinea)) S = enLinea;
-    if (valido(local) && (local.t || 0) > (S.t || 0)) { S = local; pendiente = valido(enLinea) || !!window.claude; }
+    // Quien solo mira (sin llave) ve siempre lo compartido; quien publica usa lo más nuevo
+    if (valido(local) && (local.t || 0) > (S.t || 0) && !(valido(enLinea) && !ghTok())) { S = local; pendiente = valido(enLinea) || !!window.claude || !!ghTok(); }
+    if (valido(enLinea) && !ghTok()) {
+      estado("Datos compartidos · " + hm(enLinea.t || Date.now()));
+      setInterval(async () => {
+        if (ghTok()) return;
+        const n = await leer();
+        if (valido(n) && (n.t || 0) > (S.t || 0)) { S = n; S.historial = S.historial || []; S.viajes = S.viajes || []; S.buque.capBodegas = S.buque.capBodegas || []; render(true); estado("Datos compartidos · " + hm(n.t)); toast("Datos actualizados"); }
+      }, 60000);
+    }
+    if (pendiente && ghTok()) programarGuardado();
     S.historial = S.historial || []; S.viajes = S.viajes || []; S.arrastre = S.arrastre || { actualizado: Date.now(), conCircuito: false }; S.buque.capBodegas = S.buque.capBodegas || [];
     render(true);
     if (window.claude && typeof window.claude.use === "function") {

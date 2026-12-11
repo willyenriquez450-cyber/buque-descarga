@@ -93,3 +93,7 @@ La página está en 4 ventanas: **Resumen** (barco, cifras, alertas, semáforo, 
 ## Reporte de Excel
 
 **Exportar Excel** saca un reporte con diseño TAGSA: hoja Resumen (logo, avance, cifras, por transporte, por bodega y unidades fuera de operación), Bitácora cada 4 horas, Unidades, y hojas de datos (Arrastre, Pilotos, Proveedores, Productos, Buque). Ese mismo archivo se puede **importar** en otro equipo con Importar Excel y trae todo, incluidos los listados de pilotos.
+
+## Compartir con todos
+
+En **Configuración → Compartir con todos** pegas una llave de GitHub (fine-grained, solo este repositorio, permiso *Contents: Read and write*). Desde ese equipo, cada cambio se publica solo en `data/estado.json`. Quien abra el link sin llave ve esos datos y se actualizan cada minuto (GitHub Pages tarda 1 a 2 min en publicarlos). La llave se guarda solo en el navegador de ese equipo.

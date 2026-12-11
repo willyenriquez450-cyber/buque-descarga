@@ -478,3 +478,5 @@ main{padding-bottom:calc(var(--gap) * 2)}
 footer{padding-block:var(--gap) calc(var(--gap) * 2)}
 #arrInfo{white-space:normal;overflow-wrap:anywhere;max-width:100%}
 main > .arrbar{padding:var(--pad) !important}
+.ghrow{display:flex;gap:10px;flex-wrap:wrap}
+.ghrow input{flex:1 1 260px;min-width:0}
