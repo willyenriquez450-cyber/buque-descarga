@@ -740,10 +740,13 @@
   $("#ghOn").onclick = () => {
     const v = $("#ghTok").value.trim(); if (!v && !ghTok()) { toast("Pega primero tu llave de GitHub."); return; }
     if (v) try { localStorage.setItem("tagsa-gh-token", v); } catch (e) { }
-    $("#ghTok").value = ""; $("#ghTok").placeholder = "Llave guardada en este equipo"; toast("Compartir encendido. Publicando…"); guardarEnGitHub();
+    $("#ghTok").value = ""; $("#ghTok").placeholder = "Llave guardada en este equipo"; toast("Compartir encendido. Publicando…"); marcaComp(); guardarEnGitHub();
   };
-  $("#ghOff").onclick = () => { try { localStorage.removeItem("tagsa-gh-token"); } catch (e) { } $("#ghTok").placeholder = "Pega aquí tu llave de GitHub (github_pat_…)"; ghEstado("Apagado"); estado("Guardado en este equipo"); toast("Compartir apagado en este equipo."); };
+  $("#ghOff").onclick = () => { try { localStorage.removeItem("tagsa-gh-token"); } catch (e) { } $("#ghTok").placeholder = "Pega aquí tu llave de GitHub (github_pat_…)"; ghEstado("Apagado"); estado("Guardado en este equipo"); toast("Compartir apagado en este equipo."); marcaComp(); };
+  $("#comp").onclick = () => { const d = $("#dlgComp"); if (d.showModal) d.showModal(); else d.setAttribute("open", ""); };
+  const marcaComp = () => $("#comp").classList.toggle("on", !!ghTok());
   if (ghTok()) { $("#ghTok").placeholder = "Llave guardada en este equipo"; ghEstado("Encendido"); }
+  marcaComp();
 
   function programarGuardado() {
     if (ghTok()) { estado("Sin publicar…", true); clearTimeout(timer); timer = setTimeout(guardarEnGitHub, 3000); return; }
