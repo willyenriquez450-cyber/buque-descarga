@@ -1,8 +1,15 @@
-/* VOICE: operación portuaria, directo y legible a distancia, como la pantalla del supervisor de muelle.
-   IDEA: el corte lateral de un granelero atracado: cada bodega muestra el grano que queda y las grúas trabajando.
-   PICTURE: el buque de lado a lado sobre el mar, con superestructura, grúas, bodegas y la línea de flotación que sube al vaciarse.
-   COLOUR and TYPE: cielo y mar nocturnos, casco negro con fondo rojo, naranja de grúa como acento; Barlow Condensed + Barlow.
-   LAYOUT: escena a todo el ancho con cifras debajo, luego producto y circuito en dos columnas, tabla de proveedores y ajustes. */
+/* =========================================================
+   estilos.css · Diseño del tablero TAGSA
+
+   Orden del archivo
+   1. Variables de marca (colores TAGSA, sombras, radios)
+   2. Base, encabezado y escena del buque
+   3. Tarjetas, cifras, tablas y formularios
+   4. Ventanas (pestañas), barra fija y menú móvil
+   5. Alertas, historial, bitácora y vista de celular
+   6. Estilo sobrio: espaciado parejo (al final, manda sobre lo anterior)
+   7. Ventana de Compartir
+   ========================================================= */
 :root{
   color-scheme:light;
   /* Colores TAGSA: azul, naranja y negro sobre blanco */

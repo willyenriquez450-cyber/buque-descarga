@@ -1,0 +1,12 @@
+{
+  "name": "buque-descarga",
+  "version": "1.0.0",
+  "description": "Tablero web de control de descarga de buques graneleros · TAGSA (Transporte a Granel, S.A.)",
+  "private": true,
+  "scripts": {
+    "start": "npx --yes http-server -c-1 -p 8080 .",
+    "check": "node --check js/app.js && node --check js/barco.js && node --check js/reporte.js"
+  },
+  "author": "Willy Enriquez · TAGSA",
+  "homepage": "https://willyenriquez450-cyber.github.io/buque-descarga/"
+}

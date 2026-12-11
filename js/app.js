@@ -1,13 +1,21 @@
 /* =========================================================
-   app.js — Lógica del tablero de descarga de buque (TAGSA)
-   - Pones la carga total del buque (ej. 35,000 TM). La cantidad
-     por bodega y por proveedor es opcional.
-   - El arrastre general (una fila por viaje) se pega o se importa
-     de Excel; de ahí salen las TM descargadas y las unidades por
-     transporte, proveedor y bodega, y baja la carga del buque.
-   - Guarda los datos en el navegador (localStorage) y, dentro de
-     Claude, también en la página en línea.
-   - Importa y exporta Excel con la librería SheetJS (xlsx).
+   app.js · Tablero de descarga de buque (TAGSA)
+
+   Responsabilidades
+   - Estado de la operación (buque, proveedores, productos,
+     transportes con sus listados de pilotos, arrastre e historial).
+   - Lectura del arrastre general (pegado o Excel) y cálculos:
+     TM descargadas, ritmo, unidades en circuito, alertas y fin estimado.
+   - Pintar las 4 ventanas: Resumen, Unidades, Avance y Configuración.
+   - Guardado: localStorage del equipo y, con llave, publicación en
+     GitHub (data/estado.json) para que todos vean lo mismo.
+   - Excel: importar (SheetJS) y exportar reporte (ExcelJS, ver reporte.js).
+
+   Secciones
+   Utilidades · Regiones · Datos de ejemplo · Transportes y pilotos ·
+   Arrastre → proveedores · Leer arrastre · Cálculos · Pintar pantalla ·
+   Historial de buques · Panel del gerente · Guardar · Compartir ·
+   Eventos · Excel (importar / exportar) · Inicio
    ========================================================= */
 {
   // ---------- Utilidades ----------
@@ -916,8 +924,7 @@
     } catch (err) { toast("No pude leer ese archivo. ¿Es un Excel válido?"); }
   });
 
-  // ---------- Excel: exportar ----------
-  // ---------- Reporte de Excel con diseño TAGSA ----------
+  // ---------- Excel: exportar reporte con diseño TAGSA ----------
   const cargarScript = src => new Promise((ok, mal) => { const sc = document.createElement("script"); sc.src = src; sc.onload = ok; sc.onerror = mal; document.head.appendChild(sc); });
   async function exportar() {
     // Todo lo del buque se lee antes de esperar nada (el historial cambia S solo por un momento)

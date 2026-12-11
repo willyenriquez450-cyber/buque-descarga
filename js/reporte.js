@@ -1,6 +1,12 @@
-/* Reporte de Excel con diseño TAGSA (usa ExcelJS).
-   window.armarReporte(ExcelJS, datos, logo) -> Workbook
-   datos: ver exportar() en app.js. logo: ArrayBuffer del PNG o null. */
+/* =========================================================
+   reporte.js · Reporte de Excel con diseño TAGSA (ExcelJS)
+
+   API:  window.armarReporte(ExcelJS, datos, logo) -> Workbook
+   - datos: lo arma exportar() en app.js.  logo: ArrayBuffer del PNG o null.
+   - Hojas: Resumen, Bitácora, Unidades y hojas de datos
+     (Arrastre, Pilotos, Proveedores, Productos, Buque) que se pueden
+     volver a importar.
+   ========================================================= */
 (function () {
   "use strict";
   const AZUL = "FF1F5AA6", AZUL2 = "FF2A6CB4", NARANJA = "FFE5842F", NEGRO = "FF0D0D0D", GRIS = "FF5C6673",

@@ -1,7 +1,11 @@
 /* =========================================================
-   barco.js — Dibuja la escena del buque granelero en un <svg>.
-   El barco se diseña en unidades fijas (1000 de largo) y se
-   escala al tamaño real de la pantalla.
+   barco.js · Escena del buque granelero en un <svg>
+
+   API:  window.dibujarBarco(svg, datos)
+   - El barco se diseña en unidades fijas (1000 de eslora) y se
+     escala al tamaño real de la pantalla (nítido en cualquier resolución).
+   - Cielo según la hora (amanecer, día, atardecer, noche); ?cielo= para probar.
+   - B1 va en la proa; las 4 grúas trabajan de B1 a B4.
    ========================================================= */
 (function () {
   const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

@@ -1,0 +1,13 @@
+# Sistema y editores
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+
+# Dependencias y salidas locales
+node_modules/
+*.zip
+*.log
+
+# Archivos temporales de Excel
+~$*.xlsx
