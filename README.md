@@ -62,6 +62,7 @@ buque-descarga/
 ├── .editorconfig           Formato común del código
 ├── .prettierrc.json        Reglas de formato (Prettier)
 ├── package.json            Comandos para correr y revisar
+├── LICENSE                 Derechos de autor
 └── README.md
 ```
 
@@ -153,6 +154,11 @@ Está en GitHub Pages desde la rama `main`. Cada vez que se publica una versión
 | `css/estilos.css` → `:root` | Colores de la marca y espaciado. |
 | `?cielo=dia` / `noche` / `amanecer` / `atardecer` | Fuerza el cielo para probar. |
 
+## Licencia
+
+Copyright © 2026 Willy Enriquez. Todos los derechos reservados.
+No se permite usar ni copiar este software sin permiso por escrito. Ver [LICENSE](LICENSE).
+
 ---
 
-TAGSA · Transporte a Granel, S.A. · Guatemala
+Desarrollado por Willy Enriquez para la operación de TAGSA · Transporte a Granel, S.A. · Guatemala
