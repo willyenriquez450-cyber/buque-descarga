@@ -28,11 +28,13 @@
     left: { style: "thin", color: { argb: c } },
     right: { style: "thin", color: { argb: c } },
   });
-  const F_TM = "#,##0.00",
+  const F_TM = "#,##0.00#", // TM exactas: 2 o 3 decimales, sin redondear
     F_ENT = "#,##0",
     F_PCT = "0.0%",
     F_FH = "dd/mm/yyyy hh:mm",
     F_H = "hh:mm";
+  const fmtTM = v =>
+    new Intl.NumberFormat("es-GT", { minimumFractionDigits: 2, maximumFractionDigits: 3 }).format(v || 0);
   const FUENTE = "Calibri";
 
   function armarReporte(ExcelJS, d, logo) {
@@ -183,7 +185,7 @@
       ws.mergeCells(f + 1, 3, f + 1, 8);
       const bt = ws.getCell(f + 1, 3);
       bt.value =
-        `${fmt(d.k.desc)} de ${fmt(d.k.total)} TM descargadas` +
+        `${fmtTM(d.k.desc)} de ${fmtTM(d.k.total)} TM descargadas` +
         (d.k.horas ? ` · ${d.k.horas.toFixed(1)} h de operación` : "") +
         (d.k.ultimo ? ` · último viaje ${d.k.ultimo}` : "");
       bt.font = { name: FUENTE, size: 11, color: { argb: GRIS } };
@@ -192,9 +194,9 @@
       f += 3;
       // Tarjetas de cifras (4 por fila, 2 columnas cada una)
       const tarjetas = [
-        ["Carga total", d.k.total, F_ENT, " TM", NEGRO],
-        ["Descargado", d.k.desc, F_ENT, " TM", AZUL],
-        ["Quedan en el buque", d.k.rest, F_ENT, " TM", NARANJA],
+        ["Carga total", d.k.total, F_TM, " TM", NEGRO],
+        ["Descargado", d.k.desc, F_TM, " TM", AZUL],
+        ["Quedan en el buque", d.k.rest, F_TM, " TM", NARANJA],
         ["Unidades despachadas", d.k.viajes, F_ENT, "", NEGRO],
         ["Unidades en circuito", d.k.circ, F_ENT, "", NEGRO],
         ["Ritmo", d.k.ritmo, F_ENT, " TM/h", AZUL],
@@ -373,6 +375,34 @@
       ws.views = [{ state: "frozen", ySplit: h0, showGridLines: false }];
       if (d.unidades.length)
         ws.autoFilter = { from: { row: h0, column: 1 }, to: { row: h0 + d.unidades.length, column: 9 } };
+    }
+
+    // ---------- Demoras y tiempos ----------
+    if (d.cierre) {
+      const c = d.cierre,
+        ws = wb.addWorksheet("Demoras", { properties: { tabColor: { argb: NARANJA } } });
+      anchos(ws, [24, 20, 20, 14, 40]);
+      let f = encabezado(
+        ws,
+        5,
+        "Demoras y tiempos",
+        `Horas operadas: ${c.operadas} h · Tiempo no operado: ${c.parado} h · Ritmo: ${c.tmh} TM por hora operada`
+      );
+      const h0 = f;
+      f = tabla(
+        ws,
+        f,
+        [
+          { h: "Motivo", k: "motivo", b: true },
+          { h: "Inicio", k: "ini", f: F_FH },
+          { h: "Fin", k: "fin", f: F_FH },
+          { h: "Minutos", k: "min", f: F_ENT },
+          { h: "Observación", k: "obs" },
+        ],
+        c.demoras,
+        c.demoras.length ? { motivo: "Total", min: sum(c.demoras, "min") } : null
+      );
+      ws.views = [{ state: "frozen", ySplit: h0, showGridLines: false }];
     }
 
     // ---------- Hojas de datos (se pueden volver a importar) ----------

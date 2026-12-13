@@ -147,7 +147,7 @@ function renderEjecutivo() {
       <div><small>Hora meta</small><b>${meta ? esc(diaHora(meta)) : "—"}</b></div>
       <div><small>Ritmo actual</small><b>${T.ritmo ? esc(nf.format(T.ritmo)) + " TM/h" : "—"}</b></div>
       <div><small>Ritmo necesario</small><b>${necesario ? esc(nf.format(necesario)) + " TM/h" : "—"}</b></div>
-      <button type="button" class="exprint" onclick="window.print()">Imprimir / PDF</button>
+      <button type="button" class="exprint" data-cierre>Reporte de cierre (PDF)</button>
     </div>`;
   // 1. Cifras grandes
   $("#exKpis").innerHTML = [

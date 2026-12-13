@@ -347,6 +347,25 @@ async function exportar() {
       circuito: num(p.circuito),
     })),
     buqueFilas: filasB.map(([campo, valor]) => ({ campo, valor })),
+    // Cierre: tiempos y demoras (mismas cuentas de Indicadores)
+    cierre: (() => {
+      const E = datosEjecutivo();
+      return {
+        operadas: r2(E.operadas / 3600e3),
+        parado: r2(E.parado / 3600e3),
+        tmh: r2(E.tmh),
+        demoras: (S.demoras || [])
+          .slice()
+          .sort((a, c) => new Date(a.ini) - new Date(c.ini))
+          .map(x => ({
+            motivo: x.motivo,
+            ini: xd(new Date(x.ini).getTime()),
+            fin: xd(new Date(x.fin).getTime()),
+            min: Math.round(Math.max(0, new Date(x.fin) - new Date(x.ini)) / 6e4),
+            obs: x.obs || "",
+          })),
+      };
+    })(),
   };
   const nombre = `Reporte ${(b.nombre || "buque").replace(/[\\/:*?"<>|]/g, "")} ${fechaLocal(new Date()).slice(0, 10)}.xlsx`;
   if (!window.ExcelJS) {
