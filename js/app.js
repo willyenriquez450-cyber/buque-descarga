@@ -1847,7 +1847,7 @@
           // Al tocar: cada salida con su hora, las TM de ese viaje y cuánto tardó en volver a salir cargado
           const vs = (u.viajes || []).slice().sort((a, b) => a.hora - b.hora);
           const ch = vs.length
-            ? `<details class="sals"><summary><span>Última salida</span><b>${esc(hm(vs[vs.length - 1].hora))}</b><small>${vs.length} salida${vs.length === 1 ? "" : "s"}</small></summary><div class="sres"><div><span>Total</span><b>${esc(nf2.format(u.tm))} TM</b></div><div><span>Viajes</span><b>${vs.length}</b></div><div><span>Por viaje</span><b>${esc(nf2.format(u.tm / vs.length))} TM</b></div><div><span>Vuelta aprox.</span><b>${u.vuelta ? esc(dur(u.vuelta)) : "—"}</b></div></div><ol>${vs
+            ? `<details class="sals"><summary><span>Última salida</span><b>${esc(hm(vs[vs.length - 1].hora))}</b><small>Ver salidas</small></summary><div class="sres"><div><span>Total</span><b>${esc(nf2.format(u.tm))} TM</b></div><div><span>Viajes</span><b>${vs.length}</b></div><div><span>Por viaje</span><b>${esc(nf2.format(u.tm / vs.length))} TM</b></div><div><span>Vuelta aprox.</span><b>${u.vuelta ? esc(dur(u.vuelta)) : "—"}</b></div></div><ol>${vs
                 .map(
                   (v, i) =>
                     `<li><b>${esc(diaHora(v.hora))}</b><span>${esc(nf2.format(v.tm))} TM</span><i>${i ? "vuelta aprox. " + esc(dur(v.hora - vs[i - 1].hora)) : "primera salida"}</i></li>`
