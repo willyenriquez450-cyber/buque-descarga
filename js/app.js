@@ -910,15 +910,25 @@
     T.horas = ini && !isNaN(ini) ? (Date.now() - ini) / 3600e3 : 0;
     T.ritmo = T.horas > 0.25 && T.desc > 0 ? T.desc / T.horas : 0;
     if (conArrastre()) {
-      const fin = T.ultima || Date.now(); // últimas 3 h del arrastre, según sus horas de salida
-      const ult = todos().filter(v => v.hora >= fin - 3 * 3600e3);
-      const tm3 = ult.reduce((a, v) => a + v.tm, 0);
+      // Ritmo real: TM de tus viajes en las últimas 3 h entre el tiempo que de verdad lleva esa ventana.
+      // Si la descarga empezó hace menos de 3 h, se divide entre lo que lleva (mínimo 30 min).
+      const sal = todos(),
+        ahora = T.ultima && Date.now() - T.ultima > 6 * 3600e3 ? T.ultima : Date.now(),
+        primero = sal.length ? Math.min(...sal.map(v => v.hora)) : ahora,
+        desde = Math.max(ahora - 3 * 3600e3, primero),
+        horasV = Math.max(0.5, (ahora - desde) / 3600e3),
+        tm3 = sal.filter(v => v.hora >= desde && v.hora <= ahora).reduce((a, v) => a + v.tm, 0);
       if (tm3) {
-        T.ritmo = tm3 / 3;
+        T.ritmo = tm3 / horasV;
         T.ritmo3 = true;
+        T.etaBase = ahora;
+      } else if (sal.length) {
+        // Sin viajes en las últimas 3 h: promedio desde el primer viaje del arrastre
+        T.ritmo = T.desc / Math.max(0.5, (ahora - primero) / 3600e3);
+        T.etaBase = ahora;
       }
     }
-    T.eta = T.ritmo && T.rest ? new Date(Date.now() + (T.rest / T.ritmo) * 3600e3) : null;
+    T.eta = T.ritmo && T.rest ? new Date((T.etaBase || Date.now()) + (T.rest / T.ritmo) * 3600e3) : null;
     return T;
   }
   // Bodegas: capacidad opcional; si no hay, se reparte el total parejo.
