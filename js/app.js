@@ -365,35 +365,24 @@
   // Solo cuentan los viajes de las placas/pilotos de tus listados (si hay listados y está activado)
   const hayListados = () => (S.transportes || []).some(t => t.pilotos && t.pilotos.length);
   const filtrando = () => hayListados(); // con listados, solo cuentan tus pilotos
-  // Transportes con listado: solo cuentan las placas de su listado.
-  // Transportes sin listado (ej. otros del arrastre): cuentan todas sus unidades.
+  // Con listados de pilotos, solo cuentan las placas de tus listados (avance, unidades, bitácora y alertas)
   function viajesVis() {
     const vs = S.viajes || [];
     if (!filtrando()) return vs;
     const placas = new Set(),
-      pilotos = new Set(),
-      conLista = [];
+      pilotos = new Set();
     for (const t of S.transportes)
-      if ((t.pilotos || []).length) {
-        if (norm(t.nombre)) conLista.push(norm(t.nombre));
-        for (const p of t.pilotos) {
-          if (p.placa) placas.add(norm(p.placa));
-          if (p.piloto) pilotos.add(norm(p.piloto));
-        }
+      for (const p of t.pilotos || []) {
+        if (p.placa) placas.add(norm(p.placa));
+        if (p.piloto) pilotos.add(norm(p.piloto));
       }
-    const tieneLista = nombre => {
-      const n = norm(nombre);
-      return !!n && conLista.some(c => c === n || c.includes(n) || n.includes(c));
-    };
     return vs.filter(
-      v =>
-        (v.placa && placas.has(norm(v.placa))) ||
-        (!v.placa && v.piloto && pilotos.has(norm(v.piloto))) ||
-        !tieneLista(v.trArr || v.transporte)
+      v => (v.placa && placas.has(norm(v.placa))) || (!v.placa && v.piloto && pilotos.has(norm(v.piloto)))
     );
   }
   const salidos = () => viajesVis().filter(v => v.tm > 0);
-  const todos = () => (S.viajes || []).filter(v => v.tm > 0); // todo el arrastre (para el buque)
+  const todos = () => viajesVis().filter(v => v.tm > 0); // lo que cuenta para el avance (tus listados, si hay)
+  const todoArrastre = () => (S.viajes || []).filter(v => v.tm > 0);
   const conArrastre = () => (S.viajes || []).length > 0;
   const colorTrans = (() => {
     const m = {};
@@ -975,9 +964,7 @@
       `${nf.format(T.desc)} de ${nf.format(T.asig)} TM descargadas` +
       (T.horas > 0 ? ` · ${nf1.format(T.horas)} h de operación` : "") +
       (T.ultima ? ` · último viaje ${diaHora(T.ultima)}` : "") +
-      (filtrando() && T.mioN != null
-        ? ` · tus transportes: ${nf.format(T.mioN)} viajes, ${nf.format(T.mioTm)} TM (${nf.format(T.desc ? (T.mioTm / T.desc) * 100 : 0)}%)`
-        : "");
+      (filtrando() && T.mioN != null ? ` · ${nf.format(T.mioN)} viajes de tus transportes` : "");
     $("#smp").hidden = !S.muestra;
     const eta = T.eta
       ? T.eta.toLocaleString("es-GT", {
@@ -1546,7 +1533,7 @@
           "Revisa si están disponibles o si faltan en el arrastre.",
         ]);
     }
-    if (filtrando() && todos().length && !sal.length)
+    if (filtrando() && todoArrastre().length && !sal.length)
       al.push([
         "r",
         "Ninguna placa del arrastre coincide con tus listados de pilotos",
