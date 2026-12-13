@@ -1847,11 +1847,12 @@
           // Al tocar: cada salida con su hora, las TM de ese viaje y cuánto tardó en volver a salir cargado
           const vs = (u.viajes || []).slice().sort((a, b) => a.hora - b.hora);
           const ch = vs.length
-            ? `<details class="sals"><summary>Ver ${vs.length} salida${vs.length === 1 ? "" : "s"}</summary><ol>${vs
+            ? `<details class="sals"><summary><span>Última salida</span><b>${esc(hm(vs[vs.length - 1].hora))}</b><small>${vs.length} salida${vs.length === 1 ? "" : "s"}</small></summary><div class="sres"><div><span>Total</span><b>${esc(nf2.format(u.tm))} TM</b></div><div><span>Viajes</span><b>${vs.length}</b></div><div><span>Por viaje</span><b>${esc(nf2.format(u.tm / vs.length))} TM</b></div><div><span>Vuelta aprox.</span><b>${u.vuelta ? esc(dur(u.vuelta)) : "—"}</b></div></div><ol>${vs
                 .map(
                   (v, i) =>
                     `<li><b>${esc(diaHora(v.hora))}</b><span>${esc(nf2.format(v.tm))} TM</span><i>${i ? "vuelta aprox. " + esc(dur(v.hora - vs[i - 1].hora)) : "primera salida"}</i></li>`
                 )
+                .reverse()
                 .join("")}</ol></details>`
             : `<em>—</em>`;
           return `<tr><td class="c-est"><span class="est ${u.est}"><i></i>${etiqueta[u.est]}</span></td><td class="pl">${numHtml(u.placa)}${esc(u.placa || "—")}</td><td class="c-pil">${esc(u.piloto || "—")}</td><td class="c-tr"><span class="sw" style="background:${colorTrans(u.transporte || "")}"></span>${esc(u.transporte || "—")}</td><td class="n c-m" data-l="Viajes bloque"><b>${u.enB.length}</b></td><td class="n c-m" data-l="Viajes total">${u.salidas.length}</td><td class="n c-m" data-l="TM bloque">${esc(nf2.format(u.tmB))}</td><td class="c-m" data-l="Última salida">${u.last ? esc(diaHora(u.last)) : u.entrada ? "entró " + esc(hm(u.entrada)) : "—"}</td><td class="n c-m" data-l="Vuelta prom.">${u.vuelta ? esc(dur(u.vuelta)) : "—"}</td><td class="c-ch"><div class="chips">${ch}</div></td></tr>`;

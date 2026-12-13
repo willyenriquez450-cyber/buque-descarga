@@ -2459,34 +2459,75 @@ main > .arrbar {
   color: #fff;
 }
 
-/* Salidas de cada unidad: se abren al tocar */
+/* Salidas de cada unidad: solo la última a la vista; al tocarla se abren todas */
+.sals {
+  margin-left: auto;
+  width: max-content;
+  max-width: 100%;
+}
+.sals[open] {
+  width: 100%;
+}
 .sals summary {
   cursor: pointer;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--blue2);
-  padding: 6px 10px;
-  border-radius: 8px;
-  background: var(--panel2);
-  display: inline-block;
   list-style: none;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-left: auto;
+  width: max-content;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: var(--panel2);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }
 .sals summary::-webkit-details-marker {
   display: none;
 }
+.sals summary span,
+.sals summary small {
+  color: var(--mut);
+  font-size: 12px;
+}
+.sals summary b {
+  color: var(--blue2);
+}
 .sals summary::after {
-  content: " ▾";
+  content: "\25BE";
+  color: var(--blue2);
 }
 .sals[open] summary::after {
-  content: " ▴";
+  content: "\25B4";
+}
+.sres {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+}
+.sres div {
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid #e3e8ef;
+}
+.sres span {
+  display: block;
+  font-size: 11px;
+  color: var(--mut);
+}
+.sres b {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }
 .sals ol {
   list-style: none;
-  margin: 8px 0 0;
+  margin: 6px 0 0;
   padding: 0;
   display: grid;
   gap: 4px;
-  min-width: 260px;
+  max-height: 260px;
+  overflow: auto;
 }
 .sals li {
   display: grid;
@@ -2501,8 +2542,6 @@ main > .arrbar {
 }
 .sals li span {
   font-weight: 600;
-}
-.sals li span {
   text-align: right;
 }
 .sals li i {
@@ -2510,4 +2549,24 @@ main > .arrbar {
   font-style: normal;
   font-size: 12px;
   color: var(--mut);
+}
+@media (max-width: 420px) {
+  .sres {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.sals .sres {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.sals .sres span,
+.sals li span,
+.sals li i,
+.sals summary span,
+.sals summary small {
+  background: none;
+  padding: 0;
+  border-radius: 0;
+}
+.ut td.c-ch:has(.sals[open]) {
+  min-width: 280px;
 }
