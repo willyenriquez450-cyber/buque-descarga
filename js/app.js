@@ -28,6 +28,8 @@
   const nf = new Intl.NumberFormat("es-GT", { maximumFractionDigits: 0 });
   const nf1 = new Intl.NumberFormat("es-GT", { maximumFractionDigits: 1 });
   const nf2 = new Intl.NumberFormat("es-GT", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); // TM por piloto, como el arrastre
+  // TM con el dato exacto (sin redondear): 379.25, 179.07, 680.00
+  const ntm = new Intl.NumberFormat("es-GT", { minimumFractionDigits: 2, maximumFractionDigits: 3 });
   const num = v => {
     if (typeof v === "number") return isFinite(v) ? v : 0;
     let t = String(v ?? "").replace(/[^\d.,-]/g, "");
@@ -806,7 +808,7 @@
     programarGuardado();
     const sal = nuevos.filter(v => v.tm > 0);
     toast(
-      `${origen}: ${sal.length} viajes, ${nf1.format(sal.reduce((a, v) => a + v.tm, 0))} TM` +
+      `${origen}: ${sal.length} viajes, ${ntm.format(sal.reduce((a, v) => a + v.tm, 0))} TM` +
         (res.faltan.length ? ` · faltó: ${res.faltan.join(", ")}` : "") +
         (corrida ? ` · horas pasadas a hora de Guatemala (−${corrida / 3600e3} h)` : "")
     );
@@ -1067,7 +1069,7 @@
     $("#pct").innerHTML = `${esc(nf1.format(T.pct * 100))}<small>%</small>`;
     $("#pg").style.width = T.pct * 100 + "%";
     $("#pgt").textContent =
-      `${nf.format(T.desc)} de ${nf.format(T.asig)} TM descargadas` +
+      `${ntm.format(T.desc)} de ${ntm.format(T.asig)} TM descargadas` +
       (T.horas > 0 ? ` · ${nf1.format(T.horas)} h de operación` : "") +
       (T.ultima ? ` · último viaje ${diaHora(T.ultima)}` : "") +
       (filtrando() && T.mioN != null ? ` · ${nf.format(T.mioN)} viajes de tus transportes` : "");
@@ -1083,7 +1085,7 @@
         }) + ampm(T.eta)
       : "—";
     $("#kpis").innerHTML = [
-      [nf.format(T.rest) + " TM", "Quedan en el buque"],
+      [ntm.format(T.rest) + " TM", "Quedan en el buque"],
       [nf.format(T.desp), "Unidades despachadas"],
       [nf.format(T.circ), "Unidades en circuito"],
       [T.ritmo ? nf.format(T.ritmo) + " TM/h" : "—", T.ritmo3 ? "Ritmo últimas 3 h" : "Ritmo promedio"],
@@ -1108,7 +1110,7 @@
     $("#fSub").textContent = $("#estado").textContent;
     $("#fPct").textContent = nf1.format(T.pct * 100) + "%";
     $("#fPg").style.width = T.pct * 100 + "%";
-    $("#fRest").textContent = nf.format(T.rest) + " TM";
+    $("#fRest").textContent = ntm.format(T.rest) + " TM";
     $("#fCirc").textContent = nf.format(T.circ);
     $("#fEta").textContent = eta;
     if (!render.yaAnimo) {
@@ -1137,7 +1139,7 @@
       ? porProd
           .map(x => {
             const w = x.a ? Math.min(100, (x.d / x.a) * 100) : (x.d / maxD) * 100;
-            return `<div class="row"><div><span class="sw" style="background:${esc(x.p.color)}"></span>${esc(x.p.nombre)}</div><div class="bar"><i style="width:${w}%;background:${esc(x.p.color)}"></i></div><small>${x.a ? `${nf.format(x.d)} / ${nf.format(x.a)} TM · ${nf.format(w)}%` : `${nf.format(x.d)} TM descargadas`}</small></div>`;
+            return `<div class="row"><div><span class="sw" style="background:${esc(x.p.color)}"></span>${esc(x.p.nombre)}</div><div class="bar"><i style="width:${w}%;background:${esc(x.p.color)}"></i></div><small>${x.a ? `${ntm.format(x.d)} / ${ntm.format(x.a)} TM · ${nf.format(w)}%` : `${ntm.format(x.d)} TM descargadas`}</small></div>`;
           })
           .join("")
       : `<div class="empty">Aún no hay producto descargado.</div>`;
@@ -1146,7 +1148,7 @@
           .filter(h => !h.sinCarga)
           .map(h => {
             const pc = h.tot ? (h.desc / h.tot) * 100 : 0;
-            return `<div class="row"><div>Bodega ${h.b}</div><div class="bar"><i style="width:${pc}%;background:var(--blue)"></i></div><small>${nf.format(h.desc)} / ${nf.format(h.tot)} TM · ${nf.format(pc)}%</small></div>`;
+            return `<div class="row"><div>Bodega ${h.b}</div><div class="bar"><i style="width:${pc}%;background:var(--blue)"></i></div><small>${ntm.format(h.desc)} / ${ntm.format(h.tot)} TM · ${nf.format(pc)}%</small></div>`;
           })
           .join("") +
         (num(b.total) &&
@@ -1267,7 +1269,7 @@
     }
     if (
       !confirm(
-        `¿Terminar ${R.nombre} y guardarlo en el historial?\n\n${nf.format(R.desc)} TM · ${nf.format(R.viajes)} viajes.\nEl tablero queda listo para el siguiente buque (tus listados de pilotos se quedan).`
+        `¿Terminar ${R.nombre} y guardarlo en el historial?\n\n${ntm.format(R.desc)} TM · ${nf.format(R.viajes)} viajes.\nEl tablero queda listo para el siguiente buque (tus listados de pilotos se quedan).`
       )
     )
       return;
@@ -1313,7 +1315,7 @@
     const mejor = rp.slice().sort((a, b) => b.resumen.ritmo - a.resumen.ritmo)[0];
     $("#histN").innerHTML = [
       [nf.format(H.length), H.length === 1 ? "Buque terminado" : "Buques terminados"],
-      [nf.format(tm) + " TM", "Descargadas en total"],
+      [ntm.format(tm) + " TM", "Descargadas en total"],
       [rprom ? nf.format(rprom) + " TM/h" : "—", "Ritmo promedio"],
       [
         mejor ? esc(mejor.resumen.nombre) : "—",
@@ -1329,18 +1331,18 @@
           const tt = R.porT
             .map(
               x =>
-                `<div class="hl"><span>${esc(x.t)}</span><span class="n">${nf.format(x.n)} unid.</span><span class="n">${nf.format(x.tm)} TM</span><span class="n">${nf1.format(R.desc ? (x.tm / R.desc) * 100 : 0)}%</span></div>`
+                `<div class="hl"><span>${esc(x.t)}</span><span class="n">${nf.format(x.n)} unid.</span><span class="n">${ntm.format(x.tm)} TM</span><span class="n">${nf1.format(R.desc ? (x.tm / R.desc) * 100 : 0)}%</span></div>`
             )
             .join("");
           const pp = R.porP
             .map(
               x =>
-                `<div class="hl"><span><i class="sw" style="background:${esc(x.color)}"></i>${esc(x.p)}</span><span class="n">${nf.format(x.tm)} TM</span></div>`
+                `<div class="hl"><span><i class="sw" style="background:${esc(x.color)}"></i>${esc(x.p)}</span><span class="n">${ntm.format(x.tm)} TM</span></div>`
             )
             .join("");
           return `<details class="hb" data-h="${esc(h.id)}"><summary>
         <div class="hn"><b>${esc(R.nombre)}</b><span>${[R.viaje, R.muelle].filter(Boolean).map(esc).join(" · ")}</span><span>${fechaCorta(R.inicio)} → ${fechaCorta(R.fin)}</span></div>
-        <div class="hk"><b>${nf.format(R.desc)}</b><span>TM</span></div>
+        <div class="hk"><b>${ntm.format(R.desc)}</b><span>TM</span></div>
         <div class="hk"><b>${nf.format(R.viajes)}</b><span>viajes</span></div>
         <div class="hk"><b>${R.horas ? dur(R.horas * 3600e3) : "—"}</b><span>duración</span></div>
         <div class="hk hr2"><b>${R.ritmo ? nf.format(R.ritmo) : "—"}</b><span>TM/h</span><i class="rb"><i style="width:${((R.ritmo || 0) / maxR) * 100}%"></i></i></div>
@@ -1402,7 +1404,7 @@
     const fuera = filtrando() ? (S.viajes || []).filter(v => v.tm > 0).length - sal.length : 0;
 
     $("#arrInfo").textContent = conArrastre()
-      ? `${nf.format(sal.length)} viajes de ${filtrando() ? "tus transportes" : "todos"} · ${nf.format(T.desc)} TM` +
+      ? `${nf.format(sal.length)} viajes de ${filtrando() ? "tus transportes" : "todos"} · ${ntm.format(T.desc)} TM` +
         (fuera > 0 ? ` · ${nf.format(fuera)} fuera de tus listados no cuentan` : "") +
         ` · actualizado ${diaHora(S.arrastre.actualizado)}`
       : "Sin arrastre cargado";
@@ -1441,7 +1443,7 @@
           `<div class="row rt"><div><span class="sw" style="background:${colorTrans(t)}"></span>${esc(t)}<br><small>último ${esc(diaHora(o.ult))}${o.placas.size ? ` · ${o.placas.size} ${o.placas.size === 1 ? "camión" : "camiones"}` : ""}</small></div><div class="bar"><i style="width:${(o.tm / maxTm) * 100}%;background:${colorTrans(t)}"></i></div><small><b class="cnt" style="font-size:22px">${nf.format(o.n)}</b> unid. · ${nf2.format(o.tm)} TM<br>${o.h1} en la última hora</small>${(() => {
             const top = Object.values(o.pp).sort((a, b) => b.tm - a.tm)[0],
               u = o.placas.size;
-            return `<div class="tst"><span><b>${nf1.format(o.tm / o.n)} TM</b> promedio por viaje</span>${u ? `<span><b>${nf1.format(o.tm / u)} TM</b> promedio por unidad</span>` : ""}${top ? `<span class="top" title="Unidad que más lleva"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v3a5 5 0 0 1-10 0zM5 5H3v1a4 4 0 0 0 4 4M19 5h2v1a4 4 0 0 1-4 4M12 12v4M8 20h8M9 16h6v4H9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>La que más lleva: <b>${esc(conNum(top.placa))}</b>${top.piloto ? ` · ${esc(top.piloto)}` : ""} · ${nf.format(top.n)} viajes · ${nf2.format(top.tm)} TM</span>` : ""}</div>`;
+            return `<div class="tst"><span><b>${ntm.format(o.tm / o.n)} TM</b> promedio por viaje</span>${u ? `<span><b>${ntm.format(o.tm / u)} TM</b> promedio por unidad</span>` : ""}${top ? `<span class="top" title="Unidad que más lleva"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v3a5 5 0 0 1-10 0zM5 5H3v1a4 4 0 0 0 4 4M19 5h2v1a4 4 0 0 1-4 4M12 12v4M8 20h8M9 16h6v4H9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>La que más lleva: <b>${esc(conNum(top.placa))}</b>${top.piloto ? ` · ${esc(top.piloto)}` : ""} · ${nf.format(top.n)} viajes · ${nf2.format(top.tm)} TM</span>` : ""}</div>`;
           })()}</div>`
       )
       .join("");
@@ -1480,7 +1482,7 @@
     $("#horas").innerHTML = bloques
       .map(
         c =>
-          `<div title="${esc(hm24(c.ini))}–${esc(hm24(c.fin))} · ${c.n} unidades · ${esc(nf.format(c.tm))} TM" style="--h:${(c.tm / mx) * 100}%"><i style="height:${(c.tm / mx) * 100}%"></i>${c.n ? `<b>${esc(nf.format(c.tm))}</b>` : ""}<span>${esc(hm24(c.ini))}–${c.fin - c.ini === 4 * 3600e3 && new Date(c.fin).getHours() === 0 ? "24:00" : esc(hm24(c.fin))}</span></div>`
+          `<div title="${esc(hm24(c.ini))}–${esc(hm24(c.fin))} · ${c.n} unidades · ${esc(ntm.format(c.tm))} TM" style="--h:${(c.tm / mx) * 100}%"><i style="height:${(c.tm / mx) * 100}%"></i>${c.n ? `<b>${esc(ntm.format(c.tm))}</b>` : ""}<span>${esc(hm24(c.ini))}–${c.fin - c.ini === 4 * 3600e3 && new Date(c.fin).getHours() === 0 ? "24:00" : esc(hm24(c.fin))}</span></div>`
       )
       .join("");
     const conDatos = bloques.filter(b => b.n).reverse();
@@ -1494,22 +1496,22 @@
       year: "numeric",
     });
     $("#bita").innerHTML =
-      `<p class="note" style="margin:0 0 4px">${esc(fechaTxt)} · ${nf.format(nDia)} unidades · ${esc(nf.format(totDia))} TM</p>` +
+      `<p class="note" style="margin:0 0 4px">${esc(fechaTxt)} · ${nf.format(nDia)} unidades · ${esc(ntm.format(totDia))} TM</p>` +
       (conDatos.length
         ? `<div class="bita">` +
           conDatos
             .map(b => {
               const ts = Object.entries(b.por).sort((a, c) => c[1].n - a[1].n);
               return (
-                `<div class="hr"><span>${esc(hm24(b.ini))} – ${new Date(b.fin).getHours() === 0 ? "24:00" : esc(hm24(b.fin))}</span><small>${b.n} unidades · ${esc(nf.format(b.tm))} TM</small></div>` +
+                `<div class="hr"><span>${esc(hm24(b.ini))} – ${new Date(b.fin).getHours() === 0 ? "24:00" : esc(hm24(b.fin))}</span><small>${b.n} unidades · ${esc(ntm.format(b.tm))} TM</small></div>` +
                 ts
                   .map(
                     ([t, o]) =>
-                      `<details class="bt"><summary class="ln"><span class="sw" style="background:${colorTrans(t)}"></span><span>${esc(t)} sacó <b>${o.n}</b> ${o.n === 1 ? "unidad" : "unidades"}</span><small>${esc(nf1.format(o.tm))} TM</small></summary><div class="uls">${o.vs
+                      `<details class="bt"><summary class="ln"><span class="sw" style="background:${colorTrans(t)}"></span><span>${esc(t)} sacó <b>${o.n}</b> ${o.n === 1 ? "unidad" : "unidades"}</span><small>${esc(ntm.format(o.tm))} TM</small></summary><div class="uls">${o.vs
                         .sort((a, c) => a.hora - c.hora)
                         .map(
                           v =>
-                            `<span title="${esc(v.piloto || "")}${v.boleta ? " · boleta " + esc(v.boleta) : ""}"><b>${esc(hm(v.hora))}</b> ${numHtml(v.placa)}${esc(v.placa || "s/placa")}${v.piloto ? ` · ${esc(v.piloto)}` : ""} <i>${esc(nf1.format(v.tm))} TM</i></span>`
+                            `<span title="${esc(v.piloto || "")}${v.boleta ? " · boleta " + esc(v.boleta) : ""}"><b>${esc(hm(v.hora))}</b> ${numHtml(v.placa)}${esc(v.placa || "s/placa")}${v.piloto ? ` · ${esc(v.piloto)}` : ""} <i>${esc(ntm.format(v.tm))} TM</i></span>`
                         )
                         .join("")}</div></details>`
                   )
@@ -1630,7 +1632,7 @@
       if (pc >= 0.9 && h.rest > 0)
         al.push([
           "a",
-          `Bodega ${h.b} al ${nf.format(pc * 100)}%: quedan ${nf.format(h.rest)} TM`,
+          `Bodega ${h.b} al ${nf.format(pc * 100)}%: quedan ${ntm.format(h.rest)} TM`,
           "Prepara el cambio de grúa o de bodega.",
         ]);
     }
@@ -1655,9 +1657,9 @@
       if (tb > 0 && ta > 0 && Math.abs(tb - ta) > Math.max(5, ta * 0.005))
         al.push([
           "i",
-          `El total del buque (${nf.format(tb)} TM) no cuadra con el arrastre (${nf.format(ta)} TM)`,
+          `El total del buque (${ntm.format(tb)} TM) no cuadra con el arrastre (${ntm.format(ta)} TM)`,
           "El arrastre dice Saldo + Pendiente = " +
-            nf.format(ta) +
+            ntm.format(ta) +
             " TM. Borra el total en Buque y operación para usar el del arrastre.",
         ]);
     }
@@ -1753,7 +1755,7 @@
     const horas = (meta - Date.now()) / 3600e3;
     if (horas <= 0) {
       $("#metaOut").innerHTML =
-        `<div class="mo r"><b>Meta vencida</b><span>Quedan ${nf.format(T.rest)} TM por descargar.</span></div>`;
+        `<div class="mo r"><b>Meta vencida</b><span>Quedan ${ntm.format(T.rest)} TM por descargar.</span></div>`;
       return;
     }
     const need = T.rest / horas,
@@ -1772,7 +1774,7 @@
     $("#metaOut").innerHTML =
       `<div class="mo ${act >= need ? "v" : "r"}"><b>${nf.format(need)} TM/h</b><span>ritmo necesario · ahora vamos a ${nf.format(act)} TM/h</span></div>
       ${unid}
-      <div class="mo"><b>${esc(dur(horas * 3600e3))}</b><span>para la meta${porUnidad ? ` · cada unidad lleva ~${nf1.format(tmViaje)} TM por viaje y tarda ${esc(dur(vu))} en volver (~${nf1.format(porUnidad)} TM/h)` : tmViaje ? ` · cada unidad lleva ~${nf1.format(tmViaje)} TM por viaje` : ""}</span></div>`;
+      <div class="mo"><b>${esc(dur(horas * 3600e3))}</b><span>para la meta${porUnidad ? ` · cada unidad lleva ~${ntm.format(tmViaje)} TM por viaje y tarda ${esc(dur(vu))} en volver (~${nf1.format(porUnidad)} TM/h)` : tmViaje ? ` · cada unidad lleva ~${ntm.format(tmViaje)} TM por viaje` : ""}</span></div>`;
   }
 
   function renderUnidades() {
@@ -2671,7 +2673,7 @@
           pct: o.tm / totTm,
           prom: r2(o.tm / o.n),
           promU: cam ? r2(o.tm / cam) : null,
-          top: pl ? `${conNum(pl[0])} · ${pl[1].n} viajes · ${nf.format(pl[1].tm)} TM` : "",
+          top: pl ? `${conNum(pl[0])} · ${pl[1].n} viajes · ${ntm.format(pl[1].tm)} TM` : "",
         };
       });
     // Bitácora por día y bloque de 4 h

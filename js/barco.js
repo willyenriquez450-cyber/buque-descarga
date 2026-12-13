@@ -14,6 +14,7 @@
       c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]
     );
   const nf = new Intl.NumberFormat("es-GT", { maximumFractionDigits: 0 });
+  const ntm = new Intl.NumberFormat("es-GT", { minimumFractionDigits: 2, maximumFractionDigits: 3 });
 
   // Números pseudoaleatorios fijos (para estrellas y siluetas que no "brinquen")
   function rnd(seed) {
@@ -327,7 +328,7 @@
       if (pw > 44)
         lb += `<text x="${lx}" y="${ly + fs * 2 + 9}" text-anchor="middle" font-family="Barlow" font-weight="600" font-size="${fs - 3}" fill="#ffd9b0" ${halo}>${L.h.sinCarga ? "sin carga" : pc === null ? "vacía" : pc + "% desc."}</text>`;
       if (!narrow && L.h.tot && pw > 86)
-        lb += `<text x="${lx}" y="${lyb - 8}" text-anchor="middle" font-family="Barlow" font-weight="600" font-size="13" fill="#fff" ${halo}>${nf.format(L.h.rest)} TM</text>`;
+        lb += `<text x="${lx}" y="${lyb - 8}" text-anchor="middle" font-family="Barlow" font-weight="600" font-size="13" fill="#fff" ${halo}>${ntm.format(L.h.rest)} TM</text>`;
     });
 
     // Camiones que van y vienen por el muelle, al fondo
