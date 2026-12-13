@@ -75,7 +75,7 @@ estado("Guardado en este equipo");
     return await leer();
   };
   const revisarCompartido = async () => {
-    if (sinPublicar || document.hidden) return;
+    if (sinPublicar || (document.hidden && !avisosOn())) return; // con alertas al cel, sigue revisando en segundo plano
     const n = await leerVivo();
     if (!valido(n) || (n.t || 0) <= ultimoCompartido || sinPublicar) return;
     ultimoCompartido = n.t || 0;

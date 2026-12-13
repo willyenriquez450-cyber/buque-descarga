@@ -3853,3 +3853,35 @@ body.ci-on {
     min-width: 0;
   }
 }
+/* Botón de alertas al cel */
+.alertas .head {
+  flex-wrap: wrap;
+}
+.avisob {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: -4px 0 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: #0b1d33;
+  cursor: pointer;
+}
+.avisob svg {
+  width: 17px;
+  height: 17px;
+}
+.avisob.on {
+  background: #e8f6ee;
+  border-color: #9ad5b2;
+  color: #17804a;
+}
+#dlgAvisos ol {
+  padding-left: 20px;
+  line-height: 1.7;
+}

@@ -1,0 +1,15 @@
+{
+  "name": "Descarga de buque · TAGSA",
+  "short_name": "Buque TAGSA",
+  "description": "Avance en vivo de la descarga del buque, con alertas al cel.",
+  "lang": "es-GT",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0b1d33",
+  "icons": [
+    { "src": "img/icono-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "img/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

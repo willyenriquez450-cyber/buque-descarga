@@ -155,6 +155,8 @@ function renderGerente(T) {
         ? "No hay unidades paradas ni bajas de ritmo."
         : "Pega el arrastre para empezar a vigilar la operación.",
     ]);
+  // Al cel van todas las rojas (unidades fuera, peso sin cerrar, vamos tarde para la meta)
+  const paraCel = al.filter(x => x[0] === "r");
   // Solo se muestran las unidades que cada transporte sacó de la operación
   al.splice(0, al.length, ...al.filter(x => /sacó \d+ unidad/.test(x[1])));
   // Placas nuevas de un transporte con listado: avisar para agregarlas
@@ -188,6 +190,7 @@ function renderGerente(T) {
     ]);
   const orden = { r: 0, a: 1, i: 2, v: 3 };
   al.sort((a, b) => orden[a[0]] - orden[b[0]]);
+  if (typeof avisarAlCel === "function") avisarAlCel(paraCel);
   {
     const n = al.filter(a => a[0] === "r").length;
     $("#alN").textContent = n ? `${n} ${n === 1 ? "transporte" : "transportes"}` : "";
