@@ -1754,15 +1754,21 @@
     }
     const need = T.rest / horas,
       act = T.ritmo || 0;
-    const tmViaje = sal.length ? sal.reduce((a, v) => a + v.tm, 0) / sal.length : 30,
-      vu = U.vuelta || 3 * 3600e3;
-    const porUnidad = tmViaje / (vu / 3600e3),
-      unidNec = Math.ceil(need / porUnidad),
+    // Unidades necesarias = ritmo necesario ÷ lo que mueve cada unidad por hora.
+    // Cada unidad mueve (TM promedio por viaje) ÷ (vuelta promedio medida en el arrastre).
+    // Si todavía ninguna unidad ha dado 2 viajes, no hay vuelta real y no se inventa.
+    const tmViaje = sal.length ? sal.reduce((a, v) => a + v.tm, 0) / sal.length : 0,
+      vu = U.vuelta || 0,
+      porUnidad = tmViaje && vu ? tmViaje / (vu / 3600e3) : 0,
+      unidNec = porUnidad ? Math.ceil(need / porUnidad) : 0,
       activas = L.filter(u => u.est !== "f").length;
+    const unid = porUnidad
+      ? `<div class="mo ${activas >= unidNec ? "v" : "r"}"><b>${nf.format(unidNec)} unidades</b><span>necesarias en circuito · hoy hay ${nf.format(activas)}${unidNec > activas ? `, faltan ${nf.format(unidNec - activas)}` : ""}</span></div>`
+      : `<div class="mo"><b>${nf.format(activas)} unidades</b><span>en circuito · las necesarias se calculan cuando alguna unidad dé su 2.ª vuelta</span></div>`;
     $("#metaOut").innerHTML =
       `<div class="mo ${act >= need ? "v" : "r"}"><b>${nf.format(need)} TM/h</b><span>ritmo necesario · ahora vamos a ${nf.format(act)} TM/h</span></div>
-      <div class="mo ${activas >= unidNec ? "v" : "r"}"><b>${nf.format(unidNec)} unidades</b><span>necesarias en circuito · hoy hay ${nf.format(activas)}${unidNec > activas ? `, faltan ${nf.format(unidNec - activas)}` : ""}</span></div>
-      <div class="mo"><b>${esc(dur(horas * 3600e3))}</b><span>para la meta · cada unidad mueve ~${nf1.format(porUnidad)} TM/h</span></div>`;
+      ${unid}
+      <div class="mo"><b>${esc(dur(horas * 3600e3))}</b><span>para la meta${porUnidad ? ` · cada unidad lleva ~${nf1.format(tmViaje)} TM por viaje y tarda ${esc(dur(vu))} en volver (~${nf1.format(porUnidad)} TM/h)` : tmViaje ? ` · cada unidad lleva ~${nf1.format(tmViaje)} TM por viaje` : ""}</span></div>`;
   }
 
   function renderUnidades() {
