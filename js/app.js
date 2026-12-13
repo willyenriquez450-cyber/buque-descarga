@@ -365,18 +365,31 @@
   // Solo cuentan los viajes de las placas/pilotos de tus listados (si hay listados y está activado)
   const hayListados = () => (S.transportes || []).some(t => t.pilotos && t.pilotos.length);
   const filtrando = () => hayListados(); // con listados, solo cuentan tus pilotos
+  // Transportes con listado: solo cuentan las placas de su listado.
+  // Transportes sin listado (ej. otros del arrastre): cuentan todas sus unidades.
   function viajesVis() {
     const vs = S.viajes || [];
     if (!filtrando()) return vs;
     const placas = new Set(),
-      pilotos = new Set();
+      pilotos = new Set(),
+      conLista = [];
     for (const t of S.transportes)
-      for (const p of t.pilotos || []) {
-        if (p.placa) placas.add(norm(p.placa));
-        if (p.piloto) pilotos.add(norm(p.piloto));
+      if ((t.pilotos || []).length) {
+        if (norm(t.nombre)) conLista.push(norm(t.nombre));
+        for (const p of t.pilotos) {
+          if (p.placa) placas.add(norm(p.placa));
+          if (p.piloto) pilotos.add(norm(p.piloto));
+        }
       }
+    const tieneLista = nombre => {
+      const n = norm(nombre);
+      return !!n && conLista.some(c => c === n || c.includes(n) || n.includes(c));
+    };
     return vs.filter(
-      v => (v.placa && placas.has(norm(v.placa))) || (!v.placa && v.piloto && pilotos.has(norm(v.piloto)))
+      v =>
+        (v.placa && placas.has(norm(v.placa))) ||
+        (!v.placa && v.piloto && pilotos.has(norm(v.piloto))) ||
+        !tieneLista(v.trArr || v.transporte)
     );
   }
   const salidos = () => viajesVis().filter(v => v.tm > 0);
@@ -1293,8 +1306,8 @@
     const fuera = filtrando() ? (S.viajes || []).filter(v => v.tm > 0).length - sal.length : 0;
 
     $("#arrInfo").textContent = conArrastre()
-      ? `${nf.format(sal.length)} viajes de ${filtrando() ? "tus pilotos" : "todos"} · ${nf.format(T.desc)} TM` +
-        (fuera > 0 ? ` · ${nf.format(fuera)} de otros no cuentan` : "") +
+      ? `${nf.format(sal.length)} viajes de ${filtrando() ? "tus transportes" : "todos"} · ${nf.format(T.desc)} TM` +
+        (fuera > 0 ? ` · ${nf.format(fuera)} fuera de tus listados no cuentan` : "") +
         ` · actualizado ${diaHora(S.arrastre.actualizado)}`
       : "Sin arrastre cargado";
     if (!sal.length) {
