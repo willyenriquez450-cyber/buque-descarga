@@ -56,6 +56,7 @@ buque-descarga/
 ├── js/
 │   ├── app/                Lógica de la página, un archivo por tema (se cargan en este orden)
 │   │   ├── utilidades.js   Formatos de números y horas de Guatemala, textos, regiones
+│   │   ├── clima.js        Clima real y hora de Puerto Quetzal para la escena del barco
 │   │   ├── ejemplo.js      Datos de ejemplo de la primera vez
 │   │   ├── estado.js       Estado de la página (S) y avisos
 │   │   ├── listados.js     Qué viajes cuentan: placa del listado + mismo transporte
@@ -64,7 +65,7 @@ buque-descarga/
 │   │   ├── pantalla.js     Encabezado, cifras clave, barco y reloj
 │   │   ├── historial.js    Historial de buques y arrastre general
 │   │   ├── paneles.js      Alertas, semáforo, meta de fin, Unidades y Configuración
-│   │   ├── ejecutivo.js    Vista Ejecutiva: gráficas, demoras, mapa de calor y vueltas
+│   │   ├── ejecutivo.js    Indicadores: panorama, rendimiento, bodegas, demoras y flota
 │   │   ├── guardado.js     Guardar en el equipo y Compartir en vivo (GitHub)
 │   │   ├── eventos.js      Botones y formularios
 │   │   ├── excel.js        Importar y exportar Excel
