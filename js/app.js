@@ -949,11 +949,11 @@
         T.etaBase = ahora;
       }
     }
-    // Fin = (hora del último arrastre) + TM que faltan / ritmo. Si esa hora ya pasó (arrastre viejo), se cuenta desde ahora.
+    // Fin = (hora del último arrastre) + TM que faltan / ritmo. Solo cambia cuando se pega un arrastre nuevo.
     if (T.ritmo && T.rest) {
       const falta = (T.rest / T.ritmo) * 3600e3,
         base = T.etaBase || Date.now();
-      T.eta = new Date(base + falta < Date.now() ? Date.now() + falta : base + falta);
+      T.eta = new Date(base + falta);
     } else T.eta = null;
     return T;
   }
