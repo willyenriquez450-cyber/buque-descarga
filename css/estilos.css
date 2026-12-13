@@ -3885,3 +3885,7 @@ body.ci-on {
   padding-left: 20px;
   line-height: 1.7;
 }
+/* Reporte de cierre: el nombre del piloto puede partir en dos líneas para que la tabla quepa */
+.ci-hoja td:nth-child(2) {
+  white-space: normal;
+}
