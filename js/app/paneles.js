@@ -225,15 +225,23 @@ function renderGerente(T) {
   // Meta
   const mi = $("#meta");
   if (document.activeElement !== mi) mi.value = S.buque.meta || "";
+  // Viajes que faltan = TM que quedan ÷ TM promedio por viaje (de tus listados), redondeado hacia arriba
+  const tmProm = sal.length ? sal.reduce((a, v) => a + v.tm, 0) / sal.length : 0;
+  const viajesFaltan =
+    tmProm && T.rest > 0
+      ? `<div class="mo"><b>${nf.format(Math.ceil(T.rest / tmProm - 1e-9))} viajes</b><span>faltan aprox. · ${ntm.format(T.rest)} TM ÷ ${ntm.format(tmProm)} TM por viaje = ${nf2.format(T.rest / tmProm)}</span></div>`
+      : "";
   if (!meta) {
     $("#metaOut").innerHTML =
+      viajesFaltan +
       `<div class="mo"><span>Pon la hora meta y te digo qué ritmo y cuántas unidades hacen falta.</span></div>`;
     return;
   }
   const horas = (meta - Date.now()) / 3600e3;
   if (horas <= 0) {
     $("#metaOut").innerHTML =
-      `<div class="mo r"><b>Meta vencida</b><span>Quedan ${ntm.format(T.rest)} TM por descargar.</span></div>`;
+      `<div class="mo r"><b>Meta vencida</b><span>Quedan ${ntm.format(T.rest)} TM por descargar.</span></div>` +
+      viajesFaltan;
     return;
   }
   const need = T.rest / horas,
@@ -252,6 +260,7 @@ function renderGerente(T) {
   $("#metaOut").innerHTML =
     `<div class="mo ${act >= need ? "v" : "r"}"><b>${nf.format(need)} TM/h</b><span>ritmo necesario · ahora vamos a ${nf.format(act)} TM/h</span></div>
     ${unid}
+    ${viajesFaltan}
     <div class="mo"><b>${esc(dur(horas * 3600e3))}</b><span>para la meta${porUnidad ? ` · cada unidad lleva ~${ntm.format(tmViaje)} TM por viaje y tarda ${esc(dur(vu))} en volver (~${nf1.format(porUnidad)} TM/h)` : tmViaje ? ` · cada unidad lleva ~${ntm.format(tmViaje)} TM por viaje` : ""}</span></div>`;
 }
 
