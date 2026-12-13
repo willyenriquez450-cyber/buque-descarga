@@ -2106,6 +2106,10 @@
   marcaComp();
 
   function programarGuardado() {
+    S.editado = Date.now();
+    try {
+      localStorage.setItem(CLAVE, JSON.stringify(S));
+    } catch (e) {}
     if (ghTok()) {
       sinPublicar = true;
       estado("Sin publicar…", true);
@@ -2114,7 +2118,7 @@
       return;
     }
     if (!art || soloLectura) {
-      estado("Guardado en este equipo");
+      estado("Guardado solo en este equipo (sin llave de Compartir)", true);
       return;
     }
     estado("Sin guardar…", true);
@@ -3040,7 +3044,16 @@
       } catch (e) {}
       return null;
     };
-    enLinea = await leer();
+    const leerGitHub = async () => {
+      try {
+        const h = { Accept: "application/vnd.github.raw+json" };
+        if (ghTok()) h.Authorization = "Bearer " + ghTok();
+        const r = await fetch(GH.api + "?ref=" + GH.rama + "&t=" + Date.now(), { headers: h, cache: "no-store" });
+        if (r.ok) return await r.json();
+      } catch (e) {}
+      return null;
+    };
+    enLinea = (await leerGitHub()) || (await leer());
     try {
       local = JSON.parse(localStorage.getItem(CLAVE) || "null");
     } catch (e) {}
@@ -3048,11 +3061,17 @@
     let pendiente = false;
     if (valido(enLinea)) S = enLinea;
     // Quien solo mira (sin llave) ve siempre lo compartido; quien publica usa lo más nuevo
-    if (valido(local) && (local.t || 0) > (S.t || 0) && !(valido(enLinea) && !ghTok())) {
+    const tCompartido = valido(enLinea) ? enLinea.t || 0 : 0;
+    const localNuevo =
+      valido(local) &&
+      (!valido(enLinea) || (local.editado || 0) > tCompartido || (ghTok() && (local.t || 0) > tCompartido));
+    if (localNuevo) {
       S = local;
       pendiente = valido(enLinea) || !!window.claude || !!ghTok();
     }
-    if (valido(enLinea) && !ghTok()) estado("Datos compartidos · " + hm(enLinea.t || Date.now()));
+    if (valido(enLinea) && !ghTok() && !localNuevo) estado("Datos compartidos · " + hm(enLinea.t || Date.now()));
+    else if (localNuevo && valido(enLinea) && !ghTok())
+      estado("Guardado solo en este equipo (sin llave de Compartir)", true);
     // En vivo: cada 8 s (y al volver a la pestaña) se revisa si hay datos compartidos más nuevos.
     // Se toman si no hay cambios tuyos esperando a publicarse.
     ultimoCompartido = valido(enLinea) ? enLinea.t || 0 : 0;
