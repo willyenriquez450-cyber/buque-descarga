@@ -65,7 +65,9 @@ buque-descarga/
 │   │   ├── pantalla.js     Encabezado, cifras clave, barco y reloj
 │   │   ├── historial.js    Historial de buques y arrastre general
 │   │   ├── paneles.js      Alertas, semáforo, meta de fin, Unidades y Configuración
-│   │   ├── ejecutivo.js    Indicadores: panorama, rendimiento, bodegas, demoras y flota
+│   │   ├── avisos.js       Alertas al cel (notificaciones) de las alertas rojas
+│   │   ├── ejecutivo.js    Indicadores: panorama, rendimiento, bodegas, demoras, flota y comparar
+│   │   ├── cierre.js       Reporte de cierre del buque (PDF)
 │   │   ├── guardado.js     Guardar en el equipo y Compartir en vivo (GitHub)
 │   │   ├── eventos.js      Botones y formularios
 │   │   ├── excel.js        Importar y exportar Excel
