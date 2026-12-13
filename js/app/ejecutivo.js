@@ -83,7 +83,7 @@ function tipEjecutivo() {
   document.addEventListener("scroll", () => (tip.hidden = true), { passive: true });
 }
 // Sub-pestañas de Indicadores: se entra a cada cosa por separado (se recuerda la última)
-const SUBS = ["panorama", "rendimiento", "bodegas", "demoras", "vueltas"];
+const SUBS = ["panorama", "rendimiento", "bodegas", "demoras", "vueltas", "comparar"];
 let subAct = (() => {
   try {
     const v = localStorage.getItem("tagsa-sub");
@@ -116,7 +116,17 @@ function renderEjecutivo() {
   if (!sal.length) {
     $("#exKpis").innerHTML =
       `<div class="exk"><span>Todavía no hay viajes</span><b>—</b><small>Pega el arrastre para ver la vista ejecutiva.</small></div>`;
-    for (const id of ["#exHero", "#exIns", "#exHora", "#exAcum", "#exBod", "#exProv", "#exCalor", "#exVueltas"])
+    for (const id of [
+      "#exHero",
+      "#exIns",
+      "#exHora",
+      "#exAcum",
+      "#exBod",
+      "#exProv",
+      "#exCalor",
+      "#exVueltas",
+      "#exComp",
+    ])
       $(id).innerHTML = "";
     renderDemoras(E);
     return;
@@ -342,6 +352,7 @@ function renderEjecutivo() {
       .join("") +
     `</tbody><tfoot><tr><td colspan="2">Total</td>${diasAsc.map(d => `<td class="n">${sal.filter(v => gt(v.hora).dia === d).length}</td>`).join("")}<td class="n"><b>${sal.length}</b></td><td class="n">${esc(ntm.format(T.desc))}</td><td class="n">${esc(nf2.format(prom))}</td><td class="n">${U.vuelta ? esc(dur(U.vuelta)) : "—"}</td></tr></tfoot></table></div>`;
   renderDemoras(E);
+  renderComparar();
 }
 // ---------- Demoras ----------
 function renderDemoras(E) {
@@ -394,3 +405,79 @@ $("#exDemL").addEventListener("click", e => {
   toast("Demora borrada");
 });
 $("#exDemForm").motivo.innerHTML = MOTIVOS.map(m => `<option>${esc(m)}</option>`).join("");
+
+// ---------- Comparar este buque contra los anteriores ----------
+// Las mismas cuentas para todos: ritmo = TM ÷ horas del inicio al último viaje;
+// TM/h operada descuenta las demoras registradas (sin contar dos veces la misma parada).
+function metricasBuque(R, datos) {
+  const dem = unirIntervalos(
+    ((datos && datos.demoras) || []).map(d => [
+      Math.max(new Date(d.ini).getTime(), R.inicio),
+      Math.min(new Date(d.fin).getTime(), R.fin),
+    ])
+  );
+  const parado = dem.reduce((a, x) => a + (x[1] - x[0]), 0),
+    horas = R.horas || 0,
+    oper = Math.max(0, horas - parado / HORA);
+  return {
+    nombre: R.nombre,
+    sub: [R.viaje, fechaCorta(R.inicio)].filter(Boolean).join(" · "),
+    tm: R.desc || 0,
+    viajes: R.viajes || 0,
+    prom: R.viajes ? R.desc / R.viajes : 0,
+    horas,
+    ritmo: R.ritmo || 0,
+    oper: oper > 0.25 ? R.desc / oper : 0,
+    parado,
+  };
+}
+function renderComparar() {
+  const el = $("#exComp");
+  if (!el) return;
+  const H = (S.historial || []).filter(h => h.resumen && !h.ejemplo).sort((a, b) => b.cerrado - a.cerrado);
+  const act = { ...metricasBuque(resumenActual(), S), actual: true };
+  const ant = H.map(h => metricasBuque(h.resumen, h.datos));
+  if (!ant.length) {
+    el.innerHTML = `<div class="excomp-vacio"><b>Todavía no hay buques anteriores para comparar</b><span>Al terminar este buque, dale <em>Terminar buque y guardar</em> en la pestaña Avance. Desde el siguiente buque, aquí vas a ver ritmo, TM por hora operada, promedio por viaje y demoras de cada uno, lado a lado.</span></div>`;
+    return;
+  }
+  const media = k => ant.reduce((a, x) => a + x[k], 0) / ant.length;
+  const comp = (k, mejorAlto = true) => {
+    const m = media(k);
+    if (!m || !act[k]) return "";
+    const d = (act[k] / m - 1) * 100,
+      bien = mejorAlto ? d >= 0 : d <= 0;
+    return `<em class="${bien ? "ok" : "mal"}">${d >= 0 ? "▲" : "▼"} ${nf.format(Math.abs(d))}% contra el promedio</em>`;
+  };
+  const tiles = [
+    ["Ritmo", `${nf.format(act.ritmo)} TM/h`, comp("ritmo"), `promedio anterior ${nf.format(media("ritmo"))} TM/h`],
+    [
+      "TM por hora operada",
+      act.oper ? `${nf.format(act.oper)} TM/h` : "—",
+      comp("oper"),
+      `promedio anterior ${nf.format(media("oper"))} TM/h`,
+    ],
+    [
+      "Promedio por viaje",
+      `${ntm.format(act.prom)} TM`,
+      comp("prom"),
+      `promedio anterior ${ntm.format(media("prom"))} TM`,
+    ],
+    [
+      "Tiempo no operado",
+      act.parado ? dur(act.parado) : "Sin demoras",
+      comp("parado", false),
+      `promedio anterior ${dur(media("parado"))}`,
+    ],
+  ];
+  const filas = [act, ...ant],
+    mx = Math.max(1, ...filas.map(x => x.ritmo));
+  el.innerHTML =
+    `<div class="exkpis c4">${tiles.map(([l, v, c, s]) => `<div class="exk"><span>${esc(l)}</span><b>${esc(v)}</b>${c}<small>${esc(s)}</small></div>`).join("")}</div>` +
+    `<div class="scroll"><table class="extab excomp"><thead><tr><th>Buque</th><th class="n">TM</th><th class="n">Viajes</th><th class="n">TM por viaje</th><th class="n">Duración</th><th class="n">Demoras</th><th class="n">TM/h operada</th><th>Ritmo</th></tr></thead><tbody>${filas
+      .map(
+        x =>
+          `<tr${x.actual ? ' class="act"' : ""}><td><b>${esc(x.nombre)}</b>${x.actual ? ' <span class="exnow">Este buque</span>' : ""}<small>${esc(x.sub)}</small></td><td class="n">${esc(ntm.format(x.tm))}</td><td class="n">${esc(nf.format(x.viajes))}</td><td class="n">${esc(ntm.format(x.prom))}</td><td class="n">${esc(x.horas ? dur(x.horas * HORA) : "—")}</td><td class="n">${esc(x.parado ? dur(x.parado) : "—")}</td><td class="n">${esc(x.oper ? nf.format(x.oper) : "—")}</td><td><div class="exrit"><i style="width:${(x.ritmo / mx) * 100}%"></i><b>${esc(nf.format(x.ritmo))} TM/h</b></div></td></tr>`
+      )
+      .join("")}</tbody></table></div>`;
+}
