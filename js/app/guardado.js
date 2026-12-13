@@ -118,6 +118,7 @@ $("#comp").onclick = () => {
   if (d.showModal) d.showModal();
   else d.setAttribute("open", "");
 };
+$("#noCompB").onclick = () => $("#comp").click();
 const marcaComp = () => $("#comp").classList.toggle("on", !!ghTok());
 if (ghTok()) {
   $("#ghTok").placeholder = "Llave guardada en este equipo";
