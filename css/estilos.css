@@ -3889,3 +3889,256 @@ body.ci-on {
 .ci-hoja td:nth-child(2) {
   white-space: normal;
 }
+/* Banda ejecutiva de avance (Resumen): azul marino, cifras en blanco y avance en naranja */
+.stats {
+  background: transparent;
+  border-bottom: 0;
+}
+.stats > .wrap {
+  width: calc(100% - 2 * clamp(16px, 4vw, 40px));
+  max-width: calc(1280px - 2 * clamp(16px, 4vw, 40px));
+  margin: 18px auto 0;
+  padding: 20px 24px 4px;
+  border-radius: 18px;
+  color: #fff;
+  background:
+    radial-gradient(110% 160% at 100% 0%, rgba(229, 132, 47, 0.22), transparent 55%),
+    linear-gradient(135deg, #0b1d33 0%, #12355e 60%, #1b4c86 100%);
+  box-shadow: 0 10px 30px rgba(11, 29, 51, 0.22);
+}
+.stats .prog {
+  padding-top: 0;
+}
+.stats .prog .pct {
+  color: #f5b15e;
+}
+.stats .prog .pct small {
+  color: rgba(255, 255, 255, 0.85);
+}
+.stats .track {
+  background: rgba(255, 255, 255, 0.14);
+}
+.stats .prog p {
+  color: rgba(255, 255, 255, 0.75);
+}
+.stats .kpis {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+.stats .kpi {
+  background: rgba(8, 20, 36, 0.35);
+}
+.stats .kpi b,
+.stats .num {
+  color: #fff;
+}
+.stats .kpi:first-child b {
+  color: #f5b15e;
+}
+.stats .kpi span {
+  color: rgba(255, 255, 255, 0.7);
+}
+@media (max-width: 700px) {
+  .stats > .wrap {
+    margin-top: 12px;
+    padding: 16px 16px 2px;
+    border-radius: 16px;
+  }
+}
+/* ---------- Pulido ejecutivo: Unidades, Bitácora y Avance ---------- */
+/* Barras de avance tipo tablero */
+#byp .bar,
+#byb .bar {
+  height: 18px;
+  border-radius: 999px;
+  background: #e9eef4;
+  box-shadow: inset 0 1px 2px rgba(11, 29, 51, 0.08);
+}
+#byp .bar i,
+#byb .bar i {
+  border-radius: 999px;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(0, 0, 0, 0.08)) !important;
+}
+#byb .bar i {
+  background-color: #1f5aa6 !important;
+}
+#byp .row small,
+#byb .row small {
+  font-variant-numeric: tabular-nums;
+  color: #0b1d33;
+  font-weight: 600;
+}
+/* Bitácora: barras azul marino y horas en dos líneas en el cel */
+.cols.c6 i {
+  background: linear-gradient(180deg, #2a6cb4, #12355e) !important;
+  border-radius: 6px 6px 0 0;
+}
+.cols.c6 b {
+  color: #0b1d33;
+  font-weight: 700;
+}
+@media (max-width: 700px) {
+  /* Bloques de 4 h en cuadrícula pareja */
+  .ublq .bq {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+  }
+  .ublq .bq button {
+    padding: 0 4px;
+    font-size: 13px;
+  }
+  .ufil {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .ufil #ubus {
+    grid-column: 1 / -1;
+  }
+  .ufil select {
+    width: 100%;
+    min-width: 0;
+  }
+  /* Tarjeta de unidad: placa y estado arriba, piloto, transporte y 4 cifras en una fila */
+  .ut tr {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    padding: 12px 12px 10px;
+    border-radius: 14px;
+    box-shadow:
+      0 1px 2px rgba(11, 29, 51, 0.05),
+      0 6px 16px rgba(11, 29, 51, 0.05);
+  }
+  .ut td.pl {
+    grid-column: 1 / 4;
+  }
+  .ut td.c-est {
+    grid-column: 4;
+  }
+  .ut td.c-pil {
+    font-size: 15px;
+  }
+  .ut td.c-tr {
+    font-size: 13px;
+    margin-top: -4px;
+  }
+  .ut td.c-m[data-l="Última salida"] {
+    display: none;
+  }
+  .ut td.c-m {
+    padding: 6px 8px;
+    border-radius: 10px;
+    background: #f1f5fa;
+  }
+  .ut td.c-m::before {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ut td.c-m,
+  .ut td.c-m b {
+    font-family: "Barlow Condensed", Barlow, sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: #0b1d33;
+    line-height: 1.15;
+  }
+  .ut td.c-ch .sals summary {
+    width: 100%;
+    justify-content: space-between;
+    background: #0b1d33;
+    color: #fff;
+    border-radius: 10px;
+  }
+  .ut td.c-ch .sals summary span,
+  .ut td.c-ch .sals summary small {
+    color: rgba(255, 255, 255, 0.7);
+  }
+  .ut td.c-ch .sals summary b,
+  .ut td.c-ch .sals summary::after {
+    color: #f5b15e;
+  }
+  .ut td.c-ch .sals {
+    width: 100%;
+    margin: 0;
+  }
+  /* Bitácora */
+  .cols.c6 {
+    gap: 6px;
+    margin-bottom: 40px;
+  }
+  .cols.c6 span {
+    white-space: normal;
+    text-align: center;
+    width: 100%;
+    font-size: 10.5px;
+    line-height: 1.2;
+  }
+  .cols.c6 b {
+    font-size: 11px;
+  }
+  /* Avance: nombre y cifras arriba, barra abajo a todo lo ancho */
+  #byp .row,
+  #byb .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 10px;
+  }
+  #byp .row .bar,
+  #byb .row .bar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  #byp .row small,
+  #byb .row small {
+    font-size: 12.5px;
+  }
+}
+@media (max-width: 700px) {
+  .ut td.c-m[data-l="Viajes bloque"]::before {
+    content: "Bloque";
+  }
+  .ut td.c-m[data-l="Viajes total"]::before {
+    content: "Viajes";
+  }
+  .ut td.c-m[data-l="Vuelta prom."]::before {
+    content: "Vuelta";
+  }
+  .ut td.c-m,
+  .ut td.c-m b {
+    font-size: 16px;
+    white-space: nowrap;
+  }
+  #unidRef {
+    font-size: 12px;
+  }
+}
+/* Cifras de Unidades en banda azul marino, como el Resumen */
+.unums {
+  gap: 1px;
+  padding: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 8px 22px rgba(11, 29, 51, 0.18);
+}
+.unums div {
+  border: 0;
+  border-radius: 0;
+  color: #fff;
+  background: linear-gradient(135deg, #0b1d33, #153f6d);
+}
+.unums b {
+  color: #fff;
+}
+.unums div:first-child b,
+.unums .on b {
+  color: #f5b15e;
+}
+.unums span {
+  color: rgba(255, 255, 255, 0.72);
+}

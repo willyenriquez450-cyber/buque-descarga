@@ -234,6 +234,17 @@ function renderGerente(T) {
     tmProm && T.rest > 0
       ? `<div class="mo"><b>${nf.format(Math.ceil(T.rest / tmProm - 1e-9))} viajes</b><span>faltan para terminar</span></div>`
       : "";
+  // Descarga terminada: ya no hay meta que perseguir, se dice cómo terminó
+  if (T.asig && T.rest <= 0) {
+    const fin = T.ultima,
+      dif = meta && fin ? meta - fin : null;
+    $("#metaOut").innerHTML =
+      `<div class="mo v"><b>Descarga terminada</b><span>Último viaje ${fin ? esc(diaHora(fin)) : "—"} · ${esc(ntm.format(T.desc))} TM en ${esc(nf.format(T.desp))} viajes</span></div>` +
+      (dif != null
+        ? `<div class="mo ${dif >= 0 ? "v" : "r"}"><b>${esc(dur(Math.abs(dif)))} ${dif >= 0 ? "antes" : "después"}</b><span>de la hora meta (${esc(diaHora(meta))})</span></div>`
+        : "");
+    return;
+  }
   if (!meta) {
     $("#metaOut").innerHTML =
       viajesFaltan +

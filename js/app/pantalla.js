@@ -47,7 +47,7 @@ function render(todo = true) {
     [nf.format(T.circ), "Unidades en circuito"],
     [T.ritmo ? nf.format(T.ritmo) + " TM/h" : "—", T.ritmo3 ? "Ritmo últimas 3 h" : "Ritmo promedio"],
     [T.desp ? nf2.format(T.desc / T.desp) + " TM" : "—", "Promedio por viaje"],
-    [eta, "Fin estimado"],
+    T.asig && T.rest <= 0 && T.ultima ? [diaHora(T.ultima), "Terminó (último viaje)"] : [eta, "Fin estimado"],
   ]
     .map(k => `<div class="kpi"><b>${esc(k[0])}</b><span>${esc(k[1])}</span></div>`)
     .join("");
