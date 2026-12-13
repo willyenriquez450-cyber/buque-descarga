@@ -142,7 +142,7 @@ function renderEjecutivo() {
     horas
       .map(
         (x, i) =>
-          `<div class="exb${demEn(x.h) ? " dem" : ""}" data-tip="<b>${esc(diaHora(x.h))}–${esc(hm24(x.h + HORA))}</b><br>${esc(ntm.format(x.tm))} TM · ${x.n} viaje${x.n === 1 ? "" : "s"}${demEn(x.h) ? "<br>con demora registrada" : ""}"><i style="height:${(x.tm / mxH) * 100}%"></i><span>${i % cada ? "" : esc(hm24(x.h))}</span></div>`
+          `<div class="exb${demEn(x.h) ? " dem" : ""}" data-tip="<b>${esc(diaHora(x.h))}–${esc(hm(x.h + HORA))}</b><br>${esc(ntm.format(x.tm))} TM · ${x.n} viaje${x.n === 1 ? "" : "s"}${demEn(x.h) ? "<br>con demora registrada" : ""}"><i style="height:${(x.tm / mxH) * 100}%"></i><span>${i % cada ? "" : esc(hm24(x.h))}</span></div>`
       )
       .join("") +
     `</div><p class="exnota">TM por hora de tus listados${horas.some(x => demEn(x.h)) ? " · las horas rayadas tienen demora registrada" : ""}.</p>`;
