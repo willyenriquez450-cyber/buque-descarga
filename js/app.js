@@ -513,6 +513,17 @@
     }
     return p;
   }
+  // Si el arrastre no trae proveedor ni producto y solo hay un proveedor (o un producto),
+  // los viajes son de ese proveedor / producto (caso normal: un consignatario por buque)
+  const esDelProveedor = (v, p) =>
+    v.proveedor ? norm(v.proveedor) === norm(p.nombre) : S.proveedores.length === 1 && S.proveedores[0] === p;
+  function esDelProducto(v, pr) {
+    if (v.producto) return norm(v.producto) === norm(pr.nombre);
+    const f = S.proveedores.filter(x => x.prod === pr.id);
+    if (v.proveedor) return f.some(x => norm(x.nombre) === norm(v.proveedor));
+    const usados = [...new Set(S.proveedores.map(x => x.prod).filter(Boolean))];
+    return usados.length ? usados.length === 1 && usados[0] === pr.id : S.productos.length === 1;
+  }
   function aplicarArrastre() {
     if (!conArrastre()) return;
     const mp = mapaPlacas();
@@ -546,11 +557,10 @@
       } else if (v.producto) productoPorNombre(v.producto);
     }
     for (const p of S.proveedores) {
-      const mios = sal.filter(v => norm(v.proveedor) === norm(p.nombre));
+      const mios = sal.filter(v => esDelProveedor(v, p));
       p.descargado = Math.round(mios.reduce((a, v) => a + v.tm, 0) * 100) / 100;
       p.despachadas = mios.length;
-      if (S.arrastre.conCircuito)
-        p.circuito = viajesVis().filter(v => !(v.tm > 0) && norm(v.proveedor) === norm(p.nombre)).length;
+      if (S.arrastre.conCircuito) p.circuito = viajesVis().filter(v => !(v.tm > 0) && esDelProveedor(v, p)).length;
       if (!num(p.bodega)) {
         const b = mios.find(v => num(v.bodega));
         if (b) p.bodega = num(b.bodega);
@@ -1092,9 +1102,7 @@
           a = f.reduce((s, x) => s + num(x.asignado), 0);
         const d = conArrastre()
           ? todos()
-              .filter(v =>
-                v.producto ? norm(v.producto) === norm(p.nombre) : f.some(x => norm(x.nombre) === norm(v.proveedor))
-              )
+              .filter(v => esDelProducto(v, p))
               .reduce((s, v) => s + v.tm, 0)
           : f.reduce((s, x) => s + num(x.descargado), 0);
         return { p, a, d };
@@ -3007,6 +3015,7 @@
           S.viajes = S.viajes || [];
           S.buque.capBodegas = S.buque.capBodegas || [];
           if (S.arrastre && S.arrastre.actualizado) corregirHoras(S.viajes || [], S.arrastre.actualizado);
+          aplicarArrastre();
           fechaSel = null;
           bloqueSel = null;
           render(true);
@@ -3025,6 +3034,7 @@
       guardarLocal();
       if (ghTok()) programarGuardado();
     }
+    aplicarArrastre(); // recalcula proveedores y transportes con los datos cargados
     fechaSel = null; // la fecha y el bloque se toman de los datos cargados, no de los de ejemplo
     bloqueSel = null;
     render(true);
