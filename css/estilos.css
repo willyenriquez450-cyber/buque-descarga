@@ -2570,3 +2570,18 @@ main > .arrbar {
 .ut td.c-ch:has(.sals[open]) {
   min-width: 280px;
 }
+
+/* Estado del encabezado en verde cuando la descarga está activa o terminada */
+.tag.ok {
+  color: #1e8e4e;
+}
+.tag.ok i {
+  background: #22a75a;
+  box-shadow: 0 0 0 4px rgba(34, 167, 90, 0.25);
+  animation-name: pulsev;
+}
+@keyframes pulsev {
+  50% {
+    box-shadow: 0 0 0 8px rgba(34, 167, 90, 0);
+  }
+}

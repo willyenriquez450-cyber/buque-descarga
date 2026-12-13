@@ -1055,13 +1055,15 @@
       .map(p => p.nombre)
       .join(", ");
     $("#sub").textContent = [b.viaje, b.muelle, prods].filter(Boolean).join(" · ");
+    const activa = !!T.asig && T.rest > 0 && !!(T.circ || salidos().some(v => v.hora >= Date.now() - 3600e3));
     $("#estado").textContent = !T.asig
       ? "Pon la carga total del buque"
       : T.rest <= 0
         ? "Descarga terminada"
-        : T.circ || salidos().some(v => v.hora >= Date.now() - 3600e3)
-          ? "Operación en curso"
-          : "Operación en pausa";
+        : activa
+          ? "Descarga activa"
+          : "Descarga en pausa";
+    $("#estado").parentElement.classList.toggle("ok", activa || (!!T.asig && T.rest <= 0));
     $("#pct").innerHTML = `${esc(nf1.format(T.pct * 100))}<small>%</small>`;
     $("#pg").style.width = T.pct * 100 + "%";
     $("#pgt").textContent =
