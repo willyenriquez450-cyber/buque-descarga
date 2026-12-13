@@ -33,8 +33,12 @@
       H = svg.clientHeight;
     if (!W || !H) return;
     const narrow = W < 600;
-    const F = faseCielo(d.hora),
+    const F = faseCielo(d.hora, d.clima),
       C = PAL[F];
+    // Clima de Puerto Quetzal (o ?clima=lluvia para probar)
+    const CL = (location.search.match(/[?&]clima=(\w+)/) || [])[1] || (d.clima && d.clima.tipo) || "despejado",
+      gris = { nublado: 0.32, niebla: 0.28, llovizna: 0.38, lluvia: 0.48, tormenta: 0.6 }[CL] || 0,
+      gotas = { llovizna: 70, lluvia: 150, tormenta: 190 }[CL] || 0;
 
     // ---- Escala y posición ----
     const k = Math.min((W - 20) / 1040, (H * 0.76) / 275);
@@ -42,6 +46,9 @@
     const seaY = H * 0.8;
     const wl = 46 + 52 * d.carga; // calado: más carga = más hundido
     const oy = seaY - wl * k;
+    // Muelle detrás del barco: más bajo que la cubierta aunque el barco vaya lleno
+    const qh = Math.max(8, Math.min(H * 0.07, 40 * k)),
+      qy = seaY - qh;
     const P = (x, y) => [ox + x * k, oy + y * k]; // de unidades del barco a píxeles
 
     let o = `<defs>
@@ -54,11 +61,15 @@
       <linearGradient id="sombra" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient>
       <linearGradient id="grua" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c86a14"/><stop offset=".5" stop-color="#f6a04a"/><stop offset="1" stop-color="#d9741a"/></linearGradient>
       <radialGradient id="luna"><stop offset=".3" stop-color="${C.astro}" stop-opacity="${C.astroGlow}"/><stop offset="1" stop-color="${C.astro}" stop-opacity="0"/></radialGradient>
+      <linearGradient id="foco" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe7a8" stop-opacity=".55"/><stop offset="1" stop-color="#ffe7a8" stop-opacity=".04"/></linearGradient>
+      <linearGradient id="bruma" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfe5ea" stop-opacity="0"/><stop offset=".55" stop-color="#dfe5ea" stop-opacity=".6"/><stop offset="1" stop-color="#dfe5ea" stop-opacity=".15"/></linearGradient>
       <pattern id="grano" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r=".9" fill="#000" opacity=".18"/><circle cx="4.5" cy="4" r=".7" fill="#fff" opacity=".22"/></pattern>
     </defs>`;
 
     // ---- Cielo, estrellas, luna, puerto al fondo ----
     o += `<rect width="${W}" height="${seaY}" fill="url(#cielo)"/>`;
+    if (gris)
+      o += `<rect width="${W}" height="${seaY}" fill="${F === "noche" ? "#0b1118" : "#66737f"}" opacity="${gris}"/>`;
     const r = rnd(7);
     for (let i = 0; i < 70; i++) {
       const cx = r() * W,
@@ -71,15 +82,19 @@
     const ax = W * (F === "amanecer" ? 0.14 : F === "atardecer" ? 0.86 : 0.9),
       ay = F === "dia" || F === "noche" ? H * 0.13 : seaY * 0.62,
       ar = Math.max(14, H * (F === "noche" ? 0.045 : 0.055));
-    o += `<circle cx="${ax}" cy="${ay}" r="${H * (F === "noche" ? 0.12 : 0.22)}" fill="url(#luna)"/><circle cx="${ax}" cy="${ay}" r="${ar}" fill="${C.astro}" opacity="${F === "noche" ? 0.9 : 1}"/>`;
+    if (gris < 0.3)
+      o += `<circle cx="${ax}" cy="${ay}" r="${H * (F === "noche" ? 0.12 : 0.22)}" fill="url(#luna)"/><circle cx="${ax}" cy="${ay}" r="${ar}" fill="${C.astro}" opacity="${F === "noche" ? 0.9 : 1}"/>`;
     // Nubes de día y en los cambios de luz
-    if (C.nubes) {
+    const nNubes =
+        { despejado: 4, parcial: 7, nublado: 12, niebla: 8, llovizna: 12, lluvia: 14, tormenta: 15 }[CL] || 5,
+      colNube = gris ? (F === "noche" ? "#28313c" : CL === "tormenta" ? "#5a636c" : "#9aa6b1") : C.nubes;
+    if (colNube && (C.nubes || gris)) {
       const rn = rnd(11);
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < nNubes; i++) {
         const nx = rn() * W,
           ny = H * (0.08 + rn() * 0.3),
           nw = W * (0.06 + rn() * 0.06);
-        o += `<g fill="${C.nubes}" opacity="${0.55 + rn() * 0.3}"><ellipse cx="${nx}" cy="${ny}" rx="${nw}" ry="${nw * 0.22}"/><ellipse cx="${nx - nw * 0.35}" cy="${ny - nw * 0.12}" rx="${nw * 0.45}" ry="${nw * 0.25}"/><ellipse cx="${nx + nw * 0.25}" cy="${ny - nw * 0.16}" rx="${nw * 0.5}" ry="${nw * 0.3}"/></g>`;
+        o += `<g fill="${colNube}" opacity="${0.55 + rn() * 0.3 + gris * 0.4}"><ellipse cx="${nx}" cy="${ny}" rx="${nw}" ry="${nw * 0.22}"/><ellipse cx="${nx - nw * 0.35}" cy="${ny - nw * 0.12}" rx="${nw * 0.45}" ry="${nw * 0.25}"/><ellipse cx="${nx + nw * 0.25}" cy="${ny - nw * 0.16}" rx="${nw * 0.5}" ry="${nw * 0.3}"/></g>`;
       }
     }
     o += `<ellipse cx="${W * 0.5}" cy="${seaY}" rx="${W * 0.7}" ry="${H * 0.22}" fill="url(#halo)"/>`;
@@ -112,7 +127,20 @@
       <linearGradient id="pedestal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b85d10"/><stop offset=".45" stop-color="#ffab55"/><stop offset="1" stop-color="#c8650f"/></linearGradient>
       <linearGradient id="jib" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb066"/><stop offset="1" stop-color="#d06a12"/></linearGradient>
       <linearGradient id="relieve" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".10"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset=".8" stop-color="#000" stop-opacity=".12"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient>
+      <linearGradient id="curva" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset=".07" stop-color="#000" stop-opacity="0"/><stop offset=".9" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".4"/></linearGradient>
       <linearGradient id="vidrio" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d6f8f"/><stop offset="1" stop-color="#0e2433"/></linearGradient></defs>`;
+    // Amarras de proa y popa hasta las bitas del muelle (detrás del casco)
+    {
+      const qyU = (qy - oy) / k,
+        amarra = (x1, y1, x2) => {
+          const mx = (x1 + x2) / 2,
+            my = Math.max(y1, qyU) + 10;
+          return `<path d="M${x1},${y1} Q${mx},${my} ${x2},${qyU - 2}" stroke="#d9c9a3" stroke-width="1.6" fill="none" opacity=".9"/>`;
+        };
+      b += amarra(8, -8, -70) + amarra(20, -9, -36) + amarra(990, -29, 1075) + amarra(975, -27, 1040);
+      for (const bx of [-70, -36, 1040, 1075])
+        b += `<rect x="${bx - 3}" y="${qyU - 7}" width="6" height="7" rx="1.5" fill="#2b3238"/><rect x="${bx - 4.5}" y="${qyU - 8}" width="9" height="2.5" rx="1" fill="#3a434a"/>`;
+    }
     // Timón y hélice
     b += `<path d="M18,84 L40,84 L42,124 L22,124 Z" fill="#1c2329"/><ellipse cx="54" cy="108" rx="4.5" ry="15" fill="#a9843a"/><ellipse cx="54" cy="108" rx="2.4" ry="6" fill="#d9b562"/>`;
     // Casco con fondo rojo (se ve más rojo conforme el barco se vacía)
@@ -121,6 +149,7 @@
     b += `<rect x="-5" y="47" width="1020" height="3.5" fill="#eef2f4" clip-path="url(#cc)"/>`;
     // Relieve del casco: luz arriba, sombra abajo, costuras de las planchas y ojos de buey en proa
     b += `<path d="${hull}" fill="url(#relieve)"/>`;
+    b += `<rect x="-5" y="-40" width="1015" height="170" fill="url(#curva)" clip-path="url(#cc)"/>`;
     for (let px = 70; px < 980; px += 22)
       b += `<line x1="${px}" y1="0" x2="${px}" y2="46" stroke="#000" stroke-opacity=".07" clip-path="url(#cc)"/>`;
     b += `<line x1="0" y1="-2" x2="1000" y2="-2" stroke="#fff" stroke-opacity=".18" stroke-width=".8" clip-path="url(#cc)"/>`;
@@ -216,7 +245,7 @@
         inset = lvl * 1.5;
       b += `<rect x="${sx0 + inset}" y="${y0}" width="${sx1 - sx0 - inset * 2}" height="17" fill="url(#blanco)"/><rect x="${sx0 + inset - 2}" y="${y0}" width="${sx1 - sx0 - inset * 2 + 4}" height="2" fill="#f7f9fa"/><rect x="${sx0 + inset}" y="${y0 + 15}" width="${sx1 - sx0 - inset * 2}" height="2" fill="#000" opacity=".12"/>`;
       for (let wx = sx0 + inset + 8; wx < sx1 - inset - 8; wx += 12)
-        b += `<rect x="${wx}" y="${y0 + 5}" width="7" height="6" rx="1" fill="${(lvl * 3 + wx) % 4 ? "#ffd27a" : "#1d3240"}" opacity=".92"/>`;
+        b += `<rect x="${wx}" y="${y0 + 5}" width="7" height="6" rx="1" fill="${C.luces && (lvl * 3 + wx) % 4 ? "#ffd27a" : "url(#vidrio)"}" opacity="${C.luces ? 0.92 : 1}"/>${C.luces ? "" : `<rect x="${wx}" y="${y0 + 5}" width="7" height="2" rx="1" fill="#fff" opacity=".28"/>`}`;
     }
     // Puente de mando
     const by = -13 - 5 * 17 - 22;
@@ -331,9 +360,37 @@
         lb += `<text x="${lx}" y="${lyb - 8}" text-anchor="middle" font-family="Barlow" font-weight="600" font-size="13" fill="#fff" ${halo}>${ntm.format(L.h.rest)} TM</text>`;
     });
 
+    // Muelle: losa de concreto con borde amarillo, defensas de hule, tolvas y postes de luz
+    {
+      o += `<rect x="0" y="${qy}" width="${W}" height="${seaY - qy + 2}" fill="${C.muelle}"/>`;
+      o += `<rect x="0" y="${qy}" width="${W}" height="${Math.max(1.5, qh * 0.12)}" fill="#e9b824" opacity="${C.luces ? 0.7 : 0.95}"/>`;
+      o += `<rect x="0" y="${qy + qh * 0.55}" width="${W}" height="${qh * 0.45 + 2}" fill="#000" opacity=".18"/>`;
+      for (let fx = W * 0.02; fx < W; fx += Math.max(26, W * 0.035))
+        o += `<rect x="${fx}" y="${qy + qh * 0.22}" width="${Math.max(3, qh * 0.28)}" height="${qh * 0.7}" rx="1.5" fill="#15191c"/>`;
+      // Tolvas de descarga frente a las bodegas que tienen grúa
+      const th = Math.max(16, seaY - (oy - 40 * k) - (seaY - qy)),
+        tw = Math.max(14, 48 * k);
+      for (let i = 0; i < Math.min(2, n); i++) {
+        const [cx] = P(hx1 - (i + 0.5) * (w + g), 0),
+          ty0 = qy - th;
+        o +=
+          `<g opacity="${C.luces ? 0.85 : 1}"><path d="M${cx - tw * 0.42},${qy} L${cx - tw * 0.3},${ty0 + th * 0.55} M${cx + tw * 0.42},${qy} L${cx + tw * 0.3},${ty0 + th * 0.55}" stroke="${C.tolvaP}" stroke-width="${Math.max(1.5, 3 * k)}"/>` +
+          `<path d="M${cx - tw / 2},${ty0} H${cx + tw / 2} L${cx + tw * 0.18},${ty0 + th * 0.55} H${cx - tw * 0.18} Z" fill="${C.tolva}"/>` +
+          `<rect x="${cx - tw / 2 - 1}" y="${ty0 - Math.max(2, 3 * k)}" width="${tw + 2}" height="${Math.max(2, 3 * k)}" fill="${C.tolvaP}"/>` +
+          `<rect x="${cx - tw * 0.12}" y="${ty0 + th * 0.55}" width="${tw * 0.24}" height="${th * 0.12}" fill="${C.tolvaP}"/></g>`;
+      }
+      // Postes de luz
+      const ph = Math.min(H * 0.2, Math.max(14, 60 * k));
+      for (const fx of [0.05, 0.27, 0.5, 0.73, 0.95]) {
+        const lx = W * fx;
+        o += `<path d="M${lx},${qy} V${qy - ph} h${Math.max(5, ph * 0.12)}" stroke="${C.poste}" stroke-width="1.6" fill="none"/><rect x="${lx + Math.max(5, ph * 0.12) - 3}" y="${qy - ph - 1}" width="7" height="3" rx="1" fill="${C.luces ? "#fff3c4" : C.poste}"/>`;
+        if (C.luces)
+          o += `<path d="M${lx + Math.max(5, ph * 0.12) - 3},${qy - ph + 2} L${lx + Math.max(5, ph * 0.12) - ph * 0.28},${qy} H${lx + Math.max(5, ph * 0.12) + ph * 0.28} L${lx + Math.max(5, ph * 0.12) + 4},${qy - ph + 2} Z" fill="url(#foco)" opacity="${0.5 * C.luces}"/><circle cx="${lx + Math.max(5, ph * 0.12) + 0.5}" cy="${qy - ph + 1}" r="5" fill="#fff3c4" opacity="${0.35 * C.luces}"/>`;
+      }
+    }
     // Camiones que van y vienen por el muelle, al fondo
     {
-      const ty = seaY - 3,
+      const ty = qy - 1,
         ts = Math.max(0.6, Math.min(1.1, H / 300));
       const cam = c =>
         `<g transform="scale(${ts})"><rect x="0" y="-13" width="26" height="11" rx="1.5" fill="${C.sil}" stroke="${c}" stroke-width=".8"/><path d="M27,-2 V-11 h6 l4,5 V-2 Z" fill="${c}"/><circle cx="6" cy="-1" r="2.4" fill="#0b1116"/><circle cx="20" cy="-1" r="2.4" fill="#0b1116"/><circle cx="32" cy="-1" r="2.4" fill="#0b1116"/>${C.luces ? `<circle cx="37" cy="-5" r="1.3" fill="#fff3c4"/>` : ""}</g>`;
@@ -371,7 +428,24 @@
       if (C.luces)
         o += `<rect x="${qx}" y="${seaY + 8 + i * 7}" width="${qw}" height="2" fill="#ffcf6e" opacity="${(0.35 - i * 0.05) * C.luces}"/>`;
     }
+    // Neblina sobre el horizonte
+    if (CL === "niebla") o += `<rect y="${seaY - H * 0.35}" width="${W}" height="${H * 0.5}" fill="url(#bruma)"/>`;
+    // Lluvia: gotas que caen sin cortes (dos copias, una arriba de la otra)
+    if (gotas) {
+      const rg = rnd(23);
+      let gl = "";
+      for (let i = 0; i < gotas; i++) {
+        const gx = rg() * (W + 60) - 30,
+          gy = rg() * H,
+          gl2 = 8 + rg() * 10;
+        gl += `<line x1="${gx}" y1="${gy}" x2="${gx - gl2 * 0.25}" y2="${gy + gl2}"/>`;
+      }
+      o += `<g class="lluvia" stroke="${F === "noche" ? "#9fb6cc" : "#e8f0f6"}" stroke-width="1.1" opacity="${CL === "llovizna" ? 0.4 : 0.6}" style="--h:${H}px"><g>${gl}</g><g transform="translate(0,${-H})">${gl}</g></g>`;
+    }
+    if (CL === "tormenta")
+      o += `<rect class="rayo" width="${W}" height="${H}" fill="#eef4ff"/><path class="rayo" d="M${W * 0.72},0 l-${W * 0.02},${H * 0.18} h${W * 0.012} l-${W * 0.025},${H * 0.2}" stroke="#fff" stroke-width="2" fill="none"/>`;
     svg.dataset.fase = F;
+    svg.dataset.clima = CL;
 
     svg.innerHTML = o;
   }
@@ -390,6 +464,10 @@
       estrellas: 1,
       nubes: "",
       sil: "#173a58",
+      muelle: "#1b2a38",
+      tolva: "#8a6d1c",
+      tolvaP: "#5a4a1a",
+      poste: "#33475a",
       luces: 1,
     },
     amanecer: {
@@ -404,6 +482,10 @@
       estrellas: 0.35,
       nubes: "#f5b9a0",
       sil: "#3d4f6e",
+      muelle: "#5b6474",
+      tolva: "#b8901e",
+      tolvaP: "#6d5a20",
+      poste: "#4c5568",
       luces: 0.6,
     },
     dia: {
@@ -418,6 +500,10 @@
       estrellas: 0,
       nubes: "#ffffff",
       sil: "#7d97ad",
+      muelle: "#a9adae",
+      tolva: "#e2b12a",
+      tolvaP: "#8a6a14",
+      poste: "#6b7480",
       luces: 0,
     },
     atardecer: {
@@ -432,17 +518,25 @@
       estrellas: 0.25,
       nubes: "#e98a6e",
       sil: "#3a3f62",
+      muelle: "#565466",
+      tolva: "#b08a22",
+      tolvaP: "#6a5520",
+      poste: "#474a63",
       luces: 0.8,
     },
   };
-  function faseCielo(hora) {
+  // Minutos desde la medianoche en hora de Guatemala (UTC-6 todo el año), sin importar el reloj del equipo
+  const minGT = t => ((((t - 6 * 3600e3) % 864e5) + 864e5) % 864e5) / 6e4;
+  function faseCielo(hora, clima) {
     const q = (location.search.match(/[?&]cielo=(\w+)/) || [])[1];
     if (q && PAL[q]) return q; // para probar: ?cielo=dia
-    const d = hora ? new Date(hora) : new Date(),
-      h = d.getHours() + d.getMinutes() / 60;
-    if (h >= 5.25 && h < 6.75) return "amanecer";
-    if (h >= 6.75 && h < 17.25) return "dia";
-    if (h >= 17.25 && h < 18.5) return "atardecer";
+    const h = minGT(hora ? new Date(hora).getTime() : Date.now());
+    // Con la salida y puesta del sol de hoy en Puerto Quetzal; si no hay clima, horas típicas de la costa sur
+    const sale = clima && clima.sale ? minGT(clima.sale) : 6 * 60 + 10,
+      pone = clima && clima.pone ? minGT(clima.pone) : 17 * 60 + 45;
+    if (h >= sale - 40 && h < sale + 45) return "amanecer";
+    if (h >= sale + 45 && h < pone - 40) return "dia";
+    if (h >= pone - 40 && h < pone + 35) return "atardecer";
     return "noche";
   }
   window.faseCielo = faseCielo;

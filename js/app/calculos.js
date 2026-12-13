@@ -228,5 +228,6 @@ function dibujar() {
     bodegas: bodegas(),
     carga: T.asig ? T.rest / T.asig : 0,
     nombre: S.buque.nombre,
+    clima: typeof CLIMA === "undefined" ? null : CLIMA,
   });
 }

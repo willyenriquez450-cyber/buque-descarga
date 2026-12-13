@@ -82,22 +82,73 @@ function tipEjecutivo() {
   document.addEventListener("touchstart", mostrar, { passive: true });
   document.addEventListener("scroll", () => (tip.hidden = true), { passive: true });
 }
+// Sub-pestañas de Indicadores: se entra a cada cosa por separado (se recuerda la última)
+const SUBS = ["panorama", "rendimiento", "bodegas", "demoras", "vueltas"];
+let subAct = (() => {
+  try {
+    const v = localStorage.getItem("tagsa-sub");
+    return SUBS.includes(v) ? v : "panorama";
+  } catch (e) {
+    return "panorama";
+  }
+})();
+function irSub(s) {
+  if (!SUBS.includes(s)) s = "panorama";
+  subAct = s;
+  for (const el of document.querySelectorAll("#ejecutivo [data-sub]"))
+    if (el.tagName === "BUTTON") el.setAttribute("aria-selected", el.dataset.sub === s);
+    else el.classList.toggle("off", el.dataset.sub !== s);
+  try {
+    localStorage.setItem("tagsa-sub", s);
+  } catch (e) {}
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("#exSub [data-sub]");
+  if (b) irSub(b.dataset.sub);
+});
 function renderEjecutivo() {
   const box = $("#ejecutivo");
   if (!box || box.hidden) return;
   tipEjecutivo();
+  irSub(subAct);
   const E = datosEjecutivo(),
     { T, sal } = E;
   if (!sal.length) {
     $("#exKpis").innerHTML =
       `<div class="exk"><span>Todavía no hay viajes</span><b>—</b><small>Pega el arrastre para ver la vista ejecutiva.</small></div>`;
-    for (const id of ["#exHora", "#exAcum", "#exBod", "#exProv", "#exCalor", "#exVueltas"]) $(id).innerHTML = "";
+    for (const id of ["#exHero", "#exIns", "#exHora", "#exAcum", "#exBod", "#exProv", "#exCalor", "#exVueltas"])
+      $(id).innerHTML = "";
     renderDemoras(E);
     return;
   }
   const prom = T.desp ? T.desc / T.desp : 0;
-  $("#exPeriodo").textContent =
-    `${diaHora(E.ini)} a ${diaHora(E.fin)} · ${nf.format(sal.length)} viajes de tus listados`;
+  // 0. Encabezado ejecutivo: buque, estado, avance en anillo y lo que hay que saber de un vistazo
+  const meta = S.buque.meta ? new Date(S.buque.meta).getTime() : null,
+    necesario = meta && meta > E.fin && T.rest > 0 ? T.rest / ((meta - E.fin) / HORA) : 0,
+    terminado = T.asig && T.rest <= 0;
+  const estadoMeta = terminado
+    ? ["ok", "Descarga terminada"]
+    : !meta || !T.eta
+      ? ["", T.eta ? "Sin hora meta" : "Sin ritmo todavía"]
+      : T.eta.getTime() <= meta
+        ? ["ok", `En tiempo: ${dur(meta - T.eta.getTime())} antes de la meta`]
+        : ["mal", `Tarde: ${dur(T.eta.getTime() - meta)} después de la meta`];
+  const R = 52,
+    CIR = 2 * Math.PI * R;
+  $("#exHero").innerHTML = `<div class="exh-l">
+      <span class="exh-tag">Indicadores de la descarga</span>
+      <h2>${esc(S.buque.nombre || "Buque")}</h2>
+      <p>${esc([S.buque.viaje, S.buque.muelle].filter(Boolean).join(" · "))}${S.buque.viaje || S.buque.muelle ? " · " : ""}${esc(diaHora(E.ini))} a ${esc(diaHora(E.fin))}</p>
+      <div class="exh-pills"><span class="exp ${estadoMeta[0]}">${esc(estadoMeta[1])}</span><span class="exp">Solo tus listados · hora de Guatemala</span></div>
+    </div>
+    <div class="exh-c"><svg viewBox="0 0 130 130" aria-label="Avance ${esc(nf1.format(T.pct * 100))}%"><circle cx="65" cy="65" r="${R}" class="bg"/><circle cx="65" cy="65" r="${R}" class="fg" stroke-dasharray="${(CIR * T.pct).toFixed(1)} ${CIR.toFixed(1)}" transform="rotate(-90 65 65)"/></svg><div><b>${esc(nf1.format(T.pct * 100))}%</b><small>descargado</small></div></div>
+    <div class="exh-r">
+      <div><small>Fin estimado</small><b>${T.eta ? esc(diaHora(T.eta)) : "—"}</b></div>
+      <div><small>Hora meta</small><b>${meta ? esc(diaHora(meta)) : "—"}</b></div>
+      <div><small>Ritmo actual</small><b>${T.ritmo ? esc(nf.format(T.ritmo)) + " TM/h" : "—"}</b></div>
+      <div><small>Ritmo necesario</small><b>${necesario ? esc(nf.format(necesario)) + " TM/h" : "—"}</b></div>
+      <button type="button" class="exprint" onclick="window.print()">Imprimir / PDF</button>
+    </div>`;
   // 1. Cifras grandes
   $("#exKpis").innerHTML = [
     ["Descargado", `${ntm.format(T.desc)} TM`, `${nf1.format(T.pct * 100)}% de ${ntm.format(T.asig)} TM`, "pri"],
@@ -120,6 +171,45 @@ function renderEjecutivo() {
         `<div class="exk${c ? " " + c : ""}"><span>${esc(l)}</span><b>${esc(v)}</b><small>${esc(s)}</small></div>`
     )
     .join("");
+  // Conclusiones automáticas
+  {
+    const porU = {};
+    for (const v of sal) {
+      const k = norm(v.placa) || norm(v.piloto);
+      const u = porU[k] || (porU[k] = { placa: v.placa, tm: 0, n: 0 });
+      u.tm += v.tm;
+      u.n++;
+    }
+    const top = Object.values(porU).sort((a, b) => b.tm - a.tm)[0];
+    const h3 =
+        sal.filter(v => v.hora > E.fin - 3 * HORA).reduce((a, v) => a + v.tm, 0) /
+        Math.min(3, Math.max(0.5, E.ventana / HORA)),
+      gen = E.tmhBruto,
+      sube = h3 >= gen;
+    const tramo = [0, 0];
+    for (const v of sal) tramo[v.hora < E.ini + E.ventana / 2 ? 0 : 1] += v.tm;
+    const ins = [
+      ["Mejor unidad", top ? top.placa : "—", top ? `${ntm.format(top.tm)} TM en ${top.n} viajes` : ""],
+      [
+        "Tendencia",
+        `${sube ? "▲" : "▼"} ${nf.format(h3)} TM/h`,
+        `últimas 3 h contra ${nf.format(gen)} TM/h de promedio`,
+        sube ? "ok" : "mal",
+      ],
+      ["Primera mitad / segunda", `${ntm.format(tramo[0])} / ${ntm.format(tramo[1])} TM`, "de la ventana de operación"],
+      [
+        "Para terminar",
+        T.rest > 0 ? `${nf.format(Math.ceil(T.rest / (prom || 1) - 1e-9))} viajes` : "Listo",
+        T.rest > 0 ? `${ntm.format(T.rest)} TM pendientes` : "descarga completa",
+      ],
+    ];
+    $("#exIns").innerHTML = ins
+      .map(
+        ([l, v, s, c]) =>
+          `<div class="exi${c ? " " + c : ""}"><span>${esc(l)}</span><b>${esc(v)}</b><small>${esc(s)}</small></div>`
+      )
+      .join("");
+  }
   // 2. Descarga por hora (cada hora del primer al último viaje)
   const h0 = Math.floor(E.ini / HORA) * HORA,
     h1 = Math.floor(E.fin / HORA) * HORA,
@@ -136,9 +226,10 @@ function renderEjecutivo() {
   const mxH = Math.max(...horas.map(x => x.tm), 1),
     mejor = horas.reduce((a, x) => (x.tm > a.tm ? x : a), horas[0]),
     cada = horas.length > 16 ? Math.ceil(horas.length / 12) : 1;
+  const promH = horas.reduce((a, x) => a + x.tm, 0) / horas.length;
   $("#exHoraNota").textContent = `Mejor hora: ${hm(mejor.h)} con ${ntm.format(mejor.tm)} TM`;
   $("#exHora").innerHTML =
-    `<div class="exbars" style="--n:${horas.length}">` +
+    `<div class="exbars" style="--n:${horas.length}"><div class="exavg" style="bottom:calc(20px + (100% - 20px) * ${(promH / mxH).toFixed(4)})"><span>Promedio ${esc(nf.format(promH))} TM/h</span></div>` +
     horas
       .map(
         (x, i) =>

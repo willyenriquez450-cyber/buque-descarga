@@ -51,14 +51,22 @@ estado("Guardado en este equipo");
   ultimoCompartido = valido(enLinea) ? enLinea.t || 0 : 0;
   // Se lee directo de GitHub (al instante después de publicar). Con ETag: si no cambió,
   // GitHub contesta 304 y no gasta el límite de consultas. Si falla, se lee la copia de la página.
-  let etag = "";
+  // Quien solo mira (sin llave) tiene 60 consultas por hora a GitHub: consulta GitHub cada 2 min
+  // y entre medio lee la copia publicada de la página (sin límite). Así el link sirve para todos.
+  let etag = "",
+    ultimaApi = Date.now(),
+    apiBloqueada = 0;
   const leerVivo = async () => {
+    if (!ghTok() && (Date.now() - ultimaApi < 120e3 || Date.now() < apiBloqueada)) return await leer();
+    ultimaApi = Date.now();
     try {
       const h = { Accept: "application/vnd.github.raw+json" };
       if (etag) h["If-None-Match"] = etag;
       if (ghTok()) h.Authorization = "Bearer " + ghTok();
       const r = await fetch(GH.api + "?ref=" + GH.rama, { headers: h, cache: "no-store" });
       if (r.status === 304) return null;
+      if (r.status === 403 || r.status === 429)
+        apiBloqueada = (+r.headers.get("X-RateLimit-Reset") || 0) * 1000 || Date.now() + 15 * 60e3;
       if (r.ok) {
         etag = r.headers.get("ETag") || "";
         return await r.json();
