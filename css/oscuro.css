@@ -444,3 +444,11 @@ html.oscuro .est.t {
 html.oscuro .ut tr:has(.est.t) {
   border-left-color: #5b9bff !important;
 }
+html.oscuro .fcd.sube,
+html.oscuro .fc.in {
+  color: #34d399;
+}
+html.oscuro .fcd.baja,
+html.oscuro .fc.out {
+  color: #f87171;
+}

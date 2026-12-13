@@ -463,8 +463,68 @@ function renderEjecutivo() {
       )
       .join("") +
     `</tbody><tfoot><tr><td colspan="2">Total</td>${diasAsc.map(d => `<td class="n">${sal.filter(v => gt(v.hora).dia === d).length}</td>`).join("")}<td class="n"><b>${sal.length}</b></td><td class="n">${esc(ntm.format(T.desc))}</td><td class="n">${esc(nf2.format(prom))}</td><td class="n">${U.vuelta ? esc(dur(U.vuelta)) : "—"}</td></tr></tfoot></table></div>`;
+  renderFlotaComp(sal);
   renderDemoras(E);
   renderComparar();
+}
+// ---------- Flota: con cuántas unidades empezó y terminó cada transporte ----------
+// Inicio = unidades que salieron en las primeras 4 h de la operación.
+// Final = unidades que salieron en las últimas 4 h (hasta el último viaje del arrastre).
+function renderFlotaComp(sal) {
+  const box = $("#exFlota");
+  if (!box) return;
+  if (!sal.length) {
+    box.innerHTML = `<p class="exnota">Todavía no hay viajes para comparar.</p>`;
+    return;
+  }
+  const VENT = 4 * HORA,
+    t0 = Math.min(...sal.map(v => v.hora)),
+    t1 = Math.max(...sal.map(v => v.hora)),
+    corta = t1 - t0 < 2 * VENT; // operación corta: se parte a la mitad para no contar dos veces lo mismo
+  const finIni = corta ? t0 + (t1 - t0) / 2 : t0 + VENT,
+    iniFin = corta ? finIni : t1 - VENT;
+  const porT = {};
+  for (const v of sal) {
+    const t = String(v.transporte || "—").trim(),
+      k = norm(v.placa) || norm(v.piloto),
+      o = porT[t] || (porT[t] = { t, ini: new Map(), fin: new Map(), todas: new Map() });
+    const u = { placa: v.placa, piloto: v.piloto };
+    o.todas.set(k, u);
+    if (v.hora < finIni || (corta && v.hora === finIni)) o.ini.set(k, u);
+    if (v.hora >= iniFin) o.fin.set(k, u);
+  }
+  const lista = Object.values(porT).sort((a, b) => b.todas.size - a.todas.size);
+  const nom = u => conNum(u.placa) || u.piloto || "—";
+  const chips = (m, cls) =>
+    m.length
+      ? m.map(u => `<span class="fc ${cls}">${esc(nom(u))}</span>`).join("")
+      : `<span class="fc nada">Ninguna</span>`;
+  const tot = { ini: 0, fin: 0, todas: 0 };
+  const filas = lista
+    .map(o => {
+      const salieron = [...o.ini].filter(([k]) => !o.fin.has(k)).map(([, u]) => u),
+        entraron = [...o.fin].filter(([k]) => !o.ini.has(k)).map(([, u]) => u),
+        d = o.fin.size - o.ini.size;
+      tot.ini += o.ini.size;
+      tot.fin += o.fin.size;
+      tot.todas += o.todas.size;
+      const mx = Math.max(o.ini.size, o.fin.size, 1);
+      return `<div class="fcrow">
+        <div class="fct"><span class="sw" style="background:${colorTrans(o.t)}"></span><b>${esc(o.t)}</b><small>${nf.format(o.todas.size)} unidades trabajaron en total</small></div>
+        <div class="fcbars">
+          <div><span>Empezó</span><i style="--w:${(o.ini.size / mx) * 100}%"></i><b>${o.ini.size}</b></div>
+          <div class="f"><span>Terminó</span><i style="--w:${(o.fin.size / mx) * 100}%"></i><b>${o.fin.size}</b></div>
+        </div>
+        <div class="fcd ${d > 0 ? "sube" : d < 0 ? "baja" : ""}">${d > 0 ? "▲ +" + d : d < 0 ? "▼ " + d : "= 0"}<small>${d > 0 ? "entraron más" : d < 0 ? "salieron" : "igual"}</small></div>
+        <div class="fcl"><div><small>Ya no salieron al final</small>${chips(salieron, "out")}</div><div><small>Entraron después</small>${chips(entraron, "in")}</div></div>
+      </div>`;
+    })
+    .join("");
+  box.innerHTML =
+    `<div class="fcres"><div class="exk"><span>Empezaron</span><b>${nf.format(tot.ini)}</b><small>${esc(corta ? "primera mitad de la operación" : "primeras 4 h")} · desde ${esc(hm(t0))}</small></div>` +
+    `<div class="exk"><span>Terminaron</span><b>${nf.format(tot.fin)}</b><small>${esc(corta ? "segunda mitad" : "últimas 4 h")} · hasta ${esc(hm(t1))}</small></div>` +
+    `<div class="exk"><span>Trabajaron en total</span><b>${nf.format(tot.todas)}</b><small>unidades distintas de tus listados</small></div></div>` +
+    filas;
 }
 // ---------- Demoras ----------
 function renderDemoras(E) {

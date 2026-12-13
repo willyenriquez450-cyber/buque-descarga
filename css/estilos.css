@@ -5058,3 +5058,136 @@ body.ci-on {
   font-size: 13px;
   border-radius: 999px;
 }
+
+/* ===== Flota: unidades al inicio y al final por transporte ===== */
+.fcres {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 4px 0 14px;
+}
+.fcrow {
+  display: grid;
+  grid-template-columns: minmax(160px, 1.1fr) minmax(200px, 1.6fr) 90px;
+  gap: 10px 18px;
+  align-items: center;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.fct {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 8px;
+  align-items: center;
+}
+.fct small {
+  grid-column: 2;
+  color: var(--mut);
+  font-size: 12px;
+}
+.fcbars > div {
+  display: grid;
+  grid-template-columns: 62px 1fr 34px;
+  gap: 8px;
+  align-items: center;
+  font-size: 12.5px;
+  color: var(--mut);
+}
+.fcbars > div + div {
+  margin-top: 6px;
+}
+.fcbars i {
+  display: block;
+  height: 12px;
+  border-radius: 999px;
+  background:
+    linear-gradient(90deg, var(--blue2), var(--blue)) left / var(--w) 100% no-repeat,
+    var(--panel2);
+}
+.fcbars .f i {
+  background:
+    linear-gradient(90deg, #c9781f, var(--acc)) left / var(--w) 100% no-repeat,
+    var(--panel2);
+}
+.fcbars b {
+  color: var(--ink);
+  font:
+    700 16px "Barlow Condensed",
+    sans-serif;
+  text-align: right;
+}
+.fcd {
+  display: grid;
+  justify-items: end;
+  font:
+    700 20px "Barlow Condensed",
+    sans-serif;
+  color: var(--mut);
+}
+.fcd small {
+  font:
+    500 11px Barlow,
+    sans-serif;
+}
+.fcd.sube {
+  color: #15804c;
+}
+.fcd.baja {
+  color: #c0392b;
+}
+.fcl {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 18px;
+}
+.fcl small {
+  display: block;
+  color: var(--mut);
+  font-size: 11.5px;
+  margin-bottom: 4px;
+}
+.fc {
+  display: inline-block;
+  font-size: 12px;
+  padding: 2px 8px;
+  margin: 0 4px 4px 0;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel2);
+}
+.fc.out {
+  border-color: rgba(192, 57, 43, 0.35);
+  color: #b03a2e;
+}
+.fc.in {
+  border-color: rgba(21, 128, 76, 0.35);
+  color: #15804c;
+}
+.fc.nada {
+  color: var(--mut);
+}
+@media (max-width: 700px) {
+  .fcres {
+    grid-template-columns: 1fr 1fr;
+  }
+  .fcres .exk:last-child {
+    grid-column: span 2;
+  }
+  .fcrow {
+    grid-template-columns: 1fr auto;
+  }
+  .fcbars {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .fcl {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .anim .fcbars i {
+    animation: crecerH 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    transform-origin: left;
+  }
+}
