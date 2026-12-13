@@ -724,6 +724,22 @@
     }
     return { viajes, faltan, conCircuito: m.entrada != null || viajes.some(v => v.sinPeso) };
   }
+  // Algunos sistemas sacan el arrastre en hora UTC (6 h adelante de Guatemala).
+  // Si los viajes quedan después de la hora en que se cargó el arrastre, se corrigen
+  // restando la diferencia de zona horaria. Devuelve lo que se restó (ms) o 0.
+  function corregirHoras(viajes, ref) {
+    const hs = viajes.map(v => v.hora).filter(Boolean);
+    if (!hs.length || !ref) return 0;
+    const max = Math.max(...hs),
+      zona = new Date(max).getTimezoneOffset() * 6e4,
+      margen = 15 * 6e4;
+    if (max <= ref + margen || zona <= 0 || max - zona > ref + margen) return 0;
+    for (const v of viajes) {
+      if (v.hora) v.hora -= zona;
+      if (v.entrada) v.entrada -= zona;
+    }
+    return zona;
+  }
   function cargarViajes(res, origen) {
     if (!res.viajes.length) {
       toast(
@@ -741,6 +757,7 @@
     }
     const agregar = $("#agregar").checked && !S.muestra;
     let nuevos = res.viajes;
+    const corrida = corregirHoras(nuevos, Date.now());
     if (agregar) {
       const clave = v =>
         v.boleta ? "b" + norm(v.boleta).replace(/^0+/, "") : `${norm(v.transporte)}|${norm(v.placa)}|${v.hora}|${v.tm}`;
@@ -767,7 +784,8 @@
     const sal = nuevos.filter(v => v.tm > 0);
     toast(
       `${origen}: ${sal.length} viajes, ${nf1.format(sal.reduce((a, v) => a + v.tm, 0))} TM` +
-        (res.faltan.length ? ` · faltó: ${res.faltan.join(", ")}` : "")
+        (res.faltan.length ? ` · faltó: ${res.faltan.join(", ")}` : "") +
+        (corrida ? ` · horas pasadas a hora de Guatemala (−${corrida / 3600e3} h)` : "")
     );
   }
 
@@ -2978,6 +2996,7 @@
           S.historial = S.historial || [];
           S.viajes = S.viajes || [];
           S.buque.capBodegas = S.buque.capBodegas || [];
+          if (S.arrastre && S.arrastre.actualizado) corregirHoras(S.viajes || [], S.arrastre.actualizado);
           fechaSel = null;
           bloqueSel = null;
           render(true);
@@ -2991,6 +3010,11 @@
     S.viajes = S.viajes || [];
     S.arrastre = S.arrastre || { actualizado: Date.now(), conCircuito: false };
     S.buque.capBodegas = S.buque.capBodegas || [];
+    // Arrastres guardados con hora UTC: se corrigen al abrir
+    if (S.arrastre.actualizado && corregirHoras(S.viajes, S.arrastre.actualizado)) {
+      guardarLocal();
+      if (ghTok()) programarGuardado();
+    }
     fechaSel = null; // la fecha y el bloque se toman de los datos cargados, no de los de ejemplo
     bloqueSel = null;
     render(true);
