@@ -229,7 +229,7 @@ function renderGerente(T) {
   const tmProm = sal.length ? sal.reduce((a, v) => a + v.tm, 0) / sal.length : 0;
   const viajesFaltan =
     tmProm && T.rest > 0
-      ? `<div class="mo"><b>${nf.format(Math.ceil(T.rest / tmProm - 1e-9))} viajes</b><span>faltan aprox. · ${ntm.format(T.rest)} TM ÷ ${ntm.format(tmProm)} TM por viaje = ${nf2.format(T.rest / tmProm)}</span></div>`
+      ? `<div class="mo"><b>${nf.format(Math.ceil(T.rest / tmProm - 1e-9))} viajes</b><span>faltan para terminar</span></div>`
       : "";
   if (!meta) {
     $("#metaOut").innerHTML =
