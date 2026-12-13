@@ -12,10 +12,10 @@
    - Excel: importar (SheetJS) y exportar reporte (ExcelJS, ver reporte.js).
 
    Secciones
-   Utilidades · Regiones · Datos de ejemplo · Transportes y pilotos ·
-   Arrastre → proveedores · Leer arrastre · Cálculos · Pintar pantalla ·
-   Historial de buques · Panel del gerente · Guardar · Compartir ·
-   Eventos · Excel (importar / exportar) · Inicio
+   Utilidades · Regiones · Datos de ejemplo · Estado · Viajes que cuentan ·
+   Transportes y pilotos · Arrastre → proveedores · Leer arrastre · Cálculos ·
+   Pintar pantalla · Historial de buques · Panel del gerente · Guardar ·
+   Compartir · Eventos · Excel (importar / exportar) · Inicio
    ========================================================= */
 {
   // ---------- Utilidades ----------
@@ -351,6 +351,7 @@
     return S;
   }
 
+  // ---------- Estado de la página ----------
   let S = ejemplo();
   let ultimoCompartido = 0, // hora (t) de los últimos datos compartidos que ya tenemos
     sinPublicar = false; // hay cambios de este equipo esperando a publicarse
@@ -376,6 +377,7 @@
   };
   const prod = id => S.productos.find(p => p.id === id) || { nombre: "Sin producto", color: "#777" };
   const nBodegas = () => Math.max(1, Math.min(9, Math.round(num(S.buque.bodegas)) || 1));
+  // ---------- Viajes que cuentan: solo tus listados y su transporte ----------
   // Solo cuentan los viajes de las placas/pilotos de tus listados (si hay listados y está activado)
   const hayListados = () => (S.transportes || []).some(t => t.pilotos && t.pilotos.length);
   const filtrando = () => hayListados(); // con listados, solo cuentan tus pilotos

@@ -26,7 +26,7 @@ el ritmo, las alertas y la hora estimada de fin. Importa y exporta Excel.
 | Ventana | Qué muestra |
 |---|---|
 | **Resumen** | Buque animado (cielo según la hora, grúas trabajando de B1 a B4), % descargado, cifras clave, alertas de unidades fuera de operación, semáforo por transporte, meta de fin y arrastre general. |
-| **Unidades** | Unidades en circuito por bloque de 4 horas, número de unidad (#N) según el listado, estado (en circuito, adentro sin cerrar peso, fuera), resumen por transporte y bitácora. |
+| **Unidades** | Unidades en circuito por bloque de 4 horas, número de unidad (#N) según el listado, estado (en circuito, adentro sin cerrar peso, fuera), total de TM, y con **Ver detalle** cada salida con su hora, sus TM y la vuelta aprox. Resumen por transporte y bitácora. |
 | **Avance** | Avance por producto y por bodega, e historial de buques terminados. |
 | **Configuración** | Proveedores, transportes con sus listados de pilotos, datos del buque, bodegas con producto y productos. |
 
@@ -37,6 +37,13 @@ Otras funciones:
 - **Historial de buques**: al terminar un buque se guarda su resumen y todos sus viajes.
 - **Compartir**: lo que se carga en el equipo principal lo ven todos los que abren el link.
 - **Deshacer** los últimos 30 cambios.
+
+Reglas de cálculo:
+
+- Solo cuentan los viajes cuyas placas están en tus listados **y** que en el arrastre vienen con el mismo transporte del listado. Una placa nueva de un transporte listado sale en Alertas con el botón **+ Agregar**.
+- Las TM se muestran con el dato exacto del arrastre (sin redondear).
+- Todas las horas son de Guatemala, en 24 h con a. m. / p. m. (05:21 a. m., 13:00 p. m.). Si el arrastre trae horas en UTC, se corrigen solas.
+- **Fin estimado** = hora del último arrastre + TM que faltan ÷ ritmo de las últimas 3 h. Solo cambia al pegar un arrastre nuevo.
 
 ## Estructura del proyecto
 
