@@ -206,10 +206,17 @@ function renderEjecutivo() {
     </div>
     <div class="exh-c"><svg viewBox="0 0 130 130" aria-label="Avance ${esc(nf1.format(T.pct * 100))}%"><circle cx="65" cy="65" r="${R}" class="bg"/><circle cx="65" cy="65" r="${R}" class="fg" stroke-dasharray="${(CIR * T.pct).toFixed(1)} ${CIR.toFixed(1)}" transform="rotate(-90 65 65)"/></svg><div><b>${esc(nf1.format(T.pct * 100))}%</b><small>descargado</small></div></div>
     <div class="exh-r">
-      <div><small>Fin estimado</small><b>${T.eta ? esc(diaHora(T.eta)) : "—"}</b></div>
+      ${
+        T.asig && T.rest <= 0 && T.ultima
+          ? `<div><small>Terminó (último viaje)</small><b>${esc(diaHora(T.ultima))}</b></div>
+      <div><small>Hora meta</small><b>${meta ? esc(diaHora(meta)) : "—"}</b></div>
+      <div><small>Ritmo de la descarga</small><b>${E.fin - E.ini > 0.25 * HORA ? esc(nf.format(T.desc / ((E.fin - E.ini) / HORA))) + " TM/h" : "—"}</b></div>
+      <div><small>Duración</small><b>${esc(dur(E.fin - E.ini))}</b></div>`
+          : `<div><small>Fin estimado</small><b>${T.eta ? esc(diaHora(T.eta)) : "—"}</b></div>
       <div><small>Hora meta</small><b>${meta ? esc(diaHora(meta)) : "—"}</b></div>
       <div><small>Ritmo actual</small><b>${T.ritmo ? esc(nf.format(T.ritmo)) + " TM/h" : "—"}</b></div>
-      <div><small>Ritmo necesario</small><b>${necesario ? esc(nf.format(necesario)) + " TM/h" : "—"}</b></div>
+      <div><small>Ritmo necesario</small><b>${necesario ? esc(nf.format(necesario)) + " TM/h" : "—"}</b></div>`
+      }
       <button type="button" class="exprint" data-cierre>Reporte de cierre (PDF)</button>
     </div>`;
   // 1. Cifras grandes

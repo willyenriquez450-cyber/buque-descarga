@@ -172,6 +172,13 @@ function render(todo = true) {
   $("#fRest").textContent = ntm.format(T.rest) + " TM";
   $("#fCirc").textContent = nf.format(T.circ);
   $("#fEta").textContent = eta;
+  // Ya terminado: la barra fija dice cuántas trabajaron y a qué hora terminó
+  {
+    const fin = !!T.asig && T.rest <= 0 && !!T.ultima;
+    $("#fCirc").nextElementSibling.textContent = fin ? "trabajaron" : "en circuito";
+    if (fin) $("#fEta").textContent = hm(T.ultima);
+    $("#fEta").nextElementSibling.textContent = fin ? "terminó" : "fin estimado";
+  }
   if (!render.yaAnimo) {
     render.yaAnimo = true;
     animarCifras([...document.querySelectorAll("#kpis .kpi b, #regiones b")]);
@@ -278,6 +285,15 @@ function reloj() {
     }) + ampm(d);
   const f = d.toLocaleDateString("es-GT", { timeZone: ZONA, weekday: "long", day: "numeric", month: "long" });
   el.querySelector("span").textContent = f.charAt(0).toUpperCase() + f.slice(1);
+  // Saludo según la hora de Guatemala (se ve en el tema Cristal)
+  const h = +d.toLocaleString("en-US", { timeZone: ZONA, hour: "numeric", hourCycle: "h23" }) % 24,
+    sal = $("#saludo");
+  if (sal)
+    sal.textContent =
+      (h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches") +
+      ", equipo TAGSA · " +
+      f.charAt(0).toUpperCase() +
+      f.slice(1);
 }
 setInterval(reloj, 15000);
 setTimeout(reloj, 0);

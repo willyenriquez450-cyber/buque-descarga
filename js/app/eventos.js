@@ -361,16 +361,31 @@ $("#fiProv").addEventListener("change", async e => {
   }
 });
 // ---------- Modo oscuro (sala de control) / modo claro ----------
+// Temas: Cristal (vidrio y vino), Oscuro (sala de control) y Claro. El botón pasa de uno a otro.
+const TEMAS = ["cristal", "oscuro", "claro"],
+  NOM_TEMA = { cristal: "Cristal", oscuro: "Oscuro", claro: "Claro" };
+const temaAct = () => TEMAS.find(t => document.documentElement.classList.contains(t)) || "cristal";
 function pintarTema() {
-  const o = document.documentElement.classList.contains("oscuro");
-  $("#temaBtn span").textContent = o ? "Modo claro" : "Modo oscuro";
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", o ? "#060b13" : "#0b1d33");
+  const t = temaAct();
+  $("#temaBtn span").textContent = "Tema: " + NOM_TEMA[t];
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute("content", { cristal: "#071a30", oscuro: "#060b13", claro: "#0b1d33" }[t]);
 }
 $("#temaBtn").onclick = () => {
-  const o = document.documentElement.classList.toggle("oscuro");
+  const t = TEMAS[(TEMAS.indexOf(temaAct()) + 1) % TEMAS.length],
+    h = document.documentElement;
+  h.classList.remove(...TEMAS);
+  h.classList.add(t);
   try {
-    localStorage.setItem("tagsa-tema", o ? "oscuro" : "claro");
+    localStorage.setItem("tagsa-tema", t);
   } catch (e) {}
   pintarTema();
+  dibujar();
 };
 pintarTema();
+// La entrada con el logo sale una vez por visita
+try {
+  sessionStorage.setItem("tagsa-intro", "1");
+} catch (e) {}
+setTimeout(() => $("#intro")?.remove(), 2300);

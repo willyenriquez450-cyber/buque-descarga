@@ -1,0 +1,622 @@
+/* =========================================================
+   cristal.css · Tema "Cristal" del tablero TAGSA
+   Vidrio esmerilado sobre un fondo frío claro, con el azul marino y el naranja del logo, tarjetas redondas
+   y menú de píldoras. Se activa con la clase "cristal" en <html>.
+   1. Colores y fondo   2. Superficies (generado de estilos.css)
+   3. Vidrio y piezas a mano   4. Gráficas   5. Entrada animada
+   ========================================================= */
+/* 1. Colores y fondo */
+html.cristal {
+  color-scheme: light;
+  --bg: #e3ebf4;
+  --sky: transparent;
+  --panel: rgba(255, 255, 255, 0.46);
+  --panel2: rgba(255, 255, 255, 0.34);
+  --line: rgba(255, 255, 255, 0.62);
+  --ink: #0b1d33;
+  --mut: #5c6b80;
+  --neg: #0b1d33;
+  --blue: #1b4c86;
+  --blue2: #1f5aa6;
+  --vino: #12355e;
+  --vino2: #2a6cb4;
+  --acc: #e5842f;
+  --acc2: #a9551a;
+  --sh: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 12px 34px rgba(11, 29, 51, 0.12);
+}
+html.cristal body {
+  background: var(--bg);
+  color: var(--ink);
+}
+html.cristal body::before {
+  content: "";
+  position: fixed;
+  inset: -10%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(40% 35% at 15% 20%, rgba(42, 108, 180, 0.35), transparent 70%),
+    radial-gradient(35% 40% at 85% 15%, rgba(229, 132, 47, 0.22), transparent 70%),
+    radial-gradient(45% 40% at 70% 80%, rgba(18, 53, 94, 0.3), transparent 70%),
+    radial-gradient(40% 35% at 20% 85%, rgba(190, 210, 232, 0.8), transparent 70%),
+    linear-gradient(160deg, #eef3f8, #d6e2ef 50%, #b9cbe0);
+  filter: blur(30px) saturate(1.1);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html.cristal body::before {
+    animation: flotar 26s ease-in-out infinite alternate;
+  }
+  @keyframes flotar {
+    to {
+      transform: translate(3%, -2%) scale(1.06) rotate(2deg);
+    }
+  }
+}
+/* 2. Superficies que en claro son blancas */
+html.cristal .hero {
+  background-color: var(--panel);
+}
+html.cristal .hero h1 {
+  color: var(--ink);
+}
+html.cristal .kpi {
+  background-color: var(--panel);
+}
+html.cristal button,
+html.cristal .btn {
+  background-color: var(--panel);
+}
+html.cristal .card h2,
+html.cristal .arrrow h2 {
+  color: var(--ink);
+}
+html.cristal input,
+html.cristal select {
+  background-color: var(--panel);
+}
+html.cristal textarea {
+  background-color: var(--panel);
+}
+html.cristal .reg.on {
+  background-color: var(--panel);
+}
+html.cristal .reloj b {
+  color: var(--ink);
+}
+html.cristal .hb {
+  background-color: var(--panel);
+}
+html.cristal .hn b {
+  color: var(--ink);
+}
+@media (max-width: 700px) {
+  html.cristal #menuActs {
+    background-color: var(--panel);
+  }
+}
+html.cristal .fn b {
+  color: var(--ink);
+}
+html.cristal .tabs {
+  background-color: var(--panel);
+}
+html.cristal .pc {
+  background-color: var(--panel);
+}
+html.cristal .pc b {
+  color: var(--ink);
+}
+html.cristal .pc.x {
+  background-color: var(--panel);
+}
+@media (max-width: 700px) {
+  html.cristal .ut tr {
+    background-color: var(--panel);
+  }
+}
+@media (max-width: 700px) {
+  html.cristal .ut tr:has(.est.f) {
+    border-color: var(--line);
+  }
+}
+html.cristal .tab .bd,
+html.cristal .tab .bd.r {
+  background-color: var(--panel);
+}
+html.cristal .kpi:first-child b {
+  color: var(--ink);
+}
+html.cristal .al li {
+  background-color: var(--panel);
+}
+html.cristal .pc.x {
+  background-color: var(--panel);
+}
+html.cristal .slot {
+  background-color: var(--panel);
+}
+html.cristal .dlg {
+  background-color: var(--panel);
+}
+html.cristal .pc .pcadd {
+  background-color: var(--panel);
+}
+html.cristal .sres div {
+  border-color: var(--line);
+}
+html.cristal body {
+  background-color: var(--panel);
+}
+html.cristal .card,
+html.cristal .gcard {
+  border-color: var(--line);
+}
+html.cristal .excomp tr.act td {
+  background-color: var(--panel);
+}
+html.cristal .avisob {
+  background-color: var(--panel);
+  color: var(--ink);
+}
+html.cristal #byp .bar,
+html.cristal #byb .bar {
+  background-color: var(--panel);
+}
+html.cristal #byp .row small,
+html.cristal #byb .row small {
+  color: var(--ink);
+}
+html.cristal .cols.c6 b {
+  color: var(--ink);
+}
+@media (max-width: 700px) {
+  html.cristal .ut td.c-m {
+    background-color: var(--panel);
+  }
+}
+@media (max-width: 700px) {
+  html.cristal .ut td.c-m,
+  html.cristal .ut td.c-m b {
+    color: var(--ink);
+  }
+}
+/* 3. Vidrio y piezas a mano */
+html.cristal .hero,
+html.cristal .tabs,
+html.cristal .card,
+html.cristal .gcard,
+html.cristal .fija,
+html.cristal .arrbar {
+  background: var(--panel) !important;
+  border: 1px solid var(--line) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  backdrop-filter: blur(22px) saturate(1.4);
+  box-shadow: var(--sh) !important;
+}
+html.cristal .card,
+html.cristal .gcard {
+  border-radius: 24px;
+}
+html.cristal .hero {
+  border-radius: 0 0 28px 28px;
+  border-top: 0 !important;
+}
+html.cristal .stats {
+  background: transparent;
+  border: 0;
+}
+html.cristal .card > h2::before,
+html.cristal .card > .head > h2::before,
+html.cristal .gcard h2::before,
+html.cristal .card > .head > div > h2::before {
+  background: linear-gradient(180deg, var(--vino2), var(--vino));
+}
+html.cristal .logo {
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.85);
+}
+html.cristal .tag {
+  background: rgba(255, 255, 255, 0.55);
+  border-color: var(--line);
+}
+html.cristal .sub,
+html.cristal .note,
+html.cristal small {
+  color: var(--mut);
+}
+/* Saludo como en el video */
+.saludo {
+  display: none;
+}
+html.cristal .saludo {
+  display: block;
+  margin: 0 0 2px;
+  font:
+    600 13px Barlow,
+    sans-serif;
+  letter-spacing: 0.02em;
+  color: var(--vino);
+}
+/* Menú de píldoras: la pestaña abierta es una píldora blanca */
+html.cristal .tabs {
+  border-radius: 999px;
+  margin: 10px auto 0;
+  width: min(1240px, calc(100% - 2 * clamp(12px, 3vw, 32px)));
+  position: sticky;
+}
+html.cristal .tl {
+  padding-block: 6px;
+}
+html.cristal .tab {
+  border-radius: 999px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink);
+}
+html.cristal .tab svg {
+  color: var(--mut);
+}
+html.cristal .tab[aria-selected="true"] {
+  background: #fff !important;
+  color: var(--ink) !important;
+  border-color: #fff !important;
+  box-shadow: 0 6px 18px rgba(11, 29, 51, 0.14) !important;
+}
+html.cristal .tab[aria-selected="true"] svg {
+  color: var(--vino) !important;
+}
+html.cristal .tab[aria-selected="true"] small {
+  color: var(--mut) !important;
+}
+html.cristal .tab[aria-selected="true"]::after {
+  display: none;
+}
+html.cristal .tab .bd,
+html.cristal .tab .bd.r {
+  background: var(--vino);
+  color: #fff;
+  border-color: var(--vino);
+}
+html.cristal .fija {
+  border-radius: 999px;
+}
+/* Banda de avance: tarjeta azul marino del logo */
+html.cristal .stats > .wrap {
+  border-radius: 28px;
+  background:
+    radial-gradient(90% 140% at 100% 0%, rgba(229, 132, 47, 0.28), transparent 55%),
+    linear-gradient(135deg, #071a30 0%, #12355e 50%, #1f5aa6 100%);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.25) inset,
+    0 18px 40px rgba(18, 53, 94, 0.35);
+}
+html.cristal .stats .kpis {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.18);
+  border-radius: 20px;
+}
+html.cristal .stats .kpi {
+  background: rgba(255, 255, 255, 0.08);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+html.cristal .stats .prog .pct,
+html.cristal .stats .kpi:first-child b {
+  color: #f5b15e;
+}
+html.cristal .stats .track i {
+  background: linear-gradient(90deg, #e5842f, #f5b15e);
+}
+html.cristal .stats.listo .prog .pct {
+  color: #b8f5d8;
+}
+/* Tarjetas de cifras (Indicadores, mapa de calor, ranking): vidrio claro */
+html.cristal .exk,
+html.cristal .exi,
+html.cristal .hmk,
+html.cristal .unums > div,
+html.cristal .slot {
+  background: rgba(255, 255, 255, 0.5) !important;
+  border: 1px solid rgba(255, 255, 255, 0.7) !important;
+  border-radius: 20px;
+  box-shadow: 0 8px 22px rgba(11, 29, 51, 0.08);
+}
+html.cristal .unums {
+  background: transparent !important;
+  border: 0 !important;
+  gap: 10px;
+}
+html.cristal .unums > div b,
+html.cristal .unums .on b {
+  color: var(--vino) !important;
+}
+html.cristal .unums > div span {
+  color: var(--mut) !important;
+}
+html.cristal .exhero {
+  border-radius: 28px;
+  background:
+    radial-gradient(90% 140% at 100% 0%, rgba(229, 132, 47, 0.3), transparent 55%),
+    linear-gradient(135deg, #071a30 0%, #12355e 50%, #1f5aa6 100%);
+  box-shadow: 0 18px 40px rgba(18, 53, 94, 0.3);
+}
+html.cristal .exhero::after {
+  background: linear-gradient(90deg, #e5842f, #f5b15e 60%, transparent);
+}
+html.cristal .exsub {
+  background: rgba(255, 255, 255, 0.4);
+  border-radius: 999px;
+  padding: 4px;
+  border: 1px solid var(--line);
+}
+html.cristal .exsub button {
+  border-radius: 999px;
+  background: transparent;
+  border-color: transparent;
+}
+html.cristal .exsub button[aria-selected="true"] {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 6px 16px rgba(11, 29, 51, 0.12);
+}
+html.cristal .exsub button[aria-selected="true"] small {
+  color: var(--mut);
+}
+/* Botones */
+html.cristal button,
+html.cristal .btn {
+  border-radius: 999px;
+  border-color: rgba(255, 255, 255, 0.7);
+  background-color: rgba(255, 255, 255, 0.55);
+  color: var(--ink);
+}
+html.cristal button.pri,
+html.cristal .btn.pri,
+html.cristal .pri,
+html.cristal .exprint {
+  background: #0b1d33 !important;
+  border-color: #0b1d33 !important;
+  color: #fff !important;
+}
+html.cristal input,
+html.cristal select,
+html.cristal textarea {
+  background: rgba(255, 255, 255, 0.6);
+  border-color: rgba(255, 255, 255, 0.8);
+  border-radius: 14px;
+  color: var(--ink);
+}
+/* Unidades en el cel */
+html.cristal .ut tr {
+  background: rgba(255, 255, 255, 0.5);
+}
+html.cristal .ut td.c-m,
+html.cristal .sals summary {
+  background: rgba(255, 255, 255, 0.55) !important;
+}
+html.cristal .ut td {
+  border-color: rgba(255, 255, 255, 0.6);
+}
+html.cristal .ut thead th {
+  background: rgba(255, 255, 255, 0.4);
+}
+/* Alertas y avisos */
+html.cristal .al li,
+html.cristal .upd {
+  background: rgba(255, 255, 255, 0.45);
+  border-color: rgba(255, 255, 255, 0.7);
+}
+html.cristal .rkf.lider {
+  background: linear-gradient(100deg, rgba(31, 90, 166, 0.16), rgba(255, 255, 255, 0.2) 70%);
+  border-color: rgba(31, 90, 166, 0.45);
+}
+html.cristal .rkl {
+  background: var(--vino);
+  color: #fff;
+}
+html.cristal .rkb {
+  background: rgba(255, 255, 255, 0.6);
+}
+html.cristal .rkb i {
+  background: linear-gradient(90deg, #12355e, #2a6cb4);
+}
+html.cristal .rkf.lider .rkb i {
+  background: linear-gradient(90deg, #071a30, #1f5aa6);
+}
+html.cristal .hmk.pico {
+  background: linear-gradient(110deg, rgba(31, 90, 166, 0.18), rgba(255, 255, 255, 0.4) 75%) !important;
+  border-color: rgba(31, 90, 166, 0.5) !important;
+}
+html.cristal .hmk.pico b {
+  color: var(--vino);
+}
+/* 4. Gráficas en azul marino */
+html.cristal .exb i {
+  background: linear-gradient(180deg, #2a6cb4, #0b2240);
+  border-radius: 999px 999px 6px 6px;
+}
+html.cristal .exb.dem i {
+  background: repeating-linear-gradient(135deg, #12355e 0 4px, #9fbbe0 4px 7px);
+}
+html.cristal .cols i {
+  background: rgba(18, 53, 94, 0.35);
+}
+html.cristal .cols.c6 i {
+  background: linear-gradient(180deg, #2a6cb4, #0b2240) !important;
+  border-radius: 999px 999px 6px 6px;
+}
+html.cristal .cols.c6 div:last-child i {
+  background: linear-gradient(180deg, #f5b15e, #c9781f) !important;
+}
+html.cristal .cols.c6 {
+  background-image: linear-gradient(to top, rgba(18, 53, 94, 0.12) 1px, transparent 1px);
+}
+html.cristal #exCalor {
+  --hm0: rgba(255, 255, 255, 0.55);
+  --hm1: #0f2f57;
+}
+html.cristal .hmc {
+  background: rgba(255, 255, 255, 0.3);
+  border-color: rgba(255, 255, 255, 0.7);
+}
+html.cristal .exline .ln {
+  stroke: var(--vino);
+}
+html.cristal .exline .ar {
+  fill: rgba(31, 90, 166, 0.16);
+}
+html.cristal .exbar i,
+html.cristal .exr i {
+  background: linear-gradient(90deg, #12355e, #2a6cb4);
+}
+html.cristal #byp .bar i,
+html.cristal #byb .bar i {
+  background-color: #1b4c86 !important;
+}
+html.cristal .bar,
+html.cristal .exbar {
+  background: rgba(255, 255, 255, 0.55);
+}
+html.cristal .etip {
+  background: rgba(11, 29, 51, 0.92);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+html.cristal .fig {
+  border-radius: 22px;
+  overflow: hidden;
+  margin-inline: clamp(8px, 2vw, 24px);
+  margin-bottom: clamp(8px, 1.5vw, 16px);
+}
+/* 5. Entrada animada: logo y un círculo que se abre al tablero */
+.intro {
+  display: none;
+}
+html.cristal .intro {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  background: #050c16;
+  pointer-events: none;
+  animation: introSale 0.9s 1.1s cubic-bezier(0.6, 0, 0.3, 1) both;
+}
+html.cristal .intro div {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  color: #b9cbe0;
+  font:
+    600 12px Barlow,
+    sans-serif;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  animation: introLogo 1.1s ease both;
+}
+html.cristal .intro img {
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  background: #fff;
+  padding: 6px;
+  box-shadow: 0 0 40px rgba(42, 108, 180, 0.5);
+}
+@keyframes introLogo {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+    filter: blur(6px);
+  }
+}
+@keyframes introSale {
+  from {
+    clip-path: circle(150% at 50% 50%);
+  }
+  to {
+    clip-path: circle(0% at 50% 50%);
+    visibility: hidden;
+  }
+}
+html.sinintro .intro,
+html.cristal.sinintro .intro {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  html.cristal .intro {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  html.cristal .tabs {
+    border-radius: 22px;
+    width: calc(100% - 16px);
+  }
+  html.cristal .tab {
+    border-radius: 16px;
+  }
+  html.cristal .hero {
+    border-radius: 0 0 22px 22px;
+  }
+}
+
+/* Ajustes después de ver las capturas */
+html.cristal .stats small,
+html.cristal .exhero small,
+html.cristal .exhero p {
+  color: rgba(255, 255, 255, 0.72);
+}
+html.cristal .exh-c .fg {
+  stroke: #f5b15e;
+}
+html.cristal .exb i,
+html.cristal .cols.c6 i {
+  border-radius: 12px 12px 4px 4px !important;
+}
+html.cristal .sals summary,
+html.cristal .sals summary span,
+html.cristal .sals summary small {
+  color: var(--mut) !important;
+}
+html.cristal .sals summary b {
+  color: var(--vino) !important;
+}
+html.cristal .rkn {
+  background: rgba(18, 53, 94, 0.1);
+}
+html.cristal .hmc.on {
+  border-color: transparent;
+  background: color-mix(in oklab, var(--hm1) calc(var(--f) * 100%), var(--hm0));
+}
+/* Con el menú del cel abierto, el encabezado queda encima de las pestañas */
+html.cristal .hero:has(.acts.open) {
+  position: relative;
+  z-index: 40;
+}
+
+/* Naranja del logo solo para resaltar */
+html.cristal .rkl {
+  background: #e5842f;
+  color: #fff;
+}
+html.cristal .rkf.lider {
+  background: linear-gradient(100deg, rgba(229, 132, 47, 0.16), rgba(255, 255, 255, 0.25) 70%);
+  border-color: rgba(229, 132, 47, 0.55);
+}
+html.cristal .rkf.lider .rkb i {
+  background: linear-gradient(90deg, #c9781f, #f5b15e);
+}
+html.cristal .hmk.pico {
+  background: linear-gradient(110deg, rgba(229, 132, 47, 0.18), rgba(255, 255, 255, 0.4) 75%) !important;
+  border-color: rgba(229, 132, 47, 0.55) !important;
+}
+html.cristal .hmk.pico b,
+html.cristal .saludo {
+  color: #c9661a;
+}
+html.cristal .card > h2::before,
+html.cristal .card > .head > h2::before,
+html.cristal .gcard h2::before,
+html.cristal .card > .head > div > h2::before {
+  background: linear-gradient(180deg, #f5b15e, #e5842f);
+}
