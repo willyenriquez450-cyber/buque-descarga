@@ -261,7 +261,7 @@ function renderGerente(T) {
     `<div class="mo ${act >= need ? "v" : "r"}"><b>${nf.format(need)} TM/h</b><span>ritmo necesario · ahora vamos a ${nf.format(act)} TM/h</span></div>
     ${unid}
     ${viajesFaltan}
-    <div class="mo"><b>${esc(dur(horas * 3600e3))}</b><span>para la meta${porUnidad ? ` · cada unidad lleva ~${ntm.format(tmViaje)} TM por viaje y tarda ${esc(dur(vu))} en volver (~${nf1.format(porUnidad)} TM/h)` : tmViaje ? ` · cada unidad lleva ~${ntm.format(tmViaje)} TM por viaje` : ""}</span></div>`;
+    <div class="mo"><b>${esc(dur(horas * 3600e3))}</b><span>para la meta</span></div>`;
 }
 
 function renderUnidades() {
