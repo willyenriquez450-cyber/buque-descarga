@@ -395,6 +395,33 @@
       return !!pk && porPiloto.has(pk) && mismoTransporte(porPiloto.get(pk), v);
     });
   }
+  // Índice del transporte con listado al que corresponde un nombre del arrastre (o -1)
+  function listaDeTransporte(nombre) {
+    const arr = claveTransporte(nombre);
+    if (!arr) return -1;
+    return (S.transportes || []).findIndex(t => {
+      const c = claveTransporte(t.nombre);
+      return (t.pilotos || []).length && c && (c === arr || c.includes(arr) || arr.includes(c));
+    });
+  }
+  // Placas del arrastre de un transporte con listado que no están en ese listado
+  function placasNuevas() {
+    const enLista = new Set();
+    for (const t of S.transportes || []) for (const p of t.pilotos || []) if (p.placa) enLista.add(norm(p.placa));
+    const m = new Map();
+    for (const v of S.viajes || []) {
+      if (!v.placa || enLista.has(norm(v.placa))) continue;
+      const i = listaDeTransporte(v.trArr || v.transporte);
+      if (i < 0) continue;
+      const k = norm(v.placa),
+        o = m.get(k) || { i, placa: v.placa, piloto: v.piloto || "", n: 0, tm: 0, last: 0 };
+      o.n++;
+      o.tm += v.tm || 0;
+      o.last = Math.max(o.last, v.hora || 0);
+      m.set(k, o);
+    }
+    return [...m.values()];
+  }
   const salidos = () => viajesVis().filter(v => v.tm > 0);
   const todos = () => viajesVis().filter(v => v.tm > 0); // lo que cuenta para el avance (tus listados, si hay)
   const todoArrastre = () => (S.viajes || []).filter(v => v.tm > 0);
@@ -1586,6 +1613,27 @@
       ]);
     // Solo se muestran las unidades que cada transporte sacó de la operación
     al.splice(0, al.length, ...al.filter(x => /sacó \d+ unidad/.test(x[1])));
+    // Placas nuevas de un transporte con listado: avisar para agregarlas
+    {
+      const nuevas = placasNuevas(),
+        porT = {};
+      for (const o of nuevas) (porT[o.i] || (porT[o.i] = [])).push(o);
+      for (const [i, L] of Object.entries(porT)) {
+        const t = nombreSlot(S.transportes[i], +i).trim();
+        al.unshift([
+          "a",
+          `${t}: ${L.length} ${L.length === 1 ? "placa nueva que no está" : "placas nuevas que no están"} en tu listado`,
+          "Salen en el arrastre con este transporte pero no cuentan hasta que las agregues. Toca “Agregar” para meterla al listado.",
+          L.map(o => ({
+            placa: o.placa,
+            t: `${o.n} ${o.n === 1 ? "viaje" : "viajes"} · ${nf2.format(o.tm)} TM`,
+            sub: o.last ? "último " + hm(o.last) : "",
+            k: "a",
+            add: `${i}|${o.placa}|${o.piloto}`,
+          })),
+        ]);
+      }
+    }
     if (!al.length)
       al.push([
         "v",
@@ -1623,7 +1671,7 @@
                   .slice(0, 14)
                   .map(
                     c =>
-                      `<span class="pc ${c.k}" title="${esc(c.sub)}">${c.n ? `<em>#${c.n}</em>` : ""}<b>${esc(c.placa)}</b><i>${esc(c.t)}</i><small>${esc(c.sub)}</small></span>`
+                      `<span class="pc ${c.k}" title="${esc(c.sub)}">${c.n ? `<em>#${c.n}</em>` : ""}<b>${esc(c.placa)}</b><i>${esc(c.t)}</i><small>${esc(c.sub)}</small>${c.add ? `<button type="button" class="pcadd" data-add="${esc(c.add)}">+ Agregar</button>` : ""}</span>`
                   )
                   .join("")}${ch.length > 14 ? `<span class="pc mas">+${ch.length - 14} más</span>` : ""}</div>`
               : ""
@@ -2012,6 +2060,18 @@
     }
   }
 
+  // Agregar al listado una placa nueva desde Alertas
+  $("#alertas").addEventListener("click", e => {
+    const bt = e.target.closest("button[data-add]");
+    if (!bt) return;
+    const [i, placa, piloto] = bt.dataset.add.split("|"),
+      t = S.transportes[+i];
+    if (!t || (t.pilotos || []).some(p => norm(p.placa) === norm(placa))) return;
+    t.pilotos.push({ piloto: piloto || "", placa, licencia: "", telefono: "" });
+    aplicarArrastre();
+    cambio(true);
+    toast(`${placa} agregada al listado de ${nombreSlot(t, +i)}`);
+  });
   // ---------- Eventos ----------
   $("#tb").addEventListener("input", e => {
     const t = e.target,

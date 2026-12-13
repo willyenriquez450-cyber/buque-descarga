@@ -2440,3 +2440,21 @@ main > .arrbar {
   border-color: var(--blue2);
   color: var(--blue2);
 }
+
+/* Botón para agregar una placa nueva al listado (Alertas) */
+.pc .pcadd {
+  grid-column: 1/-1;
+  margin-top: 4px;
+  padding: 3px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--blue2);
+  color: var(--blue2);
+  background: #fff;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.pc .pcadd:hover {
+  background: var(--blue2);
+  color: #fff;
+}
