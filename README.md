@@ -62,6 +62,8 @@ buque-descarga/
 ├── .editorconfig           Formato común del código
 ├── .prettierrc.json        Reglas de formato (Prettier)
 ├── package.json            Comandos para correr y revisar
+├── publicar.sh             Sube la versión antes de publicar
+├── version.json            Versión publicada (las páginas abiertas se actualizan solas)
 ├── LICENSE                 Derechos de autor
 └── README.md
 ```
@@ -121,7 +123,9 @@ En `plantillas/` hay plantillas de cada uno. El reporte exportado trae hojas de 
 1. Saca una llave *fine-grained* en GitHub. Debe tener acceso solo a este repositorio y el permiso **Contents: Read and write**.
 2. En el tablero, toca **Compartir**, pega la llave y dale **Encender**.
 3. Desde ese equipo, cada cambio se publica solo en `data/estado.json`.
-4. Los que abren el link sin llave ven esos datos y se les actualizan cada minuto. GitHub Pages tarda de 1 a 2 minutos en publicar.
+4. Todos los que tienen abierto el link (2, 3 o 10 equipos) ven los cambios **en vivo, en unos 10 segundos**, sin recargar.
+   La página consulta `data/estado.json` directo en GitHub cada 8 s; si no cambió, GitHub contesta 304 y no gasta consultas.
+   Si GitHub no responde, usa la copia de GitHub Pages.
 
 La llave se guarda solo en el navegador de ese equipo y nunca va dentro del código.
 
@@ -143,7 +147,10 @@ npm run format   # da formato al código con Prettier (reglas en .prettierrc.jso
 
 ## Publicación
 
-Está en GitHub Pages desde la rama `main`. Cada vez que se publica una versión se sube el número `?v=` en `index.html`, para que los navegadores no se queden con archivos viejos.
+Está en GitHub Pages desde la rama `main`, siempre con el mismo link.
+
+Antes de subir cambios de código se corre `./publicar.sh` (o `npm run version`): sube el número de versión en `index.html` y en `version.json`.
+Las páginas que ya están abiertas revisan `version.json` cada minuto y se recargan solas con la versión nueva.
 
 ## Configuración avanzada
 

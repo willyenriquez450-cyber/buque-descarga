@@ -6,7 +6,8 @@
   "scripts": {
     "start": "npx --yes http-server -c-1 -p 8080 .",
     "check": "node --check js/app.js && node --check js/barco.js && node --check js/reporte.js",
-    "format": "npx --yes prettier@3 --write js css"
+    "format": "npx --yes prettier@3 --write js css",
+    "version": "./publicar.sh"
   },
   "author": "Willy Enriquez",
   "homepage": "https://willyenriquez450-cyber.github.io/buque-descarga/",

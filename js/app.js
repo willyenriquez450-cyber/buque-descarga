@@ -339,6 +339,8 @@
   }
 
   let S = ejemplo();
+  let ultimoCompartido = 0, // hora (t) de los últimos datos compartidos que ya tenemos
+    sinPublicar = false; // hay cambios de este equipo esperando a publicarse
   let historial = [],
     art = null,
     soloLectura = false,
@@ -2007,6 +2009,8 @@
         }),
       });
       if (!r.ok) throw r.status;
+      ultimoCompartido = Math.max(ultimoCompartido, S.t || 0);
+      sinPublicar = false;
       estado("Compartido " + hm(Date.now()));
       ghEstado("Encendido · último envío " + hm(Date.now()) + " (los demás lo ven en 1 a 2 min)");
     } catch (c) {
@@ -2064,6 +2068,7 @@
 
   function programarGuardado() {
     if (ghTok()) {
+      sinPublicar = true;
       estado("Sin publicar…", true);
       clearTimeout(timer);
       timer = setTimeout(guardarEnGitHub, 3000);
@@ -3004,26 +3009,66 @@
       S = local;
       pendiente = valido(enLinea) || !!window.claude || !!ghTok();
     }
-    if (valido(enLinea) && !ghTok()) {
-      estado("Datos compartidos · " + hm(enLinea.t || Date.now()));
-      setInterval(async () => {
-        if (ghTok()) return;
-        const n = await leer();
-        if (valido(n) && (n.t || 0) > (S.t || 0)) {
-          S = n;
-          S.historial = S.historial || [];
-          S.viajes = S.viajes || [];
-          S.buque.capBodegas = S.buque.capBodegas || [];
-          if (S.arrastre && S.arrastre.actualizado) corregirHoras(S.viajes || [], S.arrastre.actualizado);
-          aplicarArrastre();
-          fechaSel = null;
-          bloqueSel = null;
-          render(true);
-          estado("Datos compartidos · " + hm(n.t));
-          toast("Datos actualizados");
+    if (valido(enLinea) && !ghTok()) estado("Datos compartidos · " + hm(enLinea.t || Date.now()));
+    // En vivo: cada 8 s (y al volver a la pestaña) se revisa si hay datos compartidos más nuevos.
+    // Se toman si no hay cambios tuyos esperando a publicarse.
+    ultimoCompartido = valido(enLinea) ? enLinea.t || 0 : 0;
+    // Se lee directo de GitHub (al instante después de publicar). Con ETag: si no cambió,
+    // GitHub contesta 304 y no gasta el límite de consultas. Si falla, se lee la copia de la página.
+    let etag = "";
+    const leerVivo = async () => {
+      try {
+        const h = { Accept: "application/vnd.github.raw+json" };
+        if (etag) h["If-None-Match"] = etag;
+        if (ghTok()) h.Authorization = "Bearer " + ghTok();
+        const r = await fetch(GH.api + "?ref=" + GH.rama, { headers: h, cache: "no-store" });
+        if (r.status === 304) return null;
+        if (r.ok) {
+          etag = r.headers.get("ETag") || "";
+          return await r.json();
         }
-      }, 60000);
-    }
+      } catch (e) {}
+      return await leer();
+    };
+    const revisarCompartido = async () => {
+      if (sinPublicar || document.hidden) return;
+      const n = await leerVivo();
+      if (!valido(n) || (n.t || 0) <= ultimoCompartido || sinPublicar) return;
+      ultimoCompartido = n.t || 0;
+      S = n;
+      S.historial = S.historial || [];
+      S.viajes = S.viajes || [];
+      S.buque.capBodegas = S.buque.capBodegas || [];
+      if (S.arrastre && S.arrastre.actualizado) corregirHoras(S.viajes, S.arrastre.actualizado);
+      aplicarArrastre();
+      fechaSel = null;
+      bloqueSel = null;
+      try {
+        localStorage.setItem(CLAVE, JSON.stringify(S));
+      } catch (e) {}
+      render(true);
+      estado((ghTok() ? "Compartido · " : "Datos compartidos · ") + hm(n.t));
+      toast("Datos actualizados");
+    };
+    setInterval(revisarCompartido, 8000);
+    // Versión nueva de la página: se recarga sola (mismo link de siempre, sin cambiar nada)
+    const miVersion = document.querySelector('meta[name="version"]')?.content || "";
+    const revisarVersion = async () => {
+      if (sinPublicar || !miVersion || miVersion === "0") return;
+      try {
+        const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
+        if (!r.ok) return;
+        const { v } = await r.json();
+        if (v && String(v) !== miVersion) location.replace(location.pathname + "?v=" + v + location.hash);
+      } catch (e) {}
+    };
+    setInterval(revisarVersion, 60000);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) {
+        revisarCompartido();
+        revisarVersion();
+      }
+    });
     if (pendiente && ghTok()) programarGuardado();
     S.historial = S.historial || [];
     S.viajes = S.viajes || [];
