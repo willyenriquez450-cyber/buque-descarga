@@ -59,7 +59,13 @@ function render(todo = true) {
     `<b>${esc(ntm.format(T.desc))} de ${esc(ntm.format(T.asig))} TM descargadas</b>` +
     `<span>` +
     [
-      T.horas > 0 ? `${esc(nf1.format(T.horas))} h de operación` : "",
+      (() => {
+        // Ya terminado: la duración real es del primer al último viaje (igual que el reporte de cierre)
+        const hs = T.asig && T.rest <= 0 ? salidos().map(v => v.hora) : [];
+        if (hs.length > 1)
+          return `${esc(dur(Math.max(...hs) - Math.min(...hs)))} de descarga (desde ${esc(hm(Math.min(...hs)))})`;
+        return T.horas > 0 ? `${esc(nf1.format(T.horas))} h de operación` : "";
+      })(),
       T.ultima ? `último viaje ${esc(diaHora(T.ultima))}` : "",
       filtrando() && T.mioN != null ? `${nf.format(T.mioN)} viajes de tus transportes` : "",
     ]
@@ -119,13 +125,31 @@ function render(todo = true) {
         "",
       ]
     : [];
+  // Ya terminó: nada sigue "en circuito" y el ritmo es el de toda la descarga (primer a último viaje)
+  const acabo = !!T.asig && T.rest <= 0 && !!T.ultima,
+    hsMias = acabo ? salidos().map(v => v.hora) : [],
+    durOp = hsMias.length > 1 ? (Math.max(...hsMias) - Math.min(...hsMias)) / 3600e3 : 0,
+    trs = [
+      ...new Set(
+        salidos()
+          .map(v => String(v.transporte || "").trim())
+          .filter(Boolean)
+      ),
+    ];
   $("#kpis").innerHTML = [
     [ntm.format(T.rest) + " TM", "Quedan en el buque"],
     [nf.format(T.desp), "Unidades despachadas"],
-    [nf.format(T.circ), "Unidades en circuito"],
-    [T.ritmo ? nf.format(T.ritmo) + " TM/h" : "—", T.ritmo3 ? "Ritmo últimas 3 h" : "Ritmo promedio"],
+    acabo ? [nf.format(T.circ), "Unidades que trabajaron"] : [nf.format(T.circ), "Unidades en circuito"],
+    acabo && durOp > 0.25
+      ? [nf.format(T.desc / durOp) + " TM/h", "Ritmo de toda la descarga"]
+      : [T.ritmo ? nf.format(T.ritmo) + " TM/h" : "—", T.ritmo3 ? "Ritmo últimas 3 h" : "Ritmo promedio"],
     [T.desp ? nf2.format(T.desc / T.desp) + " TM" : "—", "Promedio por viaje"],
-    T.asig && T.rest <= 0 && T.ultima ? [diaHora(T.ultima), "Terminó (último viaje)"] : [eta, "Fin estimado"],
+    acabo
+      ? [
+          hm(T.ultima),
+          `Terminó ${diaHora(T.ultima).split(" ")[0] === "Hoy" ? "hoy" : "el " + diaHora(T.ultima).split(" ")[0]} · último viaje${trs.length === 1 ? " de " + trs[0] : ""}`,
+        ]
+      : [eta, "Fin estimado"],
   ]
     .map((k, i) => `<div class="kpi"><b>${esc(k[0])}</b><span>${esc(k[1])}</span>${sk[i] || ""}</div>`)
     .join("");
@@ -134,7 +158,7 @@ function render(todo = true) {
     const U0 = unidades(),
       enc = U0.lista.filter(u => u.est === "c" || u.est === "d").length,
       bu = $("#bd-unidades");
-    bu.hidden = !enc;
+    bu.hidden = !enc || (!!T.asig && T.rest <= 0);
     bu.textContent = enc;
     const nh = (S.historial || []).length,
       ba = $("#bd-avance");
