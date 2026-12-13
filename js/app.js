@@ -39,7 +39,7 @@
   const pad = n => String(n).padStart(2, "0");
   const fechaLocal = d =>
     `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-  // Todas las horas se muestran en hora de Guatemala, formato de 24 h (05:21, 13:00, 14:30)
+  // Todas las horas se muestran en hora de Guatemala, en 24 h con a. m. / p. m. (05:21 a. m., 13:00 p. m.)
   const ZONA = "America/Guatemala";
   const fmtHora = new Intl.DateTimeFormat("es-GT", {
     timeZone: ZONA,
@@ -53,7 +53,10 @@
     month: "2-digit",
     year: "numeric",
   });
-  const hm = t => fmtHora.format(new Date(t));
+  // Mañana: 05:21 a. m. · Tarde: 13:00 p. m., 14:00 p. m.
+  const ampm = t => (+fmtHora.format(new Date(t)).slice(0, 2) < 12 ? " a. m." : " p. m.");
+  const hm24 = t => fmtHora.format(new Date(t));
+  const hm = t => hm24(t) + ampm(t);
   const diaHora = t => {
     const dia = fmtDia.format(new Date(t));
     return (dia === fmtDia.format(new Date()) ? "Hoy" : dia.slice(0, 5)) + " " + hm(t);
@@ -1074,7 +1077,7 @@
           hour: "2-digit",
           minute: "2-digit",
           hourCycle: "h23",
-        })
+        }) + ampm(T.eta)
       : "—";
     $("#kpis").innerHTML = [
       [nf.format(T.rest) + " TM", "Quedan en el buque"],
@@ -1199,12 +1202,13 @@
     const el = $("#reloj");
     if (!el) return;
     const d = new Date();
-    el.querySelector("b").textContent = d.toLocaleTimeString("es-GT", {
-      timeZone: ZONA,
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-    });
+    el.querySelector("b").textContent =
+      d.toLocaleTimeString("es-GT", {
+        timeZone: ZONA,
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+      }) + ampm(d);
     const f = d.toLocaleDateString("es-GT", { timeZone: ZONA, weekday: "long", day: "numeric", month: "long" });
     el.querySelector("span").textContent = f.charAt(0).toUpperCase() + f.slice(1);
   }
@@ -1472,7 +1476,7 @@
     $("#horas").innerHTML = bloques
       .map(
         c =>
-          `<div title="${esc(hm(c.ini))}–${esc(hm(c.fin))} · ${c.n} unidades · ${esc(nf.format(c.tm))} TM" style="--h:${(c.tm / mx) * 100}%"><i style="height:${(c.tm / mx) * 100}%"></i>${c.n ? `<b>${esc(nf.format(c.tm))}</b>` : ""}<span>${esc(hm(c.ini))}–${c.fin - c.ini === 4 * 3600e3 && new Date(c.fin).getHours() === 0 ? "24:00" : esc(hm(c.fin))}</span></div>`
+          `<div title="${esc(hm24(c.ini))}–${esc(hm24(c.fin))} · ${c.n} unidades · ${esc(nf.format(c.tm))} TM" style="--h:${(c.tm / mx) * 100}%"><i style="height:${(c.tm / mx) * 100}%"></i>${c.n ? `<b>${esc(nf.format(c.tm))}</b>` : ""}<span>${esc(hm24(c.ini))}–${c.fin - c.ini === 4 * 3600e3 && new Date(c.fin).getHours() === 0 ? "24:00" : esc(hm24(c.fin))}</span></div>`
       )
       .join("");
     const conDatos = bloques.filter(b => b.n).reverse();
@@ -1493,7 +1497,7 @@
             .map(b => {
               const ts = Object.entries(b.por).sort((a, c) => c[1].n - a[1].n);
               return (
-                `<div class="hr"><span>${esc(hm(b.ini))} – ${new Date(b.fin).getHours() === 0 ? "24:00" : esc(hm(b.fin))}</span><small>${b.n} unidades · ${esc(nf.format(b.tm))} TM</small></div>` +
+                `<div class="hr"><span>${esc(hm24(b.ini))} – ${new Date(b.fin).getHours() === 0 ? "24:00" : esc(hm24(b.fin))}</span><small>${b.n} unidades · ${esc(nf.format(b.tm))} TM</small></div>` +
                 ts
                   .map(
                     ([t, o]) =>
@@ -2753,16 +2757,17 @@
       if (num(c)) filasB.push([`Bodega ${i + 1} TM`, num(c)]);
     });
     const datos = {
-      generadoTxt: new Date().toLocaleString("es-GT", {
-        timeZone: ZONA,
-        weekday: "short",
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-        hourCycle: "h23",
-      }),
+      generadoTxt:
+        new Date().toLocaleString("es-GT", {
+          timeZone: ZONA,
+          weekday: "short",
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+          hourCycle: "h23",
+        }) + ampm(Date.now()),
       buque: { nombre: b.nombre, viaje: b.viaje, muelle: b.muelle },
       productos: S.productos.map(p => ({ nombre: p.nombre, color: p.color })),
       avance: T.pct || 0,
@@ -2782,7 +2787,7 @@
               hour: "2-digit",
               minute: "2-digit",
               hourCycle: "h23",
-            })
+            }) + ampm(T.eta)
           : "",
         horas: T.horas,
         ultimo: T.ultima ? diaHora(T.ultima) : "",
