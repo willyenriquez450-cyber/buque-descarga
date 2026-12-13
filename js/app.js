@@ -27,6 +27,7 @@
     );
   const nf = new Intl.NumberFormat("es-GT", { maximumFractionDigits: 0 });
   const nf1 = new Intl.NumberFormat("es-GT", { maximumFractionDigits: 1 });
+  const nf2 = new Intl.NumberFormat("es-GT", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); // TM por piloto, como el arrastre
   const num = v => {
     if (typeof v === "number") return isFinite(v) ? v : 0;
     let t = String(v ?? "").replace(/[^\d.,-]/g, "");
@@ -228,22 +229,20 @@
       const ultP = {};
       for (const v of S.viajes) ultP[v.placa] = v;
       const cand = Object.values(ultP).filter(v => Date.now() - v.hora > 50 * 6e4 && Date.now() - v.hora < 3 * 3600e3);
-      cand
-        .slice(0, 5)
-        .forEach((v, i) =>
-          S.viajes.push({
-            boleta: String(boleta++),
-            entrada: Date.now() - (15 + i * 17) * 6e4,
-            hora: null,
-            sinPeso: true,
-            transporte: v.transporte,
-            placa: v.placa,
-            proveedor: v.proveedor,
-            producto: v.producto,
-            bodega: v.bodega,
-            tm: 0,
-          })
-        );
+      cand.slice(0, 5).forEach((v, i) =>
+        S.viajes.push({
+          boleta: String(boleta++),
+          entrada: Date.now() - (15 + i * 17) * 6e4,
+          hora: null,
+          sinPeso: true,
+          transporte: v.transporte,
+          placa: v.placa,
+          proveedor: v.proveedor,
+          producto: v.producto,
+          bodega: v.bodega,
+          tm: 0,
+        })
+      );
     }
     // Listados de pilotos de ejemplo (uno por transporte)
     const nom = [
@@ -365,20 +364,36 @@
   // Solo cuentan los viajes de las placas/pilotos de tus listados (si hay listados y está activado)
   const hayListados = () => (S.transportes || []).some(t => t.pilotos && t.pilotos.length);
   const filtrando = () => hayListados(); // con listados, solo cuentan tus pilotos
-  // Con listados de pilotos, solo cuentan las placas de tus listados (avance, unidades, bitácora y alertas)
+  // Nombre de transporte sin palabras de relleno: "Transportes Reyes Aldana, S.A." = "Reyes Aldana"
+  const claveTransporte = t =>
+    norm(
+      String(t ?? "")
+        .toLowerCase()
+        .replace(/\b(transportes?|trans|s\.?\s?a\.?|sociedad an[oó]nima|ltda|cia)\b\.?/g, " ")
+    );
+  // Con listados de pilotos, un viaje cuenta solo si su placa está en un listado
+  // y el transporte del arrastre es el mismo de ese listado (avance, unidades, bitácora y alertas)
   function viajesVis() {
     const vs = S.viajes || [];
     if (!filtrando()) return vs;
-    const placas = new Set(),
-      pilotos = new Set();
+    const porPlaca = new Map(),
+      porPiloto = new Map();
     for (const t of S.transportes)
       for (const p of t.pilotos || []) {
-        if (p.placa) placas.add(norm(p.placa));
-        if (p.piloto) pilotos.add(norm(p.piloto));
+        if (p.placa) porPlaca.set(norm(p.placa), t.nombre);
+        if (p.piloto) porPiloto.set(norm(p.piloto), t.nombre);
       }
-    return vs.filter(
-      v => (v.placa && placas.has(norm(v.placa))) || (!v.placa && v.piloto && pilotos.has(norm(v.piloto)))
-    );
+    const mismoTransporte = (lista, v) => {
+      const arr = claveTransporte(v.trArr || v.transporte);
+      lista = claveTransporte(lista);
+      return !lista || !arr || lista === arr || lista.includes(arr) || arr.includes(lista);
+    };
+    return vs.filter(v => {
+      const k = v.placa ? norm(v.placa) : "";
+      if (k && porPlaca.has(k)) return mismoTransporte(porPlaca.get(k), v);
+      const pk = !v.placa && v.piloto ? norm(v.piloto) : "";
+      return !!pk && porPiloto.has(pk) && mismoTransporte(porPiloto.get(pk), v);
+    });
   }
   const salidos = () => viajesVis().filter(v => v.tm > 0);
   const todos = () => viajesVis().filter(v => v.tm > 0); // lo que cuenta para el avance (tus listados, si hay)
@@ -700,7 +715,8 @@
     const agregar = $("#agregar").checked && !S.muestra;
     let nuevos = res.viajes;
     if (agregar) {
-      const clave = v => (v.boleta ? "b" + norm(v.boleta) : `${norm(v.transporte)}|${norm(v.placa)}|${v.hora}|${v.tm}`);
+      const clave = v =>
+        v.boleta ? "b" + norm(v.boleta).replace(/^0+/, "") : `${norm(v.transporte)}|${norm(v.placa)}|${v.hora}|${v.tm}`;
       const ya = new Set(S.viajes.filter(v => v.tm > 0).map(clave));
       nuevos = res.viajes.filter(v => !ya.has(clave(v)));
       S.viajes = S.viajes.filter(v => v.tm > 0).concat(nuevos);
@@ -761,7 +777,8 @@
       sal = vis.filter(v => v.tm > 0);
     const [ra, rb] = rango || rangoUltimo();
     const ult = sal.length ? Math.max(...sal.map(v => v.hora)) : Date.now();
-    const ref = Math.min(rb, Date.now() - ult < 6 * 3600e3 ? Date.now() : ult);
+    // Referencia: la hora de salida más reciente del arrastre (no el reloj del equipo)
+    const ref = ult;
     const m = {};
     const clave = (placa, piloto) => (placa ? "p" + norm(placa) : "n" + norm(piloto));
     slots().forEach((t, i) => {
@@ -796,10 +813,11 @@
       u.enB = u.salidas.filter(h => h >= ra && h < rb);
       u.tmB = 0;
       const enRango = u.entrada && u.entrada >= ra && u.entrada < rb && u.entrada > (u.enB[u.enB.length - 1] || 0);
-      u.est = enRango ? "d" : u.enB.length ? "c" : "f";
       u.abierta = !!(u.entrada && u.entrada > u.last);
-      u.parada =
-        !u.abierta && u.last && ref - u.last > Math.max(4 * 3600e3, u.vuelta * 1.5) && ref - u.last < 24 * 3600e3;
+      // En circuito: salió en el arrastre en las últimas 4 h. Si pasan 4 h sin salir, va a Alertas.
+      const reciente = u.last && u.last <= ref && ref - u.last <= 4 * 3600e3;
+      u.est = enRango || (u.abierta && ref - u.entrada <= 4 * 3600e3) ? "d" : reciente ? "c" : "f";
+      u.parada = !u.abierta && u.last && ref - u.last > 4 * 3600e3 && ref - u.last < 24 * 3600e3;
       return u;
     });
     const vueltas = lista.filter(u => u.vuelta).map(u => u.vuelta);
@@ -847,7 +865,8 @@
     T.horas = ini && !isNaN(ini) ? (Date.now() - ini) / 3600e3 : 0;
     T.ritmo = T.horas > 0.25 && T.desc > 0 ? T.desc / T.horas : 0;
     if (conArrastre()) {
-      const ult = todos().filter(v => v.hora >= Date.now() - 3 * 3600e3);
+      const fin = T.ultima || Date.now(); // últimas 3 h del arrastre, según sus horas de salida
+      const ult = todos().filter(v => v.hora >= fin - 3 * 3600e3);
       const tm3 = ult.reduce((a, v) => a + v.tm, 0);
       if (tm3) {
         T.ritmo = tm3 / 3;
@@ -1329,10 +1348,10 @@
     $("#trans").innerHTML = lista
       .map(
         ([t, o]) =>
-          `<div class="row rt"><div><span class="sw" style="background:${colorTrans(t)}"></span>${esc(t)}<br><small>último ${esc(diaHora(o.ult))}${o.placas.size ? ` · ${o.placas.size} ${o.placas.size === 1 ? "camión" : "camiones"}` : ""}</small></div><div class="bar"><i style="width:${(o.tm / maxTm) * 100}%;background:${colorTrans(t)}"></i></div><small><b class="cnt" style="font-size:22px">${nf.format(o.n)}</b> unid. · ${nf.format(o.tm)} TM<br>${o.h1} en la última hora</small>${(() => {
+          `<div class="row rt"><div><span class="sw" style="background:${colorTrans(t)}"></span>${esc(t)}<br><small>último ${esc(diaHora(o.ult))}${o.placas.size ? ` · ${o.placas.size} ${o.placas.size === 1 ? "camión" : "camiones"}` : ""}</small></div><div class="bar"><i style="width:${(o.tm / maxTm) * 100}%;background:${colorTrans(t)}"></i></div><small><b class="cnt" style="font-size:22px">${nf.format(o.n)}</b> unid. · ${nf2.format(o.tm)} TM<br>${o.h1} en la última hora</small>${(() => {
             const top = Object.values(o.pp).sort((a, b) => b.tm - a.tm)[0],
               u = o.placas.size;
-            return `<div class="tst"><span><b>${nf1.format(o.tm / o.n)} TM</b> promedio por viaje</span>${u ? `<span><b>${nf.format(o.tm / u)} TM</b> promedio por unidad</span>` : ""}${top ? `<span class="top" title="Unidad que más lleva"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v3a5 5 0 0 1-10 0zM5 5H3v1a4 4 0 0 0 4 4M19 5h2v1a4 4 0 0 1-4 4M12 12v4M8 20h8M9 16h6v4H9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>La que más lleva: <b>${esc(conNum(top.placa))}</b>${top.piloto ? ` · ${esc(top.piloto)}` : ""} · ${nf.format(top.n)} viajes · ${nf.format(top.tm)} TM</span>` : ""}</div>`;
+            return `<div class="tst"><span><b>${nf1.format(o.tm / o.n)} TM</b> promedio por viaje</span>${u ? `<span><b>${nf1.format(o.tm / u)} TM</b> promedio por unidad</span>` : ""}${top ? `<span class="top" title="Unidad que más lleva"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v3a5 5 0 0 1-10 0zM5 5H3v1a4 4 0 0 0 4 4M19 5h2v1a4 4 0 0 1-4 4M12 12v4M8 20h8M9 16h6v4H9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>La que más lleva: <b>${esc(conNum(top.placa))}</b>${top.piloto ? ` · ${esc(top.piloto)}` : ""} · ${nf.format(top.n)} viajes · ${nf2.format(top.tm)} TM</span>` : ""}</div>`;
           })()}</div>`
       )
       .join("");
@@ -1678,9 +1697,9 @@
       nD = L.filter(u => u.est === "d").length,
       nT = L.filter(u => u.salidas.length).length;
     $("#unidRef").textContent =
-      `En circuito = unidades que salieron en el bloque ${pad(bloqueSel * 4)}:00–${bloqueSel === 5 ? "24" : pad(bloqueSel * 4 + 4)}:00 del ${pad(fd)}/${pad(fm)}/${fy}`;
+      `En circuito = unidades de tus listados que salieron en el arrastre en las últimas 4 h (contando desde la última salida del arrastre, ${diaHora(U.ref)}). Si pasan 4 h sin salir, aparecen en Alertas. Los bloques muestran los viajes de cada 4 h.`;
     $("#unums").innerHTML = [
-      ["on", nC + nD, "En circuito en el bloque"],
+      ["on", nC + nD, "En circuito ahora"],
       ...(U.conEntrada ? [["", nD, "Adentro, sin cerrar peso"]] : []),
       ["", nT, "Trabajaron en la operación"],
       ["", L.length, hayListados() ? "Unidades en listados" : "Unidades en el arrastre"],
@@ -1716,7 +1735,7 @@
               .slice(-8)
               .map(h => `<span>${esc(hm(h))}</span>`)
               .join("") + (hoy.length > 8 ? `<em>+${hoy.length - 8}</em>` : "") || `<em>—</em>`;
-          return `<tr><td class="c-est"><span class="est ${u.est}"><i></i>${etiqueta[u.est]}</span></td><td class="pl">${numHtml(u.placa)}${esc(u.placa || "—")}</td><td class="c-pil">${esc(u.piloto || "—")}</td><td class="c-tr"><span class="sw" style="background:${colorTrans(u.transporte || "")}"></span>${esc(u.transporte || "—")}</td><td class="n c-m" data-l="Viajes bloque"><b>${u.enB.length}</b></td><td class="n c-m" data-l="Viajes total">${u.salidas.length}</td><td class="n c-m" data-l="TM bloque">${esc(nf.format(u.tmB))}</td><td class="c-m" data-l="Última salida">${u.last ? esc(diaHora(u.last)) : u.entrada ? "entró " + esc(hm(u.entrada)) : "—"}</td><td class="n c-m" data-l="Vuelta prom.">${u.vuelta ? esc(dur(u.vuelta)) : "—"}</td><td class="c-ch"><div class="chips">${ch}</div></td></tr>`;
+          return `<tr><td class="c-est"><span class="est ${u.est}"><i></i>${etiqueta[u.est]}</span></td><td class="pl">${numHtml(u.placa)}${esc(u.placa || "—")}</td><td class="c-pil">${esc(u.piloto || "—")}</td><td class="c-tr"><span class="sw" style="background:${colorTrans(u.transporte || "")}"></span>${esc(u.transporte || "—")}</td><td class="n c-m" data-l="Viajes bloque"><b>${u.enB.length}</b></td><td class="n c-m" data-l="Viajes total">${u.salidas.length}</td><td class="n c-m" data-l="TM bloque">${esc(nf2.format(u.tmB))}</td><td class="c-m" data-l="Última salida">${u.last ? esc(diaHora(u.last)) : u.entrada ? "entró " + esc(hm(u.entrada)) : "—"}</td><td class="n c-m" data-l="Vuelta prom.">${u.vuelta ? esc(dur(u.vuelta)) : "—"}</td><td class="c-ch"><div class="chips">${ch}</div></td></tr>`;
         })
         .join("") || `<tr><td colspan="10" class="note">Ninguna unidad coincide con el filtro.</td></tr>`;
   }
@@ -1752,7 +1771,7 @@
     const filas = t.pilotos
       .map(p => ({ p, o: st.porPlaca[norm(p.placa)] || { n: 0, tm: 0, ult: 0 } }))
       .sort((a, b) => b.o.n - a.o.n);
-    return `<details><summary>Ver listado (${t.pilotos.length})</summary><div class="pilw"><table class="pil"><thead><tr><th>Piloto</th><th>Placa</th><th class="n">Viajes</th><th class="n">TM</th><th>Último</th></tr></thead><tbody>${filas.map(({ p, o }) => `<tr><td>${esc(p.piloto)}</td><td>${esc(p.placa)}</td><td class="n">${o.n}</td><td class="n">${esc(nf.format(o.tm))}</td><td>${o.ult ? esc(diaHora(o.ult)) : "—"}</td></tr>`).join("")}</tbody></table></div></details>`;
+    return `<details><summary>Ver listado (${t.pilotos.length})</summary><div class="pilw"><table class="pil"><thead><tr><th>Piloto</th><th>Placa</th><th class="n">Viajes</th><th class="n">TM</th><th>Último</th></tr></thead><tbody>${filas.map(({ p, o }) => `<tr><td>${esc(p.piloto)}</td><td>${esc(p.placa)}</td><td class="n">${o.n}</td><td class="n">${esc(nf2.format(o.tm))}</td><td>${o.ult ? esc(diaHora(o.ult)) : "—"}</td></tr>`).join("")}</tbody></table></div></details>`;
   }
   function renderSlots() {
     if (document.activeElement?.dataset?.tn != null) {
@@ -2899,6 +2918,8 @@
           S.historial = S.historial || [];
           S.viajes = S.viajes || [];
           S.buque.capBodegas = S.buque.capBodegas || [];
+          fechaSel = null;
+          bloqueSel = null;
           render(true);
           estado("Datos compartidos · " + hm(n.t));
           toast("Datos actualizados");
@@ -2910,6 +2931,8 @@
     S.viajes = S.viajes || [];
     S.arrastre = S.arrastre || { actualizado: Date.now(), conCircuito: false };
     S.buque.capBodegas = S.buque.capBodegas || [];
+    fechaSel = null; // la fecha y el bloque se toman de los datos cargados, no de los de ejemplo
+    bloqueSel = null;
     render(true);
     if (window.claude && typeof window.claude.use === "function") {
       try {
