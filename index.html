@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="version" content="2612131029">
+<meta name="version" content="2612131216">
 <title>Descarga de buque</title>
 <meta name="claude:search" content="Tablero en español para seguir la descarga de un buque granelero : un barco dibujado de lado con grúas y bodegas llenas de grano que se vacían conforme avanza la operación. Se registran proveedores, productos, toneladas asignadas y descargadas, camiones despachados y unidades en circuito, con ritmo y hora estimada de fin. Importa y exporta Excel. Parecido a la pantalla de control de un muelle.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" type="image/png" href="img/favicon.png">
-<link rel="stylesheet" href="css/estilos.css?v=2612131029">
+<link rel="stylesheet" href="css/estilos.css?v=2612131216">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 </head>
 <body>
@@ -47,7 +47,7 @@
     <div class="fk"><b id="fCirc"></b><span>en circuito</span></div>
     <div class="fk fe"><b id="fEta"></b><span>fin estimado</span></div>
   </div>
-</div><div class="wrap tl" role="tablist"><button role="tab" class="tab" data-tab="resumen" id="tab-resumen" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h4l2 5 4-12 2 7h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="tt"><b>Resumen</b><small>Barco, alertas y arrastre</small></span><i class="bd" id="bd-resumen" hidden></i></button><button role="tab" class="tab" data-tab="unidades" id="tab-unidades" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 16V7h11v9M13 10h4l4 4v2h-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="6.5" cy="17.5" r="2" fill="currentColor"/><circle cx="17" cy="17.5" r="2" fill="currentColor"/></svg><span class="tt"><b>Unidades</b><small>Circuito, transportes y bitácora</small></span><i class="bd" id="bd-unidades" hidden></i></button><button role="tab" class="tab" data-tab="avance" id="tab-avance" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="tt"><b>Avance</b><small>Producto, bodegas e historial</small></span><i class="bd" id="bd-avance" hidden></i></button><button role="tab" class="tab adm" data-tab="config" id="tab-config" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="tt"><b>Configuración</b><small>Proveedores, pilotos y buque</small></span><i class="bd" id="bd-config" hidden></i></button></div></nav>
+</div><div class="wrap tl" role="tablist"><button role="tab" class="tab" data-tab="resumen" id="tab-resumen" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h4l2 5 4-12 2 7h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="tt"><b>Resumen</b><small>Barco, alertas y arrastre</small></span><i class="bd" id="bd-resumen" hidden></i></button><button role="tab" class="tab" data-tab="unidades" id="tab-unidades" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 16V7h11v9M13 10h4l4 4v2h-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="6.5" cy="17.5" r="2" fill="currentColor"/><circle cx="17" cy="17.5" r="2" fill="currentColor"/></svg><span class="tt"><b>Unidades</b><small>Circuito, transportes y bitácora</small></span><i class="bd" id="bd-unidades" hidden></i></button><button role="tab" class="tab" data-tab="avance" id="tab-avance" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="tt"><b>Avance</b><small>Producto, bodegas e historial</small></span><i class="bd" id="bd-avance" hidden></i></button><button role="tab" class="tab" data-tab="ejecutivo" id="tab-ejecutivo" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 16v-4M12 16V8M17 16v-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="tt"><b>Ejecutivo</b><small>Gráficas, demoras y vueltas</small></span><i class="bd" id="bd-ejecutivo" hidden></i></button><button role="tab" class="tab adm" data-tab="config" id="tab-config" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="tt"><b>Configuración</b><small>Proveedores, pilotos y buque</small></span><i class="bd" id="bd-config" hidden></i></button></div></nav>
 
 
 
@@ -125,6 +125,36 @@
     </div>
   </section>
 
+  <section class="sec ejec" id="ejecutivo" style="padding-top:22px" data-v="ejecutivo" hidden>
+    <div class="exhead"><div><h2>Vista ejecutiva</h2><small class="note" id="exPeriodo"></small></div></div>
+    <div class="exkpis" id="exKpis"></div>
+    <div class="grid2">
+      <div class="card"><div class="head"><h2>Descarga por hora</h2><small class="note" id="exHoraNota"></small></div><div id="exHora"></div></div>
+      <div class="card"><div class="head"><h2>Avance acumulado</h2><small class="note" id="exAcumNota"></small></div><div id="exAcum"></div></div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h2>Avance por bodega</h2><div id="exBod"></div></div>
+      <div class="card"><h2>Avance por proveedor</h2><div id="exProv"></div></div>
+    </div>
+    <div class="card"><div class="head"><h2>Demoras</h2><small class="note">Se descuentan de las horas operadas</small></div>
+      <div class="exkpis c3" id="exDemK"></div>
+      <div class="grid2">
+        <form id="exDemForm" class="exform adm" autocomplete="off">
+          <h3>Registrar tiempo no operado</h3>
+          <label>Motivo<select name="motivo"></select></label>
+          <div class="exdos"><label>Inicio<input type="datetime-local" name="ini" required></label><label>Fin<input type="datetime-local" name="fin" required></label></div>
+          <label>Observación<input name="obs" placeholder="Detalle de la parada (opcional)"></label>
+          <button class="pri" type="submit">Guardar demora</button>
+        </form>
+        <div><h3>Tiempo por motivo</h3><div id="exMot"></div></div>
+      </div>
+      <h3 style="margin-top:18px">Registro de demoras</h3><div id="exDemL"></div>
+    </div>
+    <div class="card"><div class="head"><h2>Mapa de calor</h2><small class="note">TM por día y hora</small></div><div id="exCalor"></div></div>
+    <div class="card"><div class="head"><h2>Vueltas por unidad por día</h2><small class="note">Solo unidades de tus listados</small></div><div id="exVueltas"></div></div>
+    <div class="etip" id="etip" hidden></div>
+  </section>
+
   <section class="sec adm" style="padding-top:0" data-v="config">
     <div class="card">
       <div class="head"><h2>Proveedores</h2><div class="acts"><label class="btn" for="fiProv" title="Agregar Excel de proveedores"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6z" fill="#1d7a46"/><path d="M15 2v5h5" fill="#5fbf86"/><path d="M9 11l5 7m0-7l-5 7" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg> Agregar Excel<input id="fiProv" type="file" accept=".xlsx,.xls,.csv" hidden></label><button class="pri" id="addp">+ Agregar proveedor</button></div></div>
@@ -177,21 +207,22 @@
 <div class="toast" id="toast" role="status"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="truck" viewBox="0 0 38 22"><rect x="1" y="3" width="23" height="12" rx="2" fill="currentColor"/><rect x="1" y="3" width="23" height="3" rx="1" fill="#fff" opacity=".25"/><path d="M25 6h7l5 5v5H25z" fill="#d8e1e5"/><rect x="27" y="7.5" width="5" height="3.5" rx=".5" fill="#2b4654"/><rect x="0" y="15" width="37" height="2" fill="#2a3940"/><circle cx="7" cy="18" r="3.2" fill="#141c20" stroke="#5c6b72"/><circle cx="16" cy="18" r="3.2" fill="#141c20" stroke="#5c6b72"/><circle cx="31" cy="18" r="3.2" fill="#141c20" stroke="#5c6b72"/></symbol></svg>
 <input id="fiPil" type="file" accept=".xlsx,.xls,.csv" hidden>
-<script src="js/reporte.js?v=2612131029"></script>
-<script src="js/barco.js?v=2612131029"></script>
+<script src="js/reporte.js?v=2612131216"></script>
+<script src="js/barco.js?v=2612131216"></script>
 <!-- Lógica de la página, en orden: cada archivo usa lo de los anteriores -->
-<script src="js/app/utilidades.js?v=2612131029"></script>
-<script src="js/app/ejemplo.js?v=2612131029"></script>
-<script src="js/app/estado.js?v=2612131029"></script>
-<script src="js/app/listados.js?v=2612131029"></script>
-<script src="js/app/arrastre.js?v=2612131029"></script>
-<script src="js/app/calculos.js?v=2612131029"></script>
-<script src="js/app/pantalla.js?v=2612131029"></script>
-<script src="js/app/historial.js?v=2612131029"></script>
-<script src="js/app/paneles.js?v=2612131029"></script>
-<script src="js/app/guardado.js?v=2612131029"></script>
-<script src="js/app/eventos.js?v=2612131029"></script>
-<script src="js/app/excel.js?v=2612131029"></script>
-<script src="js/app/inicio.js?v=2612131029"></script>
+<script src="js/app/utilidades.js?v=2612131216"></script>
+<script src="js/app/ejemplo.js?v=2612131216"></script>
+<script src="js/app/estado.js?v=2612131216"></script>
+<script src="js/app/listados.js?v=2612131216"></script>
+<script src="js/app/arrastre.js?v=2612131216"></script>
+<script src="js/app/calculos.js?v=2612131216"></script>
+<script src="js/app/pantalla.js?v=2612131216"></script>
+<script src="js/app/historial.js?v=2612131216"></script>
+<script src="js/app/paneles.js?v=2612131216"></script>
+<script src="js/app/ejecutivo.js?v=2612131216"></script>
+<script src="js/app/guardado.js?v=2612131216"></script>
+<script src="js/app/eventos.js?v=2612131216"></script>
+<script src="js/app/excel.js?v=2612131216"></script>
+<script src="js/app/inicio.js?v=2612131216"></script>
 </body>
 </html>

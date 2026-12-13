@@ -126,7 +126,7 @@ if (ghTok()) {
 marcaComp();
 
 function programarGuardado() {
-  S.editado = Date.now();
+  S.t = S.editado = Date.now(); // misma hora: lo recibido de otros nunca parece "editado aquí"
   try {
     localStorage.setItem(CLAVE, JSON.stringify(S));
   } catch (e) {}

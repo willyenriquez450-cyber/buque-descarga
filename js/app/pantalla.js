@@ -77,6 +77,7 @@ function render(todo = true) {
   renderArrastre(T);
   renderUnidades();
   renderGerente(T);
+  renderEjecutivo();
 
   // Por producto: lo descargado (y contra lo asignado si lo hay)
   const porProd = S.productos

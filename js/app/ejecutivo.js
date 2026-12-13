@@ -1,0 +1,305 @@
+/* ejecutivo.js · Descarga de buque TAGSA
+   Vista Ejecutiva: cifras grandes, descarga por hora, avance acumulado, bodegas, proveedores,
+   demoras (se descuentan de las horas operadas), mapa de calor y vueltas por unidad por día.
+   Usa las mismas reglas de toda la página: solo tus listados, TM exactas y hora de Guatemala.
+   Se carga en el orden de index.html; todos comparten el mismo alcance global. */
+// ---------- Vista Ejecutiva ----------
+const MOTIVOS = [
+  "Lluvia",
+  "Falta de unidades",
+  "Desperfecto de grúa",
+  "Falta de maquinaria",
+  "Barrido de bodega",
+  "Otro",
+];
+const HORA = 3600e3;
+// Guatemala no cambia de horario: UTC-6 todo el año
+const gt = t => {
+  const d = new Date(t - 6 * HORA);
+  return { dia: d.toISOString().slice(0, 10), h: d.getUTCHours() };
+};
+const diaCorto = ymd => {
+  const [, m, d] = ymd.split("-");
+  return `${d}/${m}`;
+};
+// Une intervalos que se enciman para no contar dos veces la misma parada
+function unirIntervalos(lista) {
+  const xs = lista
+    .filter(x => x[1] > x[0])
+    .sort((a, b) => a[0] - b[0])
+    .map(x => [...x]);
+  const out = [];
+  for (const x of xs) {
+    const u = out[out.length - 1];
+    if (u && x[0] <= u[1]) u[1] = Math.max(u[1], x[1]);
+    else out.push(x);
+  }
+  return out;
+}
+function datosEjecutivo() {
+  const T = totales(),
+    sal = todos()
+      .slice()
+      .sort((a, b) => a.hora - b.hora),
+    dem = (S.demoras || []).map(d => ({ ...d, a: new Date(d.ini).getTime(), b: new Date(d.fin).getTime() }));
+  const ini = sal.length ? sal[0].hora : 0,
+    fin = sal.length ? sal[sal.length - 1].hora : 0,
+    ventana = Math.max(0, fin - ini);
+  // Demoras dentro de la ventana de operación (primer a último viaje)
+  const enVentana = unirIntervalos(dem.map(d => [Math.max(d.a, ini), Math.min(d.b, fin)]));
+  const parado = enVentana.reduce((a, x) => a + (x[1] - x[0]), 0),
+    operadas = Math.max(0, ventana - parado);
+  return {
+    T,
+    sal,
+    dem,
+    ini,
+    fin,
+    ventana,
+    parado,
+    operadas,
+    tmh: operadas > 0.25 * HORA ? T.desc / (operadas / HORA) : 0,
+    tmhBruto: ventana > 0.25 * HORA ? T.desc / (ventana / HORA) : 0,
+  };
+}
+// Tooltip único para todas las gráficas (pasar el dedo o el mouse)
+function tipEjecutivo() {
+  const tip = $("#etip");
+  if (!tip || tip._ok) return;
+  tip._ok = true;
+  const mostrar = e => {
+    const el = e.target.closest("[data-tip]");
+    if (!el || !$("#ejecutivo").contains(el)) return void (tip.hidden = true);
+    tip.innerHTML = el.dataset.tip;
+    tip.hidden = false;
+    const r = el.getBoundingClientRect(),
+      w = tip.offsetWidth,
+      x = Math.min(innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2));
+    tip.style.left = x + "px";
+    tip.style.top = Math.max(8, r.top - tip.offsetHeight - 8) + "px";
+  };
+  document.addEventListener("mouseover", mostrar);
+  document.addEventListener("touchstart", mostrar, { passive: true });
+  document.addEventListener("scroll", () => (tip.hidden = true), { passive: true });
+}
+function renderEjecutivo() {
+  const box = $("#ejecutivo");
+  if (!box || box.hidden) return;
+  tipEjecutivo();
+  const E = datosEjecutivo(),
+    { T, sal } = E;
+  if (!sal.length) {
+    $("#exKpis").innerHTML =
+      `<div class="exk"><span>Todavía no hay viajes</span><b>—</b><small>Pega el arrastre para ver la vista ejecutiva.</small></div>`;
+    for (const id of ["#exHora", "#exAcum", "#exBod", "#exProv", "#exCalor", "#exVueltas"]) $(id).innerHTML = "";
+    renderDemoras(E);
+    return;
+  }
+  const prom = T.desp ? T.desc / T.desp : 0;
+  $("#exPeriodo").textContent =
+    `${diaHora(E.ini)} a ${diaHora(E.fin)} · ${nf.format(sal.length)} viajes de tus listados`;
+  // 1. Cifras grandes
+  $("#exKpis").innerHTML = [
+    ["Descargado", `${ntm.format(T.desc)} TM`, `${nf1.format(T.pct * 100)}% de ${ntm.format(T.asig)} TM`, "pri"],
+    ["Pendiente", `${ntm.format(T.rest)} TM`, T.eta ? `fin estimado ${diaHora(T.eta)}` : "—"],
+    ["Viajes", nf.format(T.desp), `${nf.format(T.circ)} unidades en circuito`],
+    ["Promedio por viaje", `${nf2.format(prom)} TM`, "con peso de salida"],
+    [
+      "Horas operadas",
+      dur(E.operadas),
+      E.parado ? `${dur(E.parado)} de demoras descontadas` : "sin demoras registradas",
+    ],
+    [
+      "TM por hora operada",
+      `${nf.format(E.tmh)} TM/h`,
+      E.parado ? `sin descontar: ${nf.format(E.tmhBruto)} TM/h` : "ritmo de toda la operación",
+    ],
+  ]
+    .map(
+      ([l, v, s, c]) =>
+        `<div class="exk${c ? " " + c : ""}"><span>${esc(l)}</span><b>${esc(v)}</b><small>${esc(s)}</small></div>`
+    )
+    .join("");
+  // 2. Descarga por hora (cada hora del primer al último viaje)
+  const h0 = Math.floor(E.ini / HORA) * HORA,
+    h1 = Math.floor(E.fin / HORA) * HORA,
+    horas = [];
+  for (let h = h0; h <= h1 && horas.length < 96; h += HORA) horas.push({ h, tm: 0, n: 0 });
+  for (const v of sal) {
+    const k = Math.floor((v.hora - h0) / HORA);
+    if (horas[k]) {
+      horas[k].tm += v.tm;
+      horas[k].n++;
+    }
+  }
+  const demEn = h => E.dem.some(d => d.a < h + HORA && d.b > h);
+  const mxH = Math.max(...horas.map(x => x.tm), 1),
+    mejor = horas.reduce((a, x) => (x.tm > a.tm ? x : a), horas[0]),
+    cada = horas.length > 16 ? Math.ceil(horas.length / 12) : 1;
+  $("#exHoraNota").textContent = `Mejor hora: ${hm(mejor.h)} con ${ntm.format(mejor.tm)} TM`;
+  $("#exHora").innerHTML =
+    `<div class="exbars" style="--n:${horas.length}">` +
+    horas
+      .map(
+        (x, i) =>
+          `<div class="exb${demEn(x.h) ? " dem" : ""}" data-tip="<b>${esc(diaHora(x.h))}–${esc(hm24(x.h + HORA))}</b><br>${esc(ntm.format(x.tm))} TM · ${x.n} viaje${x.n === 1 ? "" : "s"}${demEn(x.h) ? "<br>con demora registrada" : ""}"><i style="height:${(x.tm / mxH) * 100}%"></i><span>${i % cada ? "" : esc(hm24(x.h))}</span></div>`
+      )
+      .join("") +
+    `</div><p class="exnota">TM por hora de tus listados${horas.some(x => demEn(x.h)) ? " · las horas rayadas tienen demora registrada" : ""}.</p>`;
+  // 3. Avance acumulado contra el total del buque
+  let ac = 0;
+  const pts = [[E.ini, 0]];
+  for (const v of sal) pts.push([v.hora, (ac += v.tm)]);
+  const W = 1000,
+    Hh = 260,
+    tA = E.ini,
+    tB = Math.max(E.fin, E.ini + HORA),
+    yMax = Math.max(T.asig || ac, ac) * 1.05,
+    X = t => ((t - tA) / (tB - tA)) * W,
+    Y = v => Hh - (v / yMax) * Hh;
+  const linea = pts.map((p, i) => `${i ? "L" : "M"}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(""),
+    area = linea + `L${X(pts[pts.length - 1][0]).toFixed(1)},${Hh}L0,${Hh}Z`;
+  const marcas = [0, 0.25, 0.5, 0.75, 1].map(f => tA + f * (tB - tA));
+  $("#exAcumNota").textContent = `${ntm.format(ac)} de ${ntm.format(T.asig)} TM`;
+  $("#exAcum").innerHTML =
+    `<div class="exline"><svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" aria-label="Avance acumulado">` +
+    (T.asig
+      ? `<line x1="0" x2="${W}" y1="${Y(T.asig)}" y2="${Y(T.asig)}" class="meta" vector-effect="non-scaling-stroke"/>`
+      : "") +
+    `<path d="${area}" class="ar"/><path d="${linea}" class="ln" vector-effect="non-scaling-stroke"/></svg>` +
+    (T.asig ? `<em style="top:${(Y(T.asig) / Hh) * 100}%">Total ${ntm.format(T.asig)} TM</em>` : "") +
+    `<div class="exhit">${pts
+      .slice(1)
+      .map(
+        p =>
+          `<i style="left:${(X(p[0]) / W) * 100}%" data-tip="<b>${esc(diaHora(p[0]))}</b><br>${esc(ntm.format(p[1]))} TM acumuladas (${esc(nf1.format(T.asig ? (p[1] / T.asig) * 100 : 0))}%)"></i>`
+      )
+      .join("")}</div></div><div class="exeje">${marcas.map(t => `<span>${esc(hm(t))}</span>`).join("")}</div>`;
+  // 4. Por bodega y por proveedor
+  const bods = bodegas().filter(b => !b.sinCarga && b.tot > 0);
+  const barra = (nombre, d, tot, extra = "") => {
+    const pc = tot ? Math.min(1, d / tot) : 0;
+    return `<div class="exr" data-tip="<b>${esc(nombre)}</b><br>${esc(ntm.format(d))} de ${esc(ntm.format(tot))} TM${extra}"><span>${esc(nombre)}</span><div class="exbar"><i style="width:${pc * 100}%"></i></div><b>${esc(nf1.format(pc * 100))}%</b><small>${esc(ntm.format(d))} / ${esc(ntm.format(tot))} TM</small></div>`;
+  };
+  $("#exBod").innerHTML = bods.length
+    ? bods.map(b => barra(`Bodega ${b.b}`, b.desc, b.tot, `<br>quedan ${esc(ntm.format(b.rest))} TM`)).join("")
+    : `<p class="exnota">Sin bodegas con producto.</p>`;
+  const provs = S.proveedores.filter(p => num(p.asignado) || num(p.descargado));
+  $("#exProv").innerHTML = provs.length
+    ? provs
+        .map(p =>
+          barra(
+            p.nombre.trim() || "Proveedor",
+            num(p.descargado),
+            num(p.asignado) || T.asig,
+            `<br>${esc(prod(p.prod).nombre)} · ${nf.format(num(p.despachadas))} viajes`
+          )
+        )
+        .join("")
+    : `<p class="exnota">Sin proveedores.</p>`;
+  // 5. Mapa de calor: día × hora (TM)
+  const celdas = {};
+  for (const v of sal) {
+    const g = gt(v.hora),
+      k = g.dia + "|" + g.h;
+    const c = celdas[k] || (celdas[k] = { tm: 0, n: 0 });
+    c.tm += v.tm;
+    c.n++;
+  }
+  const dias = [...new Set(sal.map(v => gt(v.hora).dia))].sort().reverse(),
+    mxC = Math.max(...Object.values(celdas).map(c => c.tm), 1);
+  $("#exCalor").innerHTML =
+    `<div class="exheat" style="--d:${dias.length}">` +
+    dias
+      .map(
+        d =>
+          `<span class="hd">${esc(diaCorto(d))}</span>` +
+          Array.from({ length: 24 }, (_, h) => {
+            const c = celdas[d + "|" + h],
+              f = c ? 0.15 + 0.85 * (c.tm / mxC) : 0;
+            return `<i${c ? ` style="--f:${f.toFixed(3)}"` : ""} data-tip="<b>${esc(diaCorto(d))} · ${pad(h)}:00–${pad(h + 1 === 24 ? 0 : h + 1)}:00</b><br>${c ? `${esc(ntm.format(c.tm))} TM · ${c.n} viaje${c.n === 1 ? "" : "s"}` : "sin viajes"}"></i>`;
+          }).join("")
+      )
+      .join("") +
+    `<span></span>${Array.from({ length: 24 }, (_, h) => `<span class="hh">${h % 3 ? "" : pad(h)}</span>`).join("")}</div>` +
+    `<div class="exleg"><span>Menos TM</span><i></i><span>Más TM (${esc(ntm.format(mxC))} TM en una hora)</span></div>`;
+  // 6. Vueltas por unidad por día
+  const U = unidades(),
+    porU = {};
+  for (const v of sal) {
+    const k = norm(v.placa) || norm(v.piloto);
+    const u = porU[k] || (porU[k] = { placa: v.placa, piloto: v.piloto, tr: v.transporte, dias: {}, tm: 0, n: 0 });
+    const g = gt(v.hora).dia;
+    u.dias[g] = (u.dias[g] || 0) + 1;
+    u.tm += v.tm;
+    u.n++;
+  }
+  const uLista = Object.values(porU).sort((a, b) => b.n - a.n || b.tm - a.tm),
+    diasAsc = dias.slice().reverse();
+  const vu = k => (U.lista.find(x => norm(x.placa) === k) || {}).vuelta || 0;
+  const pil = u => {
+    const x = U.lista.find(y => norm(y.placa) === norm(u.placa));
+    return (x && x.piloto) || u.piloto || "—";
+  };
+  $("#exVueltas").innerHTML =
+    `<div class="scroll"><table class="extab"><thead><tr><th>Unidad</th><th>Piloto</th>${diasAsc.map(d => `<th class="n">${esc(diaCorto(d))}</th>`).join("")}<th class="n">Viajes</th><th class="n">Total TM</th><th class="n">TM por viaje</th><th class="n">Vuelta prom.</th></tr></thead><tbody>` +
+    uLista
+      .map(
+        u =>
+          `<tr><td class="pl">${numHtml(u.placa)}${esc(u.placa || "—")}</td><td>${esc(pil(u))}</td>${diasAsc.map(d => `<td class="n">${u.dias[d] || "·"}</td>`).join("")}<td class="n"><b>${u.n}</b></td><td class="n">${esc(ntm.format(u.tm))}</td><td class="n">${esc(nf2.format(u.tm / u.n))}</td><td class="n">${vu(norm(u.placa)) ? esc(dur(vu(norm(u.placa)))) : "—"}</td></tr>`
+      )
+      .join("") +
+    `</tbody><tfoot><tr><td colspan="2">Total</td>${diasAsc.map(d => `<td class="n">${sal.filter(v => gt(v.hora).dia === d).length}</td>`).join("")}<td class="n"><b>${sal.length}</b></td><td class="n">${esc(ntm.format(T.desc))}</td><td class="n">${esc(nf2.format(prom))}</td><td class="n">${U.vuelta ? esc(dur(U.vuelta)) : "—"}</td></tr></tfoot></table></div>`;
+  renderDemoras(E);
+}
+// ---------- Demoras ----------
+function renderDemoras(E) {
+  const lista = (S.demoras || []).slice().sort((a, b) => new Date(b.ini) - new Date(a.ini));
+  const pc = E.ventana ? E.parado / E.ventana : 0;
+  $("#exDemK").innerHTML = [
+    ["Tiempo no operado", dur(E.parado), "intervalos unidos, sin contar doble"],
+    ["Horas operadas", dur(E.operadas), `de ${dur(E.ventana)} entre el primer y el último viaje`],
+    ["Impacto", `${nf1.format(pc * 100)}%`, "del tiempo de operación"],
+  ]
+    .map(([l, v, s]) => `<div class="exk"><span>${esc(l)}</span><b>${esc(v)}</b><small>${esc(s)}</small></div>`)
+    .join("");
+  const porM = {};
+  for (const d of lista) {
+    const ms = Math.max(0, new Date(d.fin) - new Date(d.ini));
+    porM[d.motivo] = (porM[d.motivo] || 0) + ms;
+  }
+  const mxM = Math.max(...Object.values(porM), 1);
+  $("#exMot").innerHTML = MOTIVOS.map(
+    m =>
+      `<div class="exr"><span>${esc(m)}</span><div class="exbar acc"><i style="width:${((porM[m] || 0) / mxM) * 100}%"></i></div><b>${esc(nf2.format((porM[m] || 0) / HORA))} h</b></div>`
+  ).join("");
+  const fmt = v => (v ? diaHora(new Date(v).getTime()) : "—");
+  $("#exDemL").innerHTML = lista.length
+    ? `<div class="scroll"><table class="extab"><thead><tr><th>Motivo</th><th>Inicio</th><th>Fin</th><th class="n">Duración</th><th>Observación</th><th class="adm"></th></tr></thead><tbody>${lista
+        .map(
+          d =>
+            `<tr><td>${esc(d.motivo)}</td><td>${esc(fmt(d.ini))}</td><td>${esc(fmt(d.fin))}</td><td class="n">${esc(dur(Math.max(0, new Date(d.fin) - new Date(d.ini))))}</td><td>${esc(d.obs || "—")}</td><td class="adm"><button type="button" class="exdel" data-borrar="${esc(d.id)}" aria-label="Borrar demora">Borrar</button></td></tr>`
+        )
+        .join("")}</tbody></table></div>`
+    : `<p class="exnota">Sin demoras registradas.</p>`;
+}
+$("#exDemForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const f = e.target,
+    ini = f.ini.value,
+    fin = f.fin.value;
+  if (!ini || !fin || new Date(fin) <= new Date(ini)) return toast("Pon inicio y fin (el fin después del inicio).");
+  S.demoras = S.demoras || [];
+  S.demoras.push({ id: uid(), motivo: f.motivo.value, ini, fin, obs: f.obs.value.trim() });
+  f.reset();
+  cambio(true);
+  toast("Demora guardada");
+});
+$("#exDemL").addEventListener("click", e => {
+  const b = e.target.closest("[data-borrar]");
+  if (!b) return;
+  S.demoras = (S.demoras || []).filter(d => d.id !== b.dataset.borrar);
+  cambio(true);
+  toast("Demora borrada");
+});
+$("#exDemForm").motivo.innerHTML = MOTIVOS.map(m => `<option>${esc(m)}</option>`).join("");

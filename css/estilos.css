@@ -2585,3 +2585,340 @@ main > .arrbar {
     box-shadow: 0 0 0 8px rgba(34, 167, 90, 0);
   }
 }
+
+/* ---------- Vista Ejecutiva ---------- */
+.ejec {
+  display: grid;
+  gap: var(--gap);
+}
+.ejec .grid2 {
+  gap: var(--gap);
+}
+.exhead h2 {
+  margin: 0;
+  font-size: 26px;
+}
+.exkpis {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+.exkpis.c3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: 16px;
+}
+.exk {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px 16px;
+  box-shadow: var(--sh);
+  display: grid;
+  gap: 2px;
+}
+.exk span {
+  font-size: 13px;
+  color: var(--mut);
+  font-weight: 600;
+}
+.exk b {
+  font-family: "Barlow Condensed", Barlow, sans-serif;
+  font-size: clamp(24px, 2.2vw, 32px);
+  line-height: 1.1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.exk small {
+  font-size: 12.5px;
+  color: var(--mut);
+}
+.exk.pri {
+  border-top: 4px solid var(--acc);
+}
+.exk.pri b {
+  color: var(--acc2);
+}
+.ejec .card h3 {
+  font-size: 15px;
+  margin: 0 0 10px;
+}
+.exnota {
+  font-size: 12.5px;
+  color: var(--mut);
+  margin: 8px 0 0;
+}
+/* Barras por hora */
+.exbars {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: 2px;
+  height: 230px;
+  align-items: end;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+  margin-top: 8px;
+}
+.exb {
+  position: relative;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  cursor: default;
+}
+.exb i {
+  display: block;
+  width: 100%;
+  min-height: 2px;
+  background: var(--blue);
+  border-radius: 4px 4px 0 0;
+}
+.exb:hover i {
+  background: var(--blue2);
+}
+.exb.dem i {
+  background: repeating-linear-gradient(135deg, var(--blue) 0 4px, #8fb3dc 4px 7px);
+}
+.exb span {
+  position: absolute;
+  bottom: -20px;
+  left: 0;
+  font-size: 11px;
+  color: var(--mut);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+/* Línea acumulada */
+.exline {
+  position: relative;
+  height: 230px;
+  margin-top: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.exline svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.exline .ln {
+  fill: none;
+  stroke: var(--blue);
+  stroke-width: 2.5;
+}
+.exline .ar {
+  fill: rgba(42, 108, 180, 0.12);
+}
+.exline .meta {
+  stroke: var(--acc);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 5;
+}
+.exline em {
+  position: absolute;
+  right: 0;
+  transform: translateY(-120%);
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--acc2);
+  background: var(--panel);
+  padding: 0 4px;
+}
+.exhit {
+  position: absolute;
+  inset: 0;
+}
+.exhit i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 12px;
+  margin-left: -6px;
+}
+.exhit i:hover {
+  background: linear-gradient(90deg, transparent 5px, rgba(31, 90, 166, 0.35) 5px 7px, transparent 7px);
+}
+.exeje {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--mut);
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+/* Barras horizontales (bodega, proveedor, motivo) */
+.exr {
+  display: grid;
+  grid-template-columns: minmax(90px, 1.2fr) 3fr auto;
+  gap: 4px 12px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.exr:last-child {
+  border-bottom: 0;
+}
+.exr > span {
+  font-weight: 600;
+  font-size: 14px;
+}
+.exr > b {
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  text-align: right;
+}
+.exr > small {
+  grid-column: 2/-1;
+  font-size: 12px;
+  color: var(--mut);
+  font-variant-numeric: tabular-nums;
+}
+.exbar {
+  height: 10px;
+  background: var(--panel2);
+  border-radius: 5px;
+  overflow: hidden;
+}
+.exbar i {
+  display: block;
+  height: 100%;
+  background: var(--blue);
+  border-radius: 5px;
+}
+.exbar.acc i {
+  background: var(--acc);
+}
+/* Mapa de calor */
+.exheat {
+  display: grid;
+  grid-template-columns: 46px repeat(24, minmax(0, 1fr));
+  gap: 2px;
+  margin-top: 8px;
+}
+.exheat i {
+  aspect-ratio: 1.6;
+  border-radius: 3px;
+  background: var(--panel2);
+}
+.exheat i[style] {
+  background: rgba(31, 90, 166, var(--f));
+}
+.exheat i:hover {
+  outline: 2px solid var(--ink);
+}
+.exheat .hd {
+  font-size: 12px;
+  font-weight: 600;
+  align-self: center;
+  font-variant-numeric: tabular-nums;
+}
+.exheat .hh {
+  font-size: 10.5px;
+  color: var(--mut);
+  font-variant-numeric: tabular-nums;
+}
+.exleg {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--mut);
+  margin-top: 10px;
+}
+.exleg i {
+  width: 120px;
+  height: 10px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, rgba(31, 90, 166, 0.15), rgba(31, 90, 166, 1));
+}
+/* Tablas */
+.extab {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.extab th {
+  text-align: left;
+  font-size: 12.5px;
+  color: var(--mut);
+  font-weight: 600;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.extab td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.extab .n {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.extab tfoot td {
+  font-weight: 700;
+  border-bottom: 0;
+}
+.extab tbody tr:hover {
+  background: var(--panel2);
+}
+.exdel {
+  font-size: 12px;
+  padding: 4px 10px;
+}
+/* Formulario de demoras */
+.exform {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+.exform label {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--mut);
+  font-weight: 600;
+}
+.exdos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.exform button {
+  justify-self: start;
+}
+/* Tooltip */
+.etip {
+  position: fixed;
+  z-index: 50;
+  pointer-events: none;
+  background: var(--ink);
+  color: #fff;
+  font-size: 12.5px;
+  line-height: 1.4;
+  padding: 7px 10px;
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+  max-width: 260px;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 1100px) {
+  .exkpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .exkpis,
+  .exkpis.c3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .exheat {
+    grid-template-columns: 38px repeat(24, minmax(0, 1fr));
+    gap: 1px;
+  }
+  .exheat .hh {
+    font-size: 9px;
+  }
+  .exdos {
+    grid-template-columns: 1fr;
+  }
+}

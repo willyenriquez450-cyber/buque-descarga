@@ -28,6 +28,7 @@ el ritmo, las alertas y la hora estimada de fin. Importa y exporta Excel.
 | **Resumen** | Buque animado (cielo según la hora, grúas trabajando de B1 a B4), % descargado, cifras clave, alertas de unidades fuera de operación, semáforo por transporte, meta de fin y arrastre general. |
 | **Unidades** | Unidades en circuito por bloque de 4 horas, número de unidad (#N) según el listado, estado (en circuito, adentro sin cerrar peso, fuera), total de TM, y con **Ver detalle** cada salida con su hora, sus TM y la vuelta aprox. Resumen por transporte y bitácora. |
 | **Avance** | Avance por producto y por bodega, e historial de buques terminados. |
+| **Ejecutivo** | Cifras grandes (descargado, pendiente, viajes, promedio por viaje, horas operadas y TM por hora operada), descarga por hora, avance acumulado, avance por bodega y proveedor, demoras que se descuentan de las horas operadas, mapa de calor por día y hora, y vueltas por unidad por día. |
 | **Configuración** | Proveedores, transportes con sus listados de pilotos, datos del buque, bodegas con producto y productos. |
 
 Otras funciones:
@@ -63,6 +64,7 @@ buque-descarga/
 │   │   ├── pantalla.js     Encabezado, cifras clave, barco y reloj
 │   │   ├── historial.js    Historial de buques y arrastre general
 │   │   ├── paneles.js      Alertas, semáforo, meta de fin, Unidades y Configuración
+│   │   ├── ejecutivo.js    Vista Ejecutiva: gráficas, demoras, mapa de calor y vueltas
 │   │   ├── guardado.js     Guardar en el equipo y Compartir en vivo (GitHub)
 │   │   ├── eventos.js      Botones y formularios
 │   │   ├── excel.js        Importar y exportar Excel

@@ -423,7 +423,7 @@ document.addEventListener("keydown", e => {
 });
 // Barra fija: aparece cuando el avance ya no se ve
 // Ventanas (pestañas)
-const TABS = ["resumen", "unidades", "avance", "config"];
+const TABS = ["resumen", "unidades", "avance", "ejecutivo", "config"];
 let tabAct = "resumen",
   statsVisible = true;
 const ponerFija = () => {
@@ -448,6 +448,7 @@ function irTab(t, sinScroll) {
   }
   ponerFija();
   if (t === "resumen") requestAnimationFrame(dibujar);
+  if (t === "ejecutivo") renderEjecutivo();
 }
 $("#tabs").addEventListener("click", e => {
   const b = e.target.closest(".tab");
