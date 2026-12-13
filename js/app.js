@@ -866,6 +866,7 @@
       if ((!u.transporte || u.transporte === "Sin transporte") && v.transporte) u.transporte = v.transporte;
       if (v.tm > 0) {
         u.salidas.push(v.hora);
+        (u.viajes || (u.viajes = [])).push({ hora: v.hora, tm: v.tm });
         u.tm += v.tm;
       } else if (v.entrada) u.entrada = Math.max(u.entrada || 0, v.entrada);
     }
@@ -1830,7 +1831,7 @@
     const q = norm($("#ubus").value),
       fe = $("#uest").value,
       ft = sel.value;
-    $("#uFecha").textContent = "(bloque)";
+    $("#uFecha").textContent = "";
     const orden = { d: 0, c: 1, f: 2 };
     const filas = L.filter(
       u =>
@@ -1843,12 +1844,16 @@
       filas
         .slice(0, 400)
         .map(u => {
-          const hoy = u.enB;
-          const ch =
-            hoy
-              .slice(-8)
-              .map(h => `<span>${esc(hm(h))}</span>`)
-              .join("") + (hoy.length > 8 ? `<em>+${hoy.length - 8}</em>` : "") || `<em>—</em>`;
+          // Al tocar: cada salida con su hora, las TM de ese viaje y cuánto tardó en volver a salir cargado
+          const vs = (u.viajes || []).slice().sort((a, b) => a.hora - b.hora);
+          const ch = vs.length
+            ? `<details class="sals"><summary>Ver ${vs.length} salida${vs.length === 1 ? "" : "s"}</summary><ol>${vs
+                .map(
+                  (v, i) =>
+                    `<li><b>${esc(diaHora(v.hora))}</b><span>${esc(nf2.format(v.tm))} TM</span><i>${i ? "vuelta aprox. " + esc(dur(v.hora - vs[i - 1].hora)) : "primera salida"}</i></li>`
+                )
+                .join("")}</ol></details>`
+            : `<em>—</em>`;
           return `<tr><td class="c-est"><span class="est ${u.est}"><i></i>${etiqueta[u.est]}</span></td><td class="pl">${numHtml(u.placa)}${esc(u.placa || "—")}</td><td class="c-pil">${esc(u.piloto || "—")}</td><td class="c-tr"><span class="sw" style="background:${colorTrans(u.transporte || "")}"></span>${esc(u.transporte || "—")}</td><td class="n c-m" data-l="Viajes bloque"><b>${u.enB.length}</b></td><td class="n c-m" data-l="Viajes total">${u.salidas.length}</td><td class="n c-m" data-l="TM bloque">${esc(nf2.format(u.tmB))}</td><td class="c-m" data-l="Última salida">${u.last ? esc(diaHora(u.last)) : u.entrada ? "entró " + esc(hm(u.entrada)) : "—"}</td><td class="n c-m" data-l="Vuelta prom.">${u.vuelta ? esc(dur(u.vuelta)) : "—"}</td><td class="c-ch"><div class="chips">${ch}</div></td></tr>`;
         })
         .join("") || `<tr><td colspan="10" class="note">Ninguna unidad coincide con el filtro.</td></tr>`;

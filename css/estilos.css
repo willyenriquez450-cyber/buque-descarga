@@ -2458,3 +2458,56 @@ main > .arrbar {
   background: var(--blue2);
   color: #fff;
 }
+
+/* Salidas de cada unidad: se abren al tocar */
+.sals summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--blue2);
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--panel2);
+  display: inline-block;
+  list-style: none;
+}
+.sals summary::-webkit-details-marker {
+  display: none;
+}
+.sals summary::after {
+  content: " ▾";
+}
+.sals[open] summary::after {
+  content: " ▴";
+}
+.sals ol {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  min-width: 260px;
+}
+.sals li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  align-items: baseline;
+  font-size: 13px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--panel2);
+  font-variant-numeric: tabular-nums;
+}
+.sals li span {
+  font-weight: 600;
+}
+.sals li span {
+  text-align: right;
+}
+.sals li i {
+  grid-column: 1/-1;
+  font-style: normal;
+  font-size: 12px;
+  color: var(--mut);
+}
