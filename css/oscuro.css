@@ -405,3 +405,32 @@ html.oscuro .rkn.p2 {
 html.oscuro .rkn.p3 {
   background: radial-gradient(circle at 35% 30%, #ffd2ad, #c77c43 60%, #8a4b1d);
 }
+html.oscuro #exCalor {
+  --hm0: #14243a;
+  --hm1: #4f9bff;
+}
+html.oscuro .hmc.on {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+html.oscuro .hmc.alto {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 0 18px rgba(79, 155, 255, calc(var(--f) * 0.35));
+}
+html.oscuro .hmc.pico {
+  box-shadow:
+    0 0 0 2px #f5b15e,
+    0 0 22px rgba(245, 177, 94, 0.4);
+}
+html.oscuro .hmc {
+  background: rgba(255, 255, 255, 0.02);
+}
+html.oscuro .hmc.on {
+  background: color-mix(in oklab, var(--hm1) calc(var(--f) * 100%), var(--hm0));
+}
+html.oscuro .hmk.pico b {
+  color: #f5b15e;
+}
+html.oscuro .hmt .hmi {
+  background: #16243a;
+}

@@ -23,26 +23,50 @@ function render(todo = true) {
         ? "Descarga activa"
         : "Descarga en pausa";
   $("#estado").parentElement.classList.toggle("ok", activa || (!!T.asig && T.rest <= 0));
-  $("#pct").innerHTML = `${esc(nf1.format(T.pct * 100))}<small>%</small>`;
+  // El % siempre termina en el valor de los datos más nuevos (antes se quedaba con el de la primera carga)
+  window.__pctFin = T.pct * 100;
+  if (!window.__pctAnim) $("#pct").innerHTML = `${esc(nf1.format(T.pct * 100))}<small>%</small>`;
   // Al abrir la página el % sube de 0 al valor real (una sola vez, menos de 1 s)
   if (!window.__pctAnim && T.pct > 0 && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    window.__pctAnim = true;
-    const fin = T.pct * 100,
-      t0 = performance.now(),
+    window.__pctAnim = 1;
+    const t0 = performance.now(),
       paso = now => {
         const f = Math.min(1, (now - t0) / 900),
+          fin = window.__pctFin,
           v = fin * (1 - Math.pow(1 - f, 3));
         $("#pct").innerHTML = `${esc(nf1.format(f < 1 ? v : fin))}<small>%</small>`;
         if (f < 1) requestAnimationFrame(paso);
+        else window.__pctAnim = 2;
       };
     requestAnimationFrame(paso);
-  }
+    // por si el cel congela la animación (pestaña en segundo plano), se corrige igual
+    setTimeout(() => {
+      window.__pctAnim = 2;
+      $("#pct").innerHTML = `${esc(nf1.format(window.__pctFin))}<small>%</small>`;
+    }, 1600);
+  } else if (window.__pctAnim === 2 || T.pct <= 0)
+    $("#pct").innerHTML = `${esc(nf1.format(T.pct * 100))}<small>%</small>`;
+  const listo = !!T.asig && T.rest <= 0;
+  $(".stats").classList.toggle("listo", listo);
+  $("#pchip").innerHTML = listo
+    ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Descarga completa`
+    : T.asig
+      ? `Faltan <b>${esc(ntm.format(T.rest))} TM</b>`
+      : "";
+  $("#pchip").hidden = !T.asig;
   $("#pg").style.width = T.pct * 100 + "%";
-  $("#pgt").textContent =
-    `${ntm.format(T.desc)} de ${ntm.format(T.asig)} TM descargadas` +
-    (T.horas > 0 ? ` · ${nf1.format(T.horas)} h de operación` : "") +
-    (T.ultima ? ` · último viaje ${diaHora(T.ultima)}` : "") +
-    (filtrando() && T.mioN != null ? ` · ${nf.format(T.mioN)} viajes de tus transportes` : "");
+  $("#pgt").innerHTML =
+    `<b>${esc(ntm.format(T.desc))} de ${esc(ntm.format(T.asig))} TM descargadas</b>` +
+    `<span>` +
+    [
+      T.horas > 0 ? `${esc(nf1.format(T.horas))} h de operación` : "",
+      T.ultima ? `último viaje ${esc(diaHora(T.ultima))}` : "",
+      filtrando() && T.mioN != null ? `${nf.format(T.mioN)} viajes de tus transportes` : "",
+    ]
+      .filter(Boolean)
+      .map(x => `<em> · </em>${x}`)
+      .join("") +
+    `</span>`;
   $("#smp").hidden = !S.muestra;
   const eta = T.eta
     ? T.eta.toLocaleString("es-GT", {
@@ -126,7 +150,7 @@ function render(todo = true) {
   $("#fEta").textContent = eta;
   if (!render.yaAnimo) {
     render.yaAnimo = true;
-    animarCifras([$("#pct"), ...document.querySelectorAll("#kpis .kpi b, #regiones b")]);
+    animarCifras([...document.querySelectorAll("#kpis .kpi b, #regiones b")]);
   }
   renderArrastre(T);
   renderUnidades();

@@ -120,7 +120,9 @@ function totales() {
   T.rest = Math.max(T.asig - T.desc, 0);
   T.pct = T.asig ? Math.min(1, T.desc / T.asig) : 0;
   const ini = S.buque.inicio ? new Date(S.buque.inicio) : null;
-  T.horas = ini && !isNaN(ini) ? (Date.now() - ini) / 3600e3 : 0;
+  // Si ya se terminó, las horas de operación se cuentan hasta el último viaje (no siguen corriendo con el reloj)
+  const finOp = T.asig && T.rest <= 0 && T.ultima ? T.ultima : Date.now();
+  T.horas = ini && !isNaN(ini) ? Math.max(0, (finOp - ini) / 3600e3) : 0;
   T.ritmo = T.horas > 0.25 && T.desc > 0 ? T.desc / T.horas : 0;
   if (conArrastre()) {
     // Ritmo real: TM de tus viajes en las últimas 3 h entre el tiempo que de verdad lleva esa ventana.
