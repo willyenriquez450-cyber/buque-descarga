@@ -53,7 +53,20 @@ buque-descarga/
 ├── css/
 │   └── estilos.css         Diseño y colores de la marca TAGSA
 ├── js/
-│   ├── app.js              Estado, cálculos, pantallas, guardado y Excel
+│   ├── app/                Lógica de la página, un archivo por tema (se cargan en este orden)
+│   │   ├── utilidades.js   Formatos de números y horas de Guatemala, textos, regiones
+│   │   ├── ejemplo.js      Datos de ejemplo de la primera vez
+│   │   ├── estado.js       Estado de la página (S) y avisos
+│   │   ├── listados.js     Qué viajes cuentan: placa del listado + mismo transporte
+│   │   ├── arrastre.js     Leer el arrastre (pegado o Excel) y repartirlo a proveedores
+│   │   ├── calculos.js     Unidades en circuito, totales, ritmo, fin estimado, bodegas
+│   │   ├── pantalla.js     Encabezado, cifras clave, barco y reloj
+│   │   ├── historial.js    Historial de buques y arrastre general
+│   │   ├── paneles.js      Alertas, semáforo, meta de fin, Unidades y Configuración
+│   │   ├── guardado.js     Guardar en el equipo y Compartir en vivo (GitHub)
+│   │   ├── eventos.js      Botones y formularios
+│   │   ├── excel.js        Importar y exportar Excel
+│   │   └── inicio.js       Arranque: cargar datos, en vivo cada 8 s, versión nueva
 │   ├── barco.js            Dibujo SVG del buque, bodegas, grúas y mar
 │   └── reporte.js          Reporte de Excel con diseño TAGSA
 ├── img/
@@ -84,7 +97,7 @@ Es una página estática: HTML, CSS y JavaScript sin framework ni paso de compil
  Listados de pilotos ───────┤
  Buque y proveedores ───────┤
                             ▼
-                    Estado  S  (app.js)
+                 Estado  S  (js/app/)
                             │
           ┌─────────────────┼─────────────────────┐
           ▼                 ▼                     ▼
@@ -95,7 +108,7 @@ Es una página estática: HTML, CSS y JavaScript sin framework ni paso de compil
                                               │
                                               ▼
                                    Los que abren el link leen
-                                   data/estado.json cada minuto
+                                   data/estado.json cada 8 s
 ```
 
 - **Estado (`S`)**: un solo objeto con buque, proveedores, productos, transportes, viajes, arrastre e historial.
@@ -163,8 +176,8 @@ Las páginas que ya están abiertas revisan `version.json` cada minuto y se reca
 
 | Dónde | Qué |
 |---|---|
-| `js/app.js` → `CON_REGIONES` | Enciende las pestañas Plan Pacífico / Plan Atlántico (apagado). |
-| `js/app.js` → `ejemplo()` | Datos de ejemplo que se ven la primera vez. |
+| `js/app/utilidades.js` → `CON_REGIONES` | Enciende las pestañas Plan Pacífico / Plan Atlántico (apagado). |
+| `js/app/ejemplo.js` → `ejemplo()` | Datos de ejemplo que se ven la primera vez. |
 | `css/estilos.css` → `:root` | Colores de la marca y espaciado. |
 | `?cielo=dia` / `noche` / `amanecer` / `atardecer` | Fuerza el cielo para probar. |
 

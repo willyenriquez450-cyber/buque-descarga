@@ -1,0 +1,303 @@
+/* historial.js · Descarga de buque TAGSA
+   Historial de buques, regiones y arrastre general.
+   Se carga en el orden de index.html; todos comparten el mismo alcance global. */
+// ---------- Historial de buques ----------
+function resumenActual() {
+  const T = totales(),
+    sal = todos(),
+    b = S.buque;
+  const ini = b.inicio ? new Date(b.inicio).getTime() : sal.length ? Math.min(...sal.map(v => v.hora)) : Date.now();
+  const fin = T.ultima || Date.now(),
+    horas = Math.max(0, (fin - ini) / 3600e3);
+  const porT = {},
+    porP = {};
+  for (const v of sal) {
+    const o = porT[v.transporte || "Sin transporte"] || (porT[v.transporte || "Sin transporte"] = { n: 0, tm: 0 });
+    o.n++;
+    o.tm += v.tm;
+  }
+  for (const p of S.proveedores) {
+    const pr = prod(p.prod);
+    const o = porP[pr.nombre] || (porP[pr.nombre] = { color: pr.color, tm: 0 });
+    o.tm += num(p.descargado);
+  }
+  return {
+    nombre: b.nombre || "Buque sin nombre",
+    viaje: b.viaje,
+    muelle: b.muelle,
+    total: T.asig,
+    desc: T.desc,
+    viajes: T.desp,
+    inicio: ini,
+    fin,
+    horas,
+    ritmo: horas > 0.25 ? T.desc / horas : 0,
+    porT: Object.entries(porT)
+      .map(([t, o]) => ({ t, n: o.n, tm: Math.round(o.tm * 100) / 100 }))
+      .sort((a, b) => b.tm - a.tm),
+    porP: Object.entries(porP)
+      .filter(([, o]) => o.tm > 0)
+      .map(([p, o]) => ({ p, color: o.color, tm: Math.round(o.tm * 100) / 100 }))
+      .sort((a, b) => b.tm - a.tm),
+  };
+}
+function cerrarBuque() {
+  const R = resumenActual();
+  if (!R.desc && !S.viajes.length) {
+    toast("Este buque todavía no tiene descarga para guardar.");
+    return;
+  }
+  if (
+    !confirm(
+      `¿Terminar ${R.nombre} y guardarlo en el historial?\n\n${ntm.format(R.desc)} TM · ${nf.format(R.viajes)} viajes.\nEl tablero queda listo para el siguiente buque (tus listados de pilotos se quedan).`
+    )
+  )
+    return;
+  foto();
+  const datos = JSON.parse(JSON.stringify(S));
+  delete datos.historial;
+  S.historial = [{ id: uid(), cerrado: Date.now(), region: REG.id, resumen: R, datos }].concat(
+    (S.historial || []).filter(h => !h.ejemplo || S.muestra)
+  );
+  S.buque = {
+    nombre: "",
+    viaje: "",
+    muelle: S.buque.muelle,
+    total: "",
+    bodegas: S.buque.bodegas,
+    capBodegas: [],
+    inicio: "",
+    meta: "",
+  };
+  S.viajes = [];
+  S.proveedores = [];
+  S.arrastre = { actualizado: Date.now(), conCircuito: false, totalBuque: 0 };
+  S.muestra = false;
+  fechaSel = null;
+  bloqueSel = null;
+  guardarLocal();
+  render(true);
+  programarGuardado();
+  toast(`${R.nombre} guardado en el historial`);
+  irTab("avance");
+}
+const fechaCorta = t =>
+  new Date(t).toLocaleDateString("es-GT", { timeZone: ZONA, day: "numeric", month: "short", year: "numeric" });
+function renderHistorial() {
+  const el = $("#histL");
+  if (!el) return;
+  const H = (S.historial || []).slice().sort((a, b) => b.cerrado - a.cerrado);
+  const q = norm($("#histBus").value);
+  const L = q ? H.filter(h => norm(h.resumen.nombre + " " + (h.resumen.viaje || "")).includes(q)) : H;
+  const tm = H.reduce((a, h) => a + h.resumen.desc, 0),
+    rp = H.filter(h => h.resumen.ritmo),
+    rprom = rp.length ? rp.reduce((a, h) => a + h.resumen.ritmo, 0) / rp.length : 0;
+  const mejor = rp.slice().sort((a, b) => b.resumen.ritmo - a.resumen.ritmo)[0];
+  $("#histN").innerHTML = [
+    [nf.format(H.length), H.length === 1 ? "Buque terminado" : "Buques terminados"],
+    [ntm.format(tm) + " TM", "Descargadas en total"],
+    [rprom ? nf.format(rprom) + " TM/h" : "—", "Ritmo promedio"],
+    [
+      mejor ? esc(mejor.resumen.nombre) : "—",
+      mejor ? `Mejor ritmo: ${nf.format(mejor.resumen.ritmo)} TM/h` : "Mejor ritmo",
+    ],
+  ]
+    .map(([b, t], i) => `<div${i === 3 ? ' class="best"' : ""}><b>${b}</b><span>${t}</span></div>`)
+    .join("");
+  const maxR = Math.max(1, ...H.map(h => h.resumen.ritmo || 0));
+  el.innerHTML = L.length
+    ? L.map(h => {
+        const R = h.resumen;
+        const tt = R.porT
+          .map(
+            x =>
+              `<div class="hl"><span>${esc(x.t)}</span><span class="n">${nf.format(x.n)} unid.</span><span class="n">${ntm.format(x.tm)} TM</span><span class="n">${nf1.format(R.desc ? (x.tm / R.desc) * 100 : 0)}%</span></div>`
+          )
+          .join("");
+        const pp = R.porP
+          .map(
+            x =>
+              `<div class="hl"><span><i class="sw" style="background:${esc(x.color)}"></i>${esc(x.p)}</span><span class="n">${ntm.format(x.tm)} TM</span></div>`
+          )
+          .join("");
+        return `<details class="hb" data-h="${esc(h.id)}"><summary>
+      <div class="hn"><b>${esc(R.nombre)}</b><span>${[R.viaje, R.muelle].filter(Boolean).map(esc).join(" · ")}</span><span>${fechaCorta(R.inicio)} → ${fechaCorta(R.fin)}</span></div>
+      <div class="hk"><b>${ntm.format(R.desc)}</b><span>TM</span></div>
+      <div class="hk"><b>${nf.format(R.viajes)}</b><span>viajes</span></div>
+      <div class="hk"><b>${R.horas ? dur(R.horas * 3600e3) : "—"}</b><span>duración</span></div>
+      <div class="hk hr2"><b>${R.ritmo ? nf.format(R.ritmo) : "—"}</b><span>TM/h</span><i class="rb"><i style="width:${((R.ritmo || 0) / maxR) * 100}%"></i></i></div>
+    </summary><div class="hd">
+      <div><h3>Por transporte</h3>${tt || '<p class="note">Sin datos de transporte.</p>'}</div>
+      <div><h3>Por producto</h3>${pp || '<p class="note">Sin datos de producto.</p>'}</div>
+      <div class="acts">${h.datos ? `<button data-ha="xl">Excel de este buque</button><button data-ha="ver">Abrir en el tablero</button>` : `<span class="note">Buque de ejemplo</span>`}<button data-ha="del" class="del2">Borrar</button></div>
+    </div></details>`;
+      }).join("")
+    : `<div class="empty">${H.length ? "No hay buques con ese nombre." : "Aún no hay buques terminados. Cuando termines uno, dale “Terminar buque y guardar”."}</div>`;
+}
+
+// Pestañas de región con el avance de cada plan
+function estadoDe(reg) {
+  if (reg.id === REG.id) return S;
+  let x = null;
+  try {
+    x = JSON.parse(localStorage.getItem(reg.clave) || "null");
+  } catch (e) {}
+  return x && x.buque && x.v >= 2 ? x : estadoDe.cache[reg.id] || (estadoDe.cache[reg.id] = ejemplo(reg));
+}
+estadoDe.cache = {};
+function renderRegiones(T) {
+  const el = $("#regiones");
+  if (!el) return;
+  if (!CON_REGIONES) {
+    el.hidden = true;
+    return;
+  }
+  el.innerHTML = Object.values(REGIONES)
+    .map(reg => {
+      let t = T,
+        nom = S.buque.nombre;
+      if (reg.id !== REG.id) {
+        const guard = S;
+        try {
+          S = estadoDe(reg);
+          S.viajes = S.viajes || [];
+          S.arrastre = S.arrastre || {};
+          S.buque.capBodegas = S.buque.capBodegas || [];
+          S.transportes = S.transportes || [];
+          nom = S.buque.nombre;
+          t = totales();
+        } catch (e) {
+          t = null;
+        }
+        S = guard;
+      }
+      const pc = t && t.asig ? Math.min(100, (t.desc / t.asig) * 100) : 0;
+      return `<a class="reg${reg.id === REG.id ? " on" : ""}" href="?region=${reg.id}"${reg.id === REG.id ? ' aria-current="page"' : ""}>
+      <span class="rn">${esc(reg.nombre)}</span><span class="rp">${esc(reg.puerto)} · ${esc(nom || "Sin buque")}</span>
+      <span class="rb"><i style="width:${pc}%"></i></span><b>${nf1.format(pc)}%</b></a>`;
+    })
+    .join("");
+}
+
+function renderArrastre(T) {
+  const sal = salidos();
+  const fuera = filtrando() ? (S.viajes || []).filter(v => v.tm > 0).length - sal.length : 0;
+
+  $("#arrInfo").textContent = conArrastre()
+    ? `${nf.format(sal.length)} viajes de ${filtrando() ? "tus transportes" : "todos"} · ${ntm.format(T.desc)} TM` +
+      (fuera > 0 ? ` · ${nf.format(fuera)} fuera de tus listados no cuentan` : "") +
+      ` · actualizado ${diaHora(S.arrastre.actualizado)}`
+    : "Sin arrastre cargado";
+  if (!sal.length) {
+    $("#trans").innerHTML =
+      `<div class="empty">Pega el arrastre general arriba para ver cuántas unidades y TM lleva cada transporte.</div>`;
+    $("#horas").innerHTML = "";
+    $("#horas").hidden = true;
+    $("#bita").innerHTML = `<div class="empty">Aquí verás, hora por hora, qué transporte sacó cuántas unidades.</div>`;
+    return;
+  }
+  const fin = Math.max(...sal.map(v => v.hora)),
+    hace1 = fin - 3600e3;
+  const porT = {};
+  for (const v of sal) {
+    const k = v.transporte || "Sin transporte";
+    const o = porT[k] || (porT[k] = { n: 0, tm: 0, ult: 0, h1: 0, placas: new Set(), pp: {} });
+    o.n++;
+    o.tm += v.tm;
+    o.ult = Math.max(o.ult, v.hora);
+    if (v.hora > hace1) o.h1++;
+    if (v.placa) {
+      o.placas.add(v.placa);
+      const q = o.pp[v.placa] || (o.pp[v.placa] = { placa: v.placa, piloto: v.piloto, n: 0, tm: 0 });
+      q.n++;
+      q.tm += v.tm;
+      if (!q.piloto && v.piloto) q.piloto = v.piloto;
+    }
+  }
+  const lista = Object.entries(porT).sort((a, b) => b[1].tm - a[1].tm),
+    maxTm = lista[0][1].tm;
+  $("#trans").innerHTML = lista
+    .map(
+      ([t, o]) =>
+        `<div class="row rt"><div><span class="sw" style="background:${colorTrans(t)}"></span>${esc(t)}<br><small>último ${esc(diaHora(o.ult))}${o.placas.size ? ` · ${o.placas.size} ${o.placas.size === 1 ? "camión" : "camiones"}` : ""}</small></div><div class="bar"><i style="width:${(o.tm / maxTm) * 100}%;background:${colorTrans(t)}"></i></div><small><b class="cnt" style="font-size:22px">${nf.format(o.n)}</b> unid. · ${nf2.format(o.tm)} TM<br>${o.h1} en la última hora</small>${(() => {
+          const top = Object.values(o.pp).sort((a, b) => b.tm - a.tm)[0],
+            u = o.placas.size;
+          return `<div class="tst"><span><b>${ntm.format(o.tm / o.n)} TM</b> promedio por viaje</span>${u ? `<span><b>${ntm.format(o.tm / u)} TM</b> promedio por unidad</span>` : ""}${top ? `<span class="top" title="Unidad que más lleva"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v3a5 5 0 0 1-10 0zM5 5H3v1a4 4 0 0 0 4 4M19 5h2v1a4 4 0 0 1-4 4M12 12v4M8 20h8M9 16h6v4H9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>La que más lleva: <b>${esc(conNum(top.placa))}</b>${top.piloto ? ` · ${esc(top.piloto)}` : ""} · ${nf.format(top.n)} viajes · ${nf2.format(top.tm)} TM</span>` : ""}</div>`;
+        })()}</div>`
+    )
+    .join("");
+  $("#transNota").textContent = "Toda la operación";
+  // Bitácora cada 4 horas del día elegido
+  const ymd = t => {
+    const d = new Date(t);
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  };
+  const dias = [...new Set(sal.map(v => ymd(v.hora)))].sort();
+  const fi = $("#fechaBita");
+  fi.min = dias[0];
+  fi.max = dias[dias.length - 1];
+  if (!fechaSel || !fi.value) fechaSel = dias[dias.length - 1];
+  if (document.activeElement !== fi) fi.value = fechaSel;
+  const [yy, mm, dd] = fechaSel.split("-").map(Number),
+    d0 = new Date(yy, mm - 1, dd).getTime();
+  const bloques = [];
+  for (let i = 0; i < 6; i++) {
+    const ini = new Date(yy, mm - 1, dd, i * 4).getTime(),
+      fin4 = new Date(yy, mm - 1, dd, i * 4 + 4).getTime();
+    bloques.push({ ini, fin: fin4, tm: 0, n: 0, por: {} });
+  }
+  for (const v of sal) {
+    const blq = bloques.find(b => v.hora >= b.ini && v.hora < b.fin);
+    if (!blq) continue;
+    blq.tm += v.tm;
+    blq.n++;
+    const o = blq.por[v.transporte] || (blq.por[v.transporte] = { n: 0, tm: 0, vs: [] });
+    o.n++;
+    o.tm += v.tm;
+    o.vs.push(v);
+  }
+  const mx = Math.max(1, ...bloques.map(c => c.tm));
+  $("#horas").hidden = false;
+  $("#horas").innerHTML = bloques
+    .map(
+      c =>
+        `<div title="${esc(hm24(c.ini))}–${esc(hm24(c.fin))} · ${c.n} unidades · ${esc(ntm.format(c.tm))} TM" style="--h:${(c.tm / mx) * 100}%"><i style="height:${(c.tm / mx) * 100}%"></i>${c.n ? `<b>${esc(ntm.format(c.tm))}</b>` : ""}<span>${esc(hm24(c.ini))}–${c.fin - c.ini === 4 * 3600e3 && new Date(c.fin).getHours() === 0 ? "24:00" : esc(hm24(c.fin))}</span></div>`
+    )
+    .join("");
+  const conDatos = bloques.filter(b => b.n).reverse();
+  const totDia = bloques.reduce((a, b) => a + b.tm, 0),
+    nDia = bloques.reduce((a, b) => a + b.n, 0);
+  const fechaTxt = new Date(d0).toLocaleDateString("es-GT", {
+    timeZone: ZONA,
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+  $("#bita").innerHTML =
+    `<p class="note" style="margin:0 0 4px">${esc(fechaTxt)} · ${nf.format(nDia)} unidades · ${esc(ntm.format(totDia))} TM</p>` +
+    (conDatos.length
+      ? `<div class="bita">` +
+        conDatos
+          .map(b => {
+            const ts = Object.entries(b.por).sort((a, c) => c[1].n - a[1].n);
+            return (
+              `<div class="hr"><span>${esc(hm24(b.ini))} – ${new Date(b.fin).getHours() === 0 ? "24:00" : esc(hm24(b.fin))}</span><small>${b.n} unidades · ${esc(ntm.format(b.tm))} TM</small></div>` +
+              ts
+                .map(
+                  ([t, o]) =>
+                    `<details class="bt"><summary class="ln"><span class="sw" style="background:${colorTrans(t)}"></span><span>${esc(t)} sacó <b>${o.n}</b> ${o.n === 1 ? "unidad" : "unidades"}</span><small>${esc(ntm.format(o.tm))} TM</small></summary><div class="uls">${o.vs
+                      .sort((a, c) => a.hora - c.hora)
+                      .map(
+                        v =>
+                          `<span title="${esc(v.piloto || "")}${v.boleta ? " · boleta " + esc(v.boleta) : ""}"><b>${esc(hm(v.hora))}</b> ${numHtml(v.placa)}${esc(v.placa || "s/placa")}${v.piloto ? ` · ${esc(v.piloto)}` : ""} <i>${esc(ntm.format(v.tm))} TM</i></span>`
+                      )
+                      .join("")}</div></details>`
+                )
+                .join("")
+            );
+          })
+          .join("") +
+        `</div>`
+      : `<div class="empty">No hay viajes en esa fecha.</div>`);
+}
