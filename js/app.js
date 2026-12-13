@@ -39,16 +39,24 @@
   const pad = n => String(n).padStart(2, "0");
   const fechaLocal = d =>
     `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-  const hm = t => {
-    const d = new Date(t);
-    return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-  };
+  // Todas las horas se muestran en hora de Guatemala, formato de 24 h (05:21, 13:00, 14:30)
+  const ZONA = "America/Guatemala";
+  const fmtHora = new Intl.DateTimeFormat("es-GT", {
+    timeZone: ZONA,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+  const fmtDia = new Intl.DateTimeFormat("es-GT", {
+    timeZone: ZONA,
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+  const hm = t => fmtHora.format(new Date(t));
   const diaHora = t => {
-    const d = new Date(t),
-      hoy = new Date();
-    return (
-      (d.toDateString() === hoy.toDateString() ? "Hoy" : `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`) + " " + hm(t)
-    );
+    const dia = fmtDia.format(new Date(t));
+    return (dia === fmtDia.format(new Date()) ? "Hoy" : dia.slice(0, 5)) + " " + hm(t);
   };
   const PALETA = ["#e9b824", "#c79a55", "#8a5530", "#6f9a3c", "#e06a2c", "#8a6bb5", "#2f9dab", "#c24d6a"];
   const PAL_TRANS = ["#2f86de", "#f28a2a", "#46b07a", "#b07ae0", "#c9a21c", "#e05a6a", "#2aa5b8", "#6b7785"];
@@ -925,7 +933,8 @@
       // Ritmo real: TM de tus viajes en las últimas 3 h entre el tiempo que de verdad lleva esa ventana.
       // Si la descarga empezó hace menos de 3 h, se divide entre lo que lleva (mínimo 30 min).
       const sal = todos(),
-        ahora = T.ultima && Date.now() - T.ultima > 6 * 3600e3 ? T.ultima : Date.now(),
+        // "Ahora" = cuando se actualizó el arrastre (lo último que se sabe), así el fin no se corre solo con el reloj
+        ahora = Math.max(T.ultima || 0, (S.arrastre && S.arrastre.actualizado) || 0) || Date.now(),
         primero = sal.length ? Math.min(...sal.map(v => v.hora)) : ahora,
         desde = Math.max(ahora - 3 * 3600e3, primero),
         horasV = Math.max(0.5, (ahora - desde) / 3600e3),
@@ -940,7 +949,12 @@
         T.etaBase = ahora;
       }
     }
-    T.eta = T.ritmo && T.rest ? new Date((T.etaBase || Date.now()) + (T.rest / T.ritmo) * 3600e3) : null;
+    // Fin = (hora del último arrastre) + TM que faltan / ritmo. Si esa hora ya pasó (arrastre viejo), se cuenta desde ahora.
+    if (T.ritmo && T.rest) {
+      const falta = (T.rest / T.ritmo) * 3600e3,
+        base = T.etaBase || Date.now();
+      T.eta = new Date(base + falta < Date.now() ? Date.now() + falta : base + falta);
+    } else T.eta = null;
     return T;
   }
   // Bodegas: capacidad opcional; si no hay, se reparte el total parejo.
@@ -1054,11 +1068,12 @@
     $("#smp").hidden = !S.muestra;
     const eta = T.eta
       ? T.eta.toLocaleString("es-GT", {
+          timeZone: ZONA,
           weekday: "short",
           day: "numeric",
           hour: "2-digit",
           minute: "2-digit",
-          hour12: false,
+          hourCycle: "h23",
         })
       : "—";
     $("#kpis").innerHTML = [
@@ -1185,11 +1200,12 @@
     if (!el) return;
     const d = new Date();
     el.querySelector("b").textContent = d.toLocaleTimeString("es-GT", {
+      timeZone: ZONA,
       hour: "2-digit",
       minute: "2-digit",
-      hour12: false,
+      hourCycle: "h23",
     });
-    const f = d.toLocaleDateString("es-GT", { weekday: "long", day: "numeric", month: "long" });
+    const f = d.toLocaleDateString("es-GT", { timeZone: ZONA, weekday: "long", day: "numeric", month: "long" });
     el.querySelector("span").textContent = f.charAt(0).toUpperCase() + f.slice(1);
   }
   setInterval(reloj, 15000);
@@ -1275,7 +1291,8 @@
     toast(`${R.nombre} guardado en el historial`);
     irTab("avance");
   }
-  const fechaCorta = t => new Date(t).toLocaleDateString("es-GT", { day: "numeric", month: "short", year: "numeric" });
+  const fechaCorta = t =>
+    new Date(t).toLocaleDateString("es-GT", { timeZone: ZONA, day: "numeric", month: "short", year: "numeric" });
   function renderHistorial() {
     const el = $("#histL");
     if (!el) return;
@@ -1462,6 +1479,7 @@
     const totDia = bloques.reduce((a, b) => a + b.tm, 0),
       nDia = bloques.reduce((a, b) => a + b.n, 0);
     const fechaTxt = new Date(d0).toLocaleDateString("es-GT", {
+      timeZone: ZONA,
       weekday: "long",
       day: "numeric",
       month: "long",
@@ -2002,7 +2020,7 @@
         method: "PUT",
         headers: h,
         body: JSON.stringify({
-          message: "Datos del buque " + new Date().toLocaleString("es-GT"),
+          message: "Datos del buque " + new Date().toLocaleString("es-GT", { timeZone: ZONA }),
           content: b64(datos),
           branch: GH.rama,
           ...(sha ? { sha } : {}),
@@ -2649,6 +2667,7 @@
     for (const k of Object.keys(dias).sort().reverse()) {
       const [y, m, dn] = k.split("-").map(Number),
         nomDia = new Date(y, m - 1, dn).toLocaleDateString("es-GT", {
+          timeZone: ZONA,
           weekday: "long",
           day: "numeric",
           month: "long",
@@ -2735,13 +2754,14 @@
     });
     const datos = {
       generadoTxt: new Date().toLocaleString("es-GT", {
+        timeZone: ZONA,
         weekday: "short",
         day: "numeric",
         month: "short",
         year: "numeric",
         hour: "2-digit",
         minute: "2-digit",
-        hour12: false,
+        hourCycle: "h23",
       }),
       buque: { nombre: b.nombre, viaje: b.viaje, muelle: b.muelle },
       productos: S.productos.map(p => ({ nombre: p.nombre, color: p.color })),
@@ -2755,12 +2775,13 @@
         ritmo: Math.round(T.ritmo || 0),
         eta: T.eta
           ? T.eta.toLocaleString("es-GT", {
+              timeZone: ZONA,
               weekday: "short",
               day: "numeric",
               month: "short",
               hour: "2-digit",
               minute: "2-digit",
-              hour12: false,
+              hourCycle: "h23",
             })
           : "",
         horas: T.horas,
