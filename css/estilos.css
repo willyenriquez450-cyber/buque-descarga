@@ -4100,7 +4100,7 @@ body.ci-on {
 }
 @media (max-width: 700px) {
   .ut td.c-m[data-l="Viajes bloque"]::before {
-    content: "Bloque";
+    content: attr(data-b);
   }
   .ut td.c-m[data-l="Viajes total"]::before {
     content: "Viajes";
@@ -5029,4 +5029,32 @@ body.ci-on {
   #pgt b {
     font-size: 15px;
   }
+}
+
+/* Unidades: terminó, bloque sin salidas */
+.est.t {
+  color: #1f5aa6;
+  background: rgba(31, 90, 166, 0.1);
+}
+.ut tr:has(.est.t) {
+  border-left-color: #1f5aa6 !important;
+}
+.ubnota {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px dashed var(--line);
+  font-size: 13.5px;
+  color: var(--mut);
+  line-height: 1.5;
+}
+.ubnota b {
+  color: var(--ink);
+}
+.ubnota button {
+  margin-left: 6px;
+  min-height: 30px;
+  padding: 2px 10px;
+  font-size: 13px;
+  border-radius: 999px;
 }

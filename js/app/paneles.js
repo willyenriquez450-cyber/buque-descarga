@@ -314,13 +314,35 @@ function renderUnidades() {
       return `<button data-bq="${i}" aria-pressed="${i === bloqueSel}">${pad(i * 4)}:00–${i === 5 ? "24" : pad(i * 4 + 4)}:00<small>${n ? n + " unid." : "—"}</small></button>`;
     })
     .join("");
+  // Si el buque ya se descargó todo, ninguna unidad sigue "en circuito": terminó
+  const Tt = totales(),
+    fin = !!Tt.asig && Tt.rest <= 0;
+  $("#unidTit").textContent = fin ? "Unidades de la operación" : "Unidades en circuito";
+  const oc = $('#uest option[value="c"]');
+  if (oc) oc.textContent = fin ? "Terminaron" : "En circuito";
+  // Bloque elegido sin salidas: se dice claro y se indica dónde hubo
+  const nBloque = L.filter(u => u.enB.length).length,
+    ubn = $("#ubNota"),
+    hb = `${pad(bloqueSel * 4)}:00–${bloqueSel === 5 ? "24" : pad(bloqueSel * 4 + 4)}:00`;
+  ubn.hidden = !!nBloque || !sal.length;
+  if (!nBloque && sal.length) {
+    const ult = Math.max(...sal.map(v => v.hora));
+    ubn.innerHTML = `En el bloque <b>${esc(hb)}</b> no salió ninguna unidad${fin ? " (la descarga ya había terminado)" : ""}. Última salida: <b>${esc(diaHora(ult))}</b> <button type="button" id="ubIr">Ver ese bloque</button>`;
+    $("#ubIr").onclick = () => {
+      const d = new Date(ult);
+      fechaSel = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      bloqueSel = (d.getHours() / 4) | 0;
+      renderUnidades();
+    };
+  }
   const nC = L.filter(u => u.est === "c").length,
     nD = L.filter(u => u.est === "d").length,
     nT = L.filter(u => u.salidas.length).length;
-  $("#unidRef").textContent =
-    `En circuito = unidades de tus listados que salieron en el arrastre en las últimas 4 h (contando desde la última salida del arrastre, ${diaHora(U.ref)}). Si pasan 4 h sin salir, aparecen en Alertas. Los bloques muestran los viajes de cada 4 h.`;
+  $("#unidRef").textContent = fin
+    ? `La descarga terminó (último viaje ${diaHora(Tt.ultima || U.ref)}). Los bloques muestran los viajes de cada 4 h.`
+    : `En circuito = unidades de tus listados que salieron en el arrastre en las últimas 4 h (contando desde la última salida del arrastre, ${diaHora(U.ref)}). Si pasan 4 h sin salir, aparecen en Alertas. Los bloques muestran los viajes de cada 4 h.`;
   $("#unums").innerHTML = [
-    ["on", nC + nD, "En circuito ahora"],
+    ["on", nC + nD, fin ? "Terminaron la descarga" : "En circuito ahora"],
     ...(U.conEntrada ? [["", nD, "Adentro, sin cerrar peso"]] : []),
     ["", nT, "Trabajaron en la operación"],
     ["", L.length, hayListados() ? "Unidades en listados" : "Unidades en el arrastre"],
@@ -352,7 +374,7 @@ function renderUnidades() {
       (!fe || u.est === fe) &&
       (!ft || String(u.transporte || "").trim() === ft)
   ).sort((a, b) => orden[a.est] - orden[b.est] || b.last - a.last);
-  const etiqueta = { c: "En circuito", d: "Sin cerrar peso", f: "Sin salidas" };
+  const etiqueta = { c: fin ? "Terminó" : "En circuito", d: "Sin cerrar peso", f: "Sin salidas" };
   $("#utb").innerHTML =
     filas
       .slice(0, 400)
@@ -368,7 +390,7 @@ function renderUnidades() {
               .reverse()
               .join("")}</ol></details>`
           : `<em>—</em>`;
-        return `<tr><td class="c-est"><span class="est ${u.est}"><i></i>${etiqueta[u.est]}</span></td><td class="pl">${numHtml(u.placa)}${esc(u.placa || "—")}</td><td class="c-pil">${esc(u.piloto || "—")}</td><td class="c-tr"><span class="sw" style="background:${colorTrans(u.transporte || "")}"></span>${esc(u.transporte || "—")}</td><td class="n c-m" data-l="Viajes bloque"><b>${u.enB.length}</b></td><td class="n c-m" data-l="Viajes total">${u.salidas.length}</td><td class="n c-m" data-l="Total TM">${esc(nf2.format(u.tm))}</td><td class="c-m" data-l="Última salida">${u.last ? esc(diaHora(u.last)) : u.entrada ? "entró " + esc(hm(u.entrada)) : "—"}</td><td class="n c-m" data-l="Vuelta prom.">${u.vuelta ? esc(dur(u.vuelta)) : "—"}</td><td class="c-ch"><div class="chips">${ch}</div></td></tr>`;
+        return `<tr><td class="c-est"><span class="est ${u.est}${fin && u.est === "c" ? " t" : ""}"><i></i>${etiqueta[u.est]}</span></td><td class="pl">${numHtml(u.placa)}${esc(u.placa || "—")}</td><td class="c-pil">${esc(u.piloto || "—")}</td><td class="c-tr"><span class="sw" style="background:${colorTrans(u.transporte || "")}"></span>${esc(u.transporte || "—")}</td><td class="n c-m" data-l="Viajes bloque" data-b="${pad(bloqueSel * 4)}–${bloqueSel === 5 ? "24" : pad(bloqueSel * 4 + 4)} h"><b>${u.enB.length}</b></td><td class="n c-m" data-l="Viajes total">${u.salidas.length}</td><td class="n c-m" data-l="Total TM">${esc(nf2.format(u.tm))}</td><td class="c-m" data-l="Última salida">${u.last ? esc(diaHora(u.last)) : u.entrada ? "entró " + esc(hm(u.entrada)) : "—"}</td><td class="n c-m" data-l="Vuelta prom.">${u.vuelta ? esc(dur(u.vuelta)) : "—"}</td><td class="c-ch"><div class="chips">${ch}</div></td></tr>`;
       })
       .join("") || `<tr><td colspan="10" class="note">Ninguna unidad coincide con el filtro.</td></tr>`;
 }
