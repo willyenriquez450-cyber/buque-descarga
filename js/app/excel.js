@@ -454,6 +454,7 @@ function irTab(t, sinScroll) {
   if (!TABS.includes(t) || (t === "config" && document.body.classList.contains("pres"))) t = "resumen";
   tabAct = t;
   document.body.dataset.tab = t;
+  animar();
   for (const el of document.querySelectorAll("[data-v]")) el.hidden = el.dataset.v !== t;
   $("#smp").hidden = !S.muestra || t !== "resumen"; // el aviso de datos de ejemplo solo cuando son de ejemplo
   for (const b of document.querySelectorAll(".tab")) b.setAttribute("aria-selected", b.dataset.tab === t);

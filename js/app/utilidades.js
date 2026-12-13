@@ -88,3 +88,19 @@ try {
   localStorage.setItem("tagsa-region", REG.id);
 } catch (e) {}
 const CLAVE = REG.clave;
+// Animación de entrada de las gráficas: solo al abrir una pestaña (no en cada actualización)
+let animT = 0;
+function animar() {
+  document.body.classList.remove("anim");
+  void document.body.offsetWidth;
+  document.body.classList.add("anim");
+  clearTimeout(animT);
+  animT = setTimeout(() => document.body.classList.remove("anim"), 1500);
+  // y las cifras de la pestaña abierta suben de 0 a su valor
+  setTimeout(() => {
+    if (typeof animarCifras !== "function") return;
+    animarCifras(
+      [...document.querySelectorAll("main .exk b, main .rkf > strong, main .exi b")].filter(el => el.offsetParent)
+    );
+  }, 30);
+}

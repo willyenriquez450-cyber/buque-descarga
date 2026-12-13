@@ -360,3 +360,17 @@ $("#fiProv").addEventListener("change", async e => {
     toast("No pude leer ese archivo. ¿Es un Excel válido?");
   }
 });
+// ---------- Modo oscuro (sala de control) / modo claro ----------
+function pintarTema() {
+  const o = document.documentElement.classList.contains("oscuro");
+  $("#temaBtn span").textContent = o ? "Modo claro" : "Modo oscuro";
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", o ? "#060b13" : "#0b1d33");
+}
+$("#temaBtn").onclick = () => {
+  const o = document.documentElement.classList.toggle("oscuro");
+  try {
+    localStorage.setItem("tagsa-tema", o ? "oscuro" : "claro");
+  } catch (e) {}
+  pintarTema();
+};
+pintarTema();

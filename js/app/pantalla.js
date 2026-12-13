@@ -24,6 +24,19 @@ function render(todo = true) {
         : "Descarga en pausa";
   $("#estado").parentElement.classList.toggle("ok", activa || (!!T.asig && T.rest <= 0));
   $("#pct").innerHTML = `${esc(nf1.format(T.pct * 100))}<small>%</small>`;
+  // Al abrir la página el % sube de 0 al valor real (una sola vez, menos de 1 s)
+  if (!window.__pctAnim && T.pct > 0 && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    window.__pctAnim = true;
+    const fin = T.pct * 100,
+      t0 = performance.now(),
+      paso = now => {
+        const f = Math.min(1, (now - t0) / 900),
+          v = fin * (1 - Math.pow(1 - f, 3));
+        $("#pct").innerHTML = `${esc(nf1.format(f < 1 ? v : fin))}<small>%</small>`;
+        if (f < 1) requestAnimationFrame(paso);
+      };
+    requestAnimationFrame(paso);
+  }
   $("#pg").style.width = T.pct * 100 + "%";
   $("#pgt").textContent =
     `${ntm.format(T.desc)} de ${ntm.format(T.asig)} TM descargadas` +
@@ -41,6 +54,47 @@ function render(todo = true) {
         hourCycle: "h23",
       }) + ampm(T.eta)
     : "—";
+  // Mini gráficas de tendencia (una por hora, del primer al último viaje de tus listados)
+  const serie = (() => {
+    const v = todos()
+      .slice()
+      .sort((a, b) => a.hora - b.hora);
+    if (v.length < 2) return null;
+    const h0 = Math.floor(v[0].hora / 3600e3),
+      n = Math.min(72, Math.floor(v[v.length - 1].hora / 3600e3) - h0 + 1);
+    if (n < 2) return null;
+    const tm = Array(n).fill(0),
+      vj = Array(n).fill(0);
+    for (const x of v) {
+      const k = Math.min(n - 1, Math.floor(x.hora / 3600e3) - h0);
+      tm[k] += x.tm;
+      vj[k]++;
+    }
+    let ac = 0;
+    const queda = tm.map(t => Math.max(0, T.asig - (ac += t)));
+    return { tm, vj, queda, prom: tm.map((t, i) => (vj[i] ? t / vj[i] : null)) };
+  })();
+  const spark = (ys, color) => {
+    if (!ys) return "";
+    const pts = ys.map((y, i) => [i, y]).filter(p => p[1] != null);
+    if (pts.length < 2) return "";
+    const mx = Math.max(...pts.map(p => p[1])),
+      mn = Math.min(...pts.map(p => p[1])),
+      X = i => (i / (ys.length - 1)) * 100,
+      Y = y => 28 - ((y - mn) / (mx - mn || 1)) * 24;
+    const d = pts.map((p, i) => `${i ? "L" : "M"}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("");
+    return `<svg class="spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true" style="--c:${color}"><path d="${d}L${X(pts[pts.length - 1][0]).toFixed(1)},30L${X(pts[0][0]).toFixed(1)},30Z" class="sa"/><path d="${d}" class="sl" vector-effect="non-scaling-stroke"/></svg>`;
+  };
+  const sk = serie
+    ? [
+        spark(serie.queda, "#f5b15e"),
+        spark(serie.vj, "#5b9bff"),
+        "",
+        spark(serie.tm, "#34d399"),
+        spark(serie.prom, "#a78bfa"),
+        "",
+      ]
+    : [];
   $("#kpis").innerHTML = [
     [ntm.format(T.rest) + " TM", "Quedan en el buque"],
     [nf.format(T.desp), "Unidades despachadas"],
@@ -49,7 +103,7 @@ function render(todo = true) {
     [T.desp ? nf2.format(T.desc / T.desp) + " TM" : "—", "Promedio por viaje"],
     T.asig && T.rest <= 0 && T.ultima ? [diaHora(T.ultima), "Terminó (último viaje)"] : [eta, "Fin estimado"],
   ]
-    .map(k => `<div class="kpi"><b>${esc(k[0])}</b><span>${esc(k[1])}</span></div>`)
+    .map((k, i) => `<div class="kpi"><b>${esc(k[0])}</b><span>${esc(k[1])}</span>${sk[i] || ""}</div>`)
     .join("");
 
   {
@@ -77,6 +131,7 @@ function render(todo = true) {
   renderArrastre(T);
   renderUnidades();
   renderGerente(T);
+  renderRanking();
   renderEjecutivo();
 
   // Por producto: lo descargado (y contra lo asignado si lo hay)

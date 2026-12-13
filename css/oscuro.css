@@ -1,0 +1,407 @@
+/* =========================================================
+   oscuro.css · Modo sala de control (oscuro) del tablero TAGSA
+   Se activa con la clase "oscuro" en <html> (botón Modo claro / Modo oscuro).
+   1. Colores base   2. Superficies (generado de estilos.css)   3. Ajustes a mano
+   4. Toques animados suaves (se apagan con "reducir movimiento")
+   ========================================================= */
+/* 1. Colores base */
+html.oscuro {
+  color-scheme: dark;
+  --bg: #060b13;
+  --sky: #060b13;
+  --panel: #0c1522;
+  --panel2: #111d2e;
+  --line: #1c2b40;
+  --ink: #e7eef7;
+  --mut: #8b9cb3;
+  --neg: #e7eef7;
+  --blue: #3b82f6;
+  --blue2: #5b9bff;
+  --sh: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+html.oscuro body {
+  background:
+    radial-gradient(1200px 600px at 85% -10%, rgba(59, 130, 246, 0.1), transparent 60%),
+    radial-gradient(900px 500px at -10% 30%, rgba(229, 132, 47, 0.06), transparent 60%), var(--bg);
+  background-attachment: fixed;
+  color: var(--ink);
+}
+/* 2. Superficies que en claro son blancas */
+html.oscuro .hero {
+  background-color: var(--panel);
+}
+html.oscuro .hero h1 {
+  color: var(--ink);
+}
+html.oscuro .kpi {
+  background-color: var(--panel);
+}
+html.oscuro button,
+html.oscuro .btn {
+  background-color: var(--panel);
+}
+html.oscuro .card h2,
+html.oscuro .arrrow h2 {
+  color: var(--ink);
+}
+html.oscuro input,
+html.oscuro select {
+  background-color: var(--panel);
+}
+html.oscuro textarea {
+  background-color: var(--panel);
+}
+html.oscuro .reg.on {
+  background-color: var(--panel);
+}
+html.oscuro .reloj b {
+  color: var(--ink);
+}
+html.oscuro .hb {
+  background-color: var(--panel);
+}
+html.oscuro .hn b {
+  color: var(--ink);
+}
+@media (max-width: 700px) {
+  html.oscuro #menuActs {
+    background-color: var(--panel);
+  }
+}
+html.oscuro .fn b {
+  color: var(--ink);
+}
+html.oscuro .tabs {
+  background-color: var(--panel);
+}
+html.oscuro .pc {
+  background-color: var(--panel);
+}
+html.oscuro .pc b {
+  color: var(--ink);
+}
+html.oscuro .pc.x {
+  background-color: var(--panel);
+}
+@media (max-width: 700px) {
+  html.oscuro .ut tr {
+    background-color: var(--panel);
+  }
+}
+@media (max-width: 700px) {
+  html.oscuro .ut tr:has(.est.f) {
+    border-color: var(--line);
+    border-left-color: #3a4a60;
+  }
+}
+html.oscuro .tab .bd,
+html.oscuro .tab .bd.r {
+  background-color: var(--panel);
+}
+html.oscuro .kpi:first-child b {
+  color: var(--ink);
+}
+html.oscuro .al li {
+  background-color: var(--panel);
+}
+html.oscuro .pc.x {
+  background-color: var(--panel);
+}
+html.oscuro .slot {
+  background-color: var(--panel);
+}
+html.oscuro .dlg {
+  background-color: var(--panel);
+}
+html.oscuro .pc .pcadd {
+  background-color: var(--panel);
+}
+html.oscuro .sres div {
+  border-color: var(--line);
+}
+
+html.oscuro .card,
+html.oscuro .gcard {
+  border-color: var(--line);
+}
+html.oscuro .excomp tr.act td {
+  background-color: var(--panel);
+}
+html.oscuro .avisob {
+  background-color: var(--panel);
+  color: var(--ink);
+}
+html.oscuro #byp .bar,
+html.oscuro #byb .bar {
+  background-color: var(--panel);
+}
+html.oscuro #byp .row small,
+html.oscuro #byb .row small {
+  color: var(--ink);
+}
+html.oscuro .cols.c6 b {
+  color: var(--ink);
+}
+@media (max-width: 700px) {
+  html.oscuro .ut td.c-m {
+    background-color: var(--panel);
+  }
+}
+@media (max-width: 700px) {
+  html.oscuro .ut td.c-m,
+  html.oscuro .ut td.c-m b {
+    color: var(--ink);
+  }
+}
+
+/* 3. Ajustes a mano */
+html.oscuro button.pri,
+html.oscuro .btn.pri,
+html.oscuro .pri {
+  background-color: var(--acc);
+  border-color: var(--acc);
+  color: #fff;
+}
+html.oscuro .exprint,
+html.oscuro .nocomp button {
+  background-color: #fff;
+}
+html.oscuro .ci-bar button:not(.pri),
+html.oscuro .exsub button:not([aria-selected="true"]),
+html.oscuro .tab:not([aria-selected="true"]) {
+  background-color: transparent;
+}
+html.oscuro .exsub button[aria-selected="true"] {
+  background: linear-gradient(135deg, #1b4c86, #12355e);
+  box-shadow:
+    0 0 0 1px rgba(91, 155, 255, 0.35),
+    0 6px 18px rgba(0, 0, 0, 0.4);
+}
+html.oscuro .tab[aria-selected="true"] {
+  background: linear-gradient(135deg, #15335a, #0f2440);
+  border-color: rgba(91, 155, 255, 0.35);
+}
+html.oscuro .tabs {
+  background-color: rgba(6, 11, 19, 0.88);
+  border-bottom: 1px solid var(--line);
+}
+html.oscuro .hero {
+  background-color: rgba(6, 11, 19, 0.6);
+}
+html.oscuro .logo {
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 8px 24px rgba(0, 0, 0, 0.45);
+}
+html.oscuro .card,
+html.oscuro .gcard {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 40%), var(--panel);
+  box-shadow: var(--sh);
+}
+html.oscuro .exk,
+html.oscuro .exi {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent), var(--panel);
+  border-color: var(--line);
+}
+html.oscuro .exi {
+  background-color: var(--panel2);
+}
+html.oscuro .exk b,
+html.oscuro .exi b {
+  color: var(--ink);
+}
+html.oscuro .exk.pri b {
+  color: #f5b15e;
+}
+html.oscuro .exi.ok b,
+html.oscuro .exk em.ok {
+  color: #34d399;
+}
+html.oscuro .exi.mal b,
+html.oscuro .exk em.mal {
+  color: #f87171;
+}
+html.oscuro .mo.v b {
+  color: #34d399;
+}
+html.oscuro .mo.r b {
+  color: #f87171;
+}
+html.oscuro .exavg span {
+  background: rgba(6, 11, 19, 0.85);
+}
+html.oscuro .exline .ar {
+  fill: rgba(59, 130, 246, 0.18);
+}
+html.oscuro .ut td {
+  border-color: var(--line);
+}
+html.oscuro .ut tbody tr:hover td {
+  background: rgba(91, 155, 255, 0.06);
+}
+html.oscuro .ut td.c-m {
+  background-color: var(--panel2);
+}
+html.oscuro .sals summary {
+  background: var(--panel2);
+}
+html.oscuro .est {
+  background: rgba(255, 255, 255, 0.06);
+}
+html.oscuro input::placeholder {
+  color: #5d6f88;
+}
+html.oscuro input,
+html.oscuro select,
+html.oscuro textarea {
+  border-color: #24364f;
+  color: var(--ink);
+}
+html.oscuro .note,
+html.oscuro small {
+  color: var(--mut);
+}
+html.oscuro .excomp tr.act td {
+  background: rgba(229, 132, 47, 0.1);
+}
+html.oscuro .exrit,
+html.oscuro .exbar,
+html.oscuro #byp .bar,
+html.oscuro #byb .bar,
+html.oscuro .track {
+  background: #16243a;
+  box-shadow: none;
+}
+html.oscuro .avisob.on {
+  background: rgba(52, 211, 153, 0.12);
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #34d399;
+}
+html.oscuro .cols.c6 i {
+  background: linear-gradient(180deg, #5b9bff, #1b4c86) !important;
+  box-shadow: 0 0 14px rgba(91, 155, 255, 0.25);
+}
+html.oscuro .exb i {
+  background: linear-gradient(180deg, #5b9bff, #2563eb);
+}
+html.oscuro .exheat i[style*="background"] {
+  filter: saturate(1.2);
+}
+.cols.c6 {
+  margin-bottom: 40px;
+}
+.cols.c6 span {
+  text-align: center;
+  line-height: 1.2;
+}
+html.oscuro .stats .kpi:first-child b {
+  color: #f5b15e;
+}
+html.oscuro .stats .kpi {
+  background: rgba(4, 10, 20, 0.45);
+}
+/* 4. Toques animados suaves (inspirados en los degradados en movimiento) */
+@media (prefers-reduced-motion: no-preference) {
+  html.oscuro .stats > .wrap,
+  html.oscuro .exhero {
+    background-size:
+      200% 200%,
+      100% 100%;
+    animation: brillo 14s ease-in-out infinite alternate;
+  }
+  @keyframes brillo {
+    from {
+      background-position:
+        0% 0%,
+        0 0;
+    }
+    to {
+      background-position:
+        100% 100%,
+        0 0;
+    }
+  }
+  .card,
+  .gcard,
+  .exk,
+  .exi {
+    transition:
+      transform 0.25s ease,
+      box-shadow 0.25s ease,
+      border-color 0.25s ease;
+  }
+  html.oscuro .card:hover,
+  html.oscuro .exk:hover,
+  html.oscuro .exi:hover {
+    border-color: rgba(91, 155, 255, 0.35);
+  }
+  main > section:not([hidden]),
+  .stats:not([hidden]) {
+    animation: entrar 0.45s ease both;
+  }
+  @keyframes entrar {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  .stats .track i {
+    position: relative;
+  }
+}
+
+/* Gráficas que se tocan, bitácora y ranking en modo oscuro */
+html.oscuro .etip {
+  background: rgba(12, 21, 34, 0.96);
+  border-color: #2a3d58;
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(91, 155, 255, 0.12);
+  backdrop-filter: blur(6px);
+}
+html.oscuro .cols.c6 {
+  background-image: linear-gradient(to top, rgba(139, 156, 179, 0.14) 1px, transparent 1px);
+}
+html.oscuro .cols.c6 div:last-child i {
+  background: linear-gradient(180deg, #f5b15e, #b86a14) !important;
+  box-shadow: 0 0 16px rgba(245, 177, 94, 0.3);
+}
+html.oscuro .rkf:hover,
+html.oscuro .rkf.tipon {
+  background: rgba(91, 155, 255, 0.07);
+}
+html.oscuro .rkf.lider {
+  background: linear-gradient(100deg, rgba(245, 177, 94, 0.16), rgba(245, 177, 94, 0.02) 70%);
+}
+html.oscuro .rkn {
+  background: #1c2b40;
+}
+html.oscuro .rkn.p1,
+html.oscuro .rkn.p2,
+html.oscuro .rkn.p3 {
+  color: #1a1206;
+}
+html.oscuro .rkb {
+  background: #16243a;
+}
+html.oscuro .rkb i {
+  background: linear-gradient(90deg, #2563eb, #5b9bff);
+  box-shadow: 0 0 10px rgba(91, 155, 255, 0.35);
+}
+html.oscuro .rkf.lider .rkb i {
+  background: linear-gradient(90deg, #e2a227, #f5b15e);
+  box-shadow: 0 0 10px rgba(245, 177, 94, 0.4);
+}
+html.oscuro .rkn.p1 {
+  background: radial-gradient(circle at 35% 30%, #ffe39a, #e2a227 60%, #a86b0c);
+}
+html.oscuro .rkn.p2 {
+  background: radial-gradient(circle at 35% 30%, #fff, #c5ced8 60%, #8996a5);
+}
+html.oscuro .rkn.p3 {
+  background: radial-gradient(circle at 35% 30%, #ffd2ad, #c77c43 60%, #8a4b1d);
+}

@@ -63,24 +63,76 @@ function datosEjecutivo() {
   };
 }
 // Tooltip único para todas las gráficas (pasar el dedo o el mouse)
+// Detalle al tocar o pasar el dedo por cualquier gráfica (Indicadores y Bitácora).
+// Sale con animación y marca la barra o el punto que se está viendo.
+let ACUM = []; // puntos del avance acumulado: { x, y (en %), tip }
 function tipEjecutivo() {
   const tip = $("#etip");
   if (!tip || tip._ok) return;
   tip._ok = true;
-  const mostrar = e => {
-    const el = e.target.closest("[data-tip]");
-    if (!el || !$("#ejecutivo").contains(el)) return void (tip.hidden = true);
-    tip.innerHTML = el.dataset.tip;
-    tip.hidden = false;
-    const r = el.getBoundingClientRect(),
-      w = tip.offsetWidth,
-      x = Math.min(innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2));
+  let activo = null;
+  const colocar = (cx, top) => {
+    const w = tip.offsetWidth,
+      x = Math.min(innerWidth - w - 8, Math.max(8, cx - w / 2)),
+      arriba = top - tip.offsetHeight - 10;
     tip.style.left = x + "px";
-    tip.style.top = Math.max(8, r.top - tip.offsetHeight - 8) + "px";
+    tip.style.top = (arriba < 8 ? top + 26 : arriba) + "px";
   };
-  document.addEventListener("mouseover", mostrar);
-  document.addEventListener("touchstart", mostrar, { passive: true });
-  document.addEventListener("scroll", () => (tip.hidden = true), { passive: true });
+  const ver = (html, cx, top) => {
+    if (tip.innerHTML !== html) tip.innerHTML = html;
+    tip.hidden = false;
+    colocar(cx, top);
+    requestAnimationFrame(() => tip.classList.add("on"));
+  };
+  const ocultar = () => {
+    tip.classList.remove("on");
+    tip.hidden = true;
+    if (activo) activo.classList.remove("tipon");
+    activo = null;
+    const g = $("#exAcum .exguia");
+    if (g) g.hidden = true;
+  };
+  // Avance acumulado: una guía y un punto siguen al dedo o al mouse
+  const recorrer = (hit, clientX) => {
+    if (!ACUM.length) return;
+    const r = hit.getBoundingClientRect(),
+      fx = Math.min(1, Math.max(0, (clientX - r.left) / r.width)) * 100;
+    let p = ACUM[0];
+    for (const q of ACUM) if (Math.abs(q.x - fx) < Math.abs(p.x - fx)) p = q;
+    const g = hit.parentElement.querySelector(".exguia");
+    g.hidden = false;
+    g.style.left = p.x + "%";
+    g.querySelector("b").style.top = p.y + "%";
+    ver(p.tip, r.left + (r.width * p.x) / 100, r.top + (r.height * p.y) / 100);
+  };
+  const mover = (x, y, target) => {
+    const el = target || document.elementFromPoint(x, y);
+    if (!el) return ocultar();
+    const hit = el.closest(".exhit");
+    if (hit) return recorrer(hit, x);
+    const t = el.closest("[data-tip]");
+    if (!t) return ocultar();
+    if (activo !== t) {
+      if (activo) activo.classList.remove("tipon");
+      activo = t;
+      t.classList.add("tipon");
+    }
+    const r = t.getBoundingClientRect();
+    ver(t.dataset.tip, r.left + r.width / 2, Math.min(r.top, y));
+  };
+  document.addEventListener("mousemove", e => mover(e.clientX, e.clientY, e.target), { passive: true });
+  document.addEventListener("touchstart", e => e.touches[0] && mover(e.touches[0].clientX, e.touches[0].clientY), {
+    passive: true,
+  });
+  document.addEventListener(
+    "touchmove",
+    e => {
+      const t = e.touches[0];
+      if (t && (activo || e.target.closest(".exhit"))) mover(t.clientX, t.clientY);
+    },
+    { passive: true }
+  );
+  document.addEventListener("scroll", ocultar, { passive: true });
 }
 // Sub-pestañas de Indicadores: se entra a cada cosa por separado (se recuerda la última)
 const SUBS = ["panorama", "rendimiento", "bodegas", "demoras", "vueltas", "comparar"];
@@ -95,6 +147,7 @@ let subAct = (() => {
 function irSub(s) {
   if (!SUBS.includes(s)) s = "panorama";
   subAct = s;
+  animar();
   for (const el of document.querySelectorAll("#ejecutivo [data-sub]"))
     if (el.tagName === "BUTTON") el.setAttribute("aria-selected", el.dataset.sub === s);
     else el.classList.toggle("off", el.dataset.sub !== s);
@@ -224,14 +277,26 @@ function renderEjecutivo() {
   const h0 = Math.floor(E.ini / HORA) * HORA,
     h1 = Math.floor(E.fin / HORA) * HORA,
     horas = [];
-  for (let h = h0; h <= h1 && horas.length < 96; h += HORA) horas.push({ h, tm: 0, n: 0 });
+  for (let h = h0; h <= h1 && horas.length < 96; h += HORA) horas.push({ h, tm: 0, n: 0, vs: [] });
   for (const v of sal) {
     const k = Math.floor((v.hora - h0) / HORA);
     if (horas[k]) {
       horas[k].tm += v.tm;
       horas[k].n++;
+      horas[k].vs.push(v);
     }
   }
+  // Qué pasó en esa hora: cada salida con su hora, unidad, piloto y TM
+  const detalle = vs =>
+    vs.length
+      ? `<ul>${vs
+          .slice(0, 8)
+          .map(
+            v =>
+              `<li><span>${esc(hm(v.hora))}</span><b>${esc(conNum(v.placa) || v.piloto || "—")}</b><em>${esc(ntm.format(v.tm))}</em></li>`
+          )
+          .join("")}${vs.length > 8 ? `<li class="mas">y ${vs.length - 8} más…</li>` : ""}</ul>`
+      : "<br>Sin salidas en esta hora";
   const demEn = h => E.dem.some(d => d.a < h + HORA && d.b > h);
   const mxH = Math.max(...horas.map(x => x.tm), 1),
     mejor = horas.reduce((a, x) => (x.tm > a.tm ? x : a), horas[0]),
@@ -243,14 +308,14 @@ function renderEjecutivo() {
     horas
       .map(
         (x, i) =>
-          `<div class="exb${demEn(x.h) ? " dem" : ""}" data-tip="<b>${esc(diaHora(x.h))}–${esc(hm(x.h + HORA))}</b><br>${esc(ntm.format(x.tm))} TM · ${x.n} viaje${x.n === 1 ? "" : "s"}${demEn(x.h) ? "<br>con demora registrada" : ""}"><i style="height:${(x.tm / mxH) * 100}%"></i><span>${i % cada ? "" : esc(hm24(x.h))}</span></div>`
+          `<div class="exb${demEn(x.h) ? " dem" : ""}" data-tip="${esc(`<b>${esc(diaHora(x.h))}–${esc(hm(x.h + HORA))}</b><div class='tt'>${esc(ntm.format(x.tm))} TM · ${x.n} viaje${x.n === 1 ? "" : "s"}${demEn(x.h) ? " · con demora" : ""}</div>${detalle(x.vs)}`)}"><i style="height:${(x.tm / mxH) * 100}%"></i><span>${i % cada ? "" : esc(hm24(x.h))}</span></div>`
       )
       .join("") +
     `</div><p class="exnota">TM por hora de tus listados${horas.some(x => demEn(x.h)) ? " · las horas rayadas tienen demora registrada" : ""}.</p>`;
   // 3. Avance acumulado contra el total del buque
   let ac = 0;
-  const pts = [[E.ini, 0]];
-  for (const v of sal) pts.push([v.hora, (ac += v.tm)]);
+  const pts = [[E.ini, 0, null]];
+  for (const v of sal) pts.push([v.hora, (ac += v.tm), v]);
   const W = 1000,
     Hh = 260,
     tA = E.ini,
@@ -269,13 +334,12 @@ function renderEjecutivo() {
       : "") +
     `<path d="${area}" class="ar"/><path d="${linea}" class="ln" vector-effect="non-scaling-stroke"/></svg>` +
     (T.asig ? `<em style="top:${(Y(T.asig) / Hh) * 100}%">Total ${ntm.format(T.asig)} TM</em>` : "") +
-    `<div class="exhit">${pts
-      .slice(1)
-      .map(
-        p =>
-          `<i style="left:${(X(p[0]) / W) * 100}%" data-tip="<b>${esc(diaHora(p[0]))}</b><br>${esc(ntm.format(p[1]))} TM acumuladas (${esc(nf1.format(T.asig ? (p[1] / T.asig) * 100 : 0))}%)"></i>`
-      )
-      .join("")}</div></div><div class="exeje">${marcas.map(t => `<span>${esc(hm(t))}</span>`).join("")}</div>`;
+    `<div class="exguia" hidden><b></b></div><div class="exhit" aria-label="Pasa el dedo por la línea para ver cada salida"></div></div><div class="exeje">${marcas.map(t => `<span>${esc(hm(t))}</span>`).join("")}</div>`;
+  ACUM = pts.slice(1).map(p => ({
+    x: (X(p[0]) / W) * 100,
+    y: (Y(p[1]) / Hh) * 100,
+    tip: `<b>${esc(diaHora(p[0]))}</b><div class='tt'>${esc(ntm.format(p[1]))} TM acumuladas · ${esc(nf1.format(T.asig ? (p[1] / T.asig) * 100 : 0))}%</div><ul><li><span>Salió</span><b>${esc(conNum(p[2].placa) || "—")}</b><em>${esc(ntm.format(p[2].tm))}</em></li></ul>${p[2].piloto ? `<small>${esc(p[2].piloto)} · ${esc(p[2].transporte || "")}</small>` : ""}`,
+  }));
   // 4. Por bodega y por proveedor
   const bods = bodegas().filter(b => !b.sinCarga && b.tot > 0);
   const barra = (nombre, d, tot, extra = "") => {
@@ -480,4 +544,43 @@ function renderComparar() {
           `<tr${x.actual ? ' class="act"' : ""}><td><b>${esc(x.nombre)}</b>${x.actual ? ' <span class="exnow">Este buque</span>' : ""}<small>${esc(x.sub)}</small></td><td class="n">${esc(ntm.format(x.tm))}</td><td class="n">${esc(nf.format(x.viajes))}</td><td class="n">${esc(ntm.format(x.prom))}</td><td class="n">${esc(x.horas ? dur(x.horas * HORA) : "—")}</td><td class="n">${esc(x.parado ? dur(x.parado) : "—")}</td><td class="n">${esc(x.oper ? nf.format(x.oper) : "—")}</td><td><div class="exrit"><i style="width:${(x.ritmo / mx) * 100}%"></i><b>${esc(nf.format(x.ritmo))} TM/h</b></div></td></tr>`
       )
       .join("")}</tbody></table></div>`;
+}
+
+// ---------- Ranking de la operación: transportes y unidades que más sacaron ----------
+function renderRanking() {
+  const sal = todos();
+  const porT = {},
+    porU = {};
+  for (const v of sal) {
+    const t = v.transporte || "Sin transporte",
+      o = porT[t] || (porT[t] = { t, n: 0, tm: 0, u: new Set(), ult: 0 });
+    o.n++;
+    o.tm += v.tm;
+    o.u.add(norm(v.placa) || norm(v.piloto));
+    o.ult = Math.max(o.ult, v.hora);
+    const k = norm(v.placa) || norm(v.piloto),
+      u = porU[k] || (porU[k] = { placa: v.placa, piloto: v.piloto, t, n: 0, tm: 0 });
+    u.n++;
+    u.tm += v.tm;
+  }
+  const tot = sal.reduce((a, v) => a + v.tm, 0) || 1;
+  const T = Object.values(porT).sort((a, b) => b.tm - a.tm),
+    U = Object.values(porU)
+      .sort((a, b) => b.tm - a.tm)
+      .slice(0, 5);
+  const puesto = i => `<i class="rkn p${i + 1}">${i + 1}</i>`;
+  const html = sal.length
+    ? `<div class="rkcol"><h3>Transportes</h3>${T.map(
+        (o, i) =>
+          `<div class="rkf${i ? "" : " lider"}" data-tip="${esc(`<b>${esc(o.t)}</b><div class='tt'>${esc(ntm.format(o.tm))} TM · ${o.n} viajes</div><ul><li><span>Unidades</span><b></b><em>${o.u.size}</em></li><li><span>Promedio por unidad</span><b></b><em>${esc(ntm.format(o.tm / o.u.size))} TM</em></li><li><span>Promedio por viaje</span><b></b><em>${esc(ntm.format(o.tm / o.n))} TM</em></li></ul><small>Último viaje ${esc(hm(o.ult))}</small>`)}">${puesto(i)}<div class="rkd"><b><span class="sw" style="background:${colorTrans(o.t)}"></span>${esc(o.t)}${i ? "" : `<em class="rkl">Líder</em>`}</b><small>${nf.format(o.n)} viajes · ${nf.format(o.u.size)} unidades · ${esc(nf1.format((o.tm / tot) * 100))}% del total</small><div class="rkb"><i style="width:${(o.tm / T[0].tm) * 100}%"></i></div></div><strong>${esc(ntm.format(o.tm))}<small> TM</small></strong></div>`
+      ).join("")}</div><div class="rkcol"><h3>Unidades que más sacaron</h3>${U.map(
+        (u, i) =>
+          `<div class="rkf${i ? "" : " lider"}" data-tip="${esc(`<b>${esc(conNum(u.placa) || "—")}</b><div class='tt'>${esc(u.piloto || "")}</div><ul><li><span>Viajes</span><b></b><em>${u.n}</em></li><li><span>Total sacado</span><b></b><em>${esc(ntm.format(u.tm))} TM</em></li><li><span>Promedio por viaje</span><b></b><em>${esc(ntm.format(u.tm / u.n))} TM</em></li></ul><small>${esc(u.t)}</small>`)}">${puesto(i)}<div class="rkd"><b>${esc(conNum(u.placa) || "—")}${i ? "" : `<em class="rkl">Líder</em>`}</b><small>${esc(u.piloto || "—")} · ${nf.format(u.n)} viajes</small><div class="rkb"><i style="width:${(u.tm / U[0].tm) * 100}%"></i></div></div><strong>${esc(ntm.format(u.tm))}<small> TM</small></strong></div>`
+      ).join("")}</div>`
+    : `<p class="exnota">Pega el arrastre para ver quién va adelante.</p>`;
+  for (const id of ["#rk", "#rk2"]) {
+    const el = $(id);
+    if (el) el.innerHTML = html;
+  }
+  tipEjecutivo();
 }

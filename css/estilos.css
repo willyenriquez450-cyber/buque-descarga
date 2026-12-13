@@ -4142,3 +4142,503 @@ body.ci-on {
 .unums span {
   color: rgba(255, 255, 255, 0.72);
 }
+/* Mini gráficas de tendencia en las cifras del Resumen */
+.kpi {
+  position: relative;
+  overflow: hidden;
+}
+.kpi .spark {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: 42%;
+  max-width: 120px;
+  height: 30px;
+  pointer-events: none;
+}
+.kpi .spark .sl {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+.kpi .spark .sa {
+  fill: var(--c);
+  opacity: 0.16;
+}
+.kpi b,
+.kpi span {
+  position: relative;
+  z-index: 1;
+}
+@media (max-width: 700px) {
+  .kpi .spark {
+    position: static;
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: 22px;
+    margin-top: 6px;
+  }
+}
+/* Barra de avance por bloques (como un indicador de carga) */
+.stats .track {
+  height: 18px;
+  border-radius: 4px;
+}
+.stats .track i {
+  border-radius: 4px;
+  background: linear-gradient(90deg, #e5842f, #f5b15e);
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 9px, transparent 9px 12px);
+  mask: repeating-linear-gradient(90deg, #000 0 9px, transparent 9px 12px);
+}
+.stats .track::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.1);
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 9px, transparent 9px 12px);
+  mask: repeating-linear-gradient(90deg, #000 0 9px, transparent 9px 12px);
+}
+.stats .track {
+  background: transparent !important;
+}
+/* Escena: humo del volcán, brillo del agua y aves */
+@media (prefers-reduced-motion: no-preference) {
+  #ship .humo {
+    animation: humo 9s ease-in-out infinite alternate;
+  }
+  @keyframes humo {
+    to {
+      transform: translate(14px, -6px);
+      opacity: 0.25;
+    }
+  }
+  #ship .brillo {
+    animation: brillo-agua 3.5s ease-in-out infinite alternate;
+  }
+  @keyframes brillo-agua {
+    to {
+      opacity: 0.25;
+    }
+  }
+  #ship .ave {
+    animation: ave 22s linear infinite;
+  }
+  @keyframes ave {
+    0% {
+      transform: translate(-80px, 4px);
+    }
+    50% {
+      transform: translate(60px, -6px);
+    }
+    100% {
+      transform: translate(200px, 2px);
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #ship .aviso {
+    animation: aviso 1.6s steps(1) infinite;
+  }
+  @keyframes aviso {
+    50% {
+      opacity: 0.15;
+    }
+  }
+}
+
+/* ===== Detalle al tocar las gráficas ===== */
+.etip {
+  opacity: 0;
+  transform: translateY(6px) scale(0.97);
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease,
+    left 0.12s ease-out,
+    top 0.12s ease-out;
+  max-width: 280px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #0b1d33;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.etip.on {
+  opacity: 1;
+  transform: none;
+}
+.etip > b {
+  display: block;
+  font-size: 13.5px;
+  letter-spacing: 0.01em;
+}
+.etip .tt {
+  color: #f5b15e;
+  font-weight: 700;
+  font-size: 13px;
+  margin: 2px 0 6px;
+}
+.etip ul {
+  list-style: none;
+  margin: 6px 0 4px;
+  padding: 6px 0 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  display: grid;
+  gap: 3px;
+}
+.etip li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 10px;
+  align-items: baseline;
+}
+.etip li span {
+  color: #9fb2c9;
+  font-size: 11.5px;
+}
+.etip li b {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.etip li em {
+  font-style: normal;
+  font-weight: 700;
+  color: #7fd4a8;
+}
+.etip small {
+  display: block;
+  color: #9fb2c9;
+  font-size: 11px;
+  margin-top: 4px;
+}
+[data-tip] {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.exb.tipon i,
+.cols.c6 div.tipon i {
+  filter: brightness(1.25) saturate(1.1);
+  box-shadow: 0 0 0 2px rgba(245, 177, 94, 0.85);
+}
+.exbars:has(.tipon) .exb:not(.tipon) i,
+.cols.c6:has(.tipon) div:not(.tipon) i {
+  opacity: 0.45;
+}
+.exb i,
+.cols.c6 i {
+  transition:
+    opacity 0.2s,
+    filter 0.2s,
+    box-shadow 0.2s;
+}
+/* Avance acumulado: guía y punto que siguen al dedo */
+.exhit {
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.exguia {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 1.5px dashed rgba(245, 177, 94, 0.9);
+  pointer-events: none;
+  transition: left 0.08s linear;
+}
+.exguia b {
+  position: absolute;
+  left: -7px;
+  width: 12px;
+  height: 12px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: #f5b15e;
+  border: 2px solid var(--panel, #fff);
+  box-shadow: 0 0 0 4px rgba(245, 177, 94, 0.3);
+  transition: top 0.08s linear;
+}
+
+/* ===== Bitácora cada 4 horas: diseño nuevo ===== */
+.cols.c6 {
+  height: 150px;
+  padding: 0 4px;
+  border-bottom: 2px solid var(--line);
+  background-image: linear-gradient(to top, var(--line) 1px, transparent 1px);
+  background-size: 100% 25%;
+  background-position: bottom;
+}
+.cols.c6 div {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+}
+.cols.c6 i {
+  width: min(64%, 46px);
+  margin: 0 auto;
+  border-radius: 8px 8px 2px 2px;
+  min-height: 3px;
+}
+.cols.c6 b {
+  font-variant-numeric: tabular-nums;
+}
+.cols.c6 b::after {
+  content: " TM";
+  font-size: 0.75em;
+  font-weight: 600;
+  opacity: 0.6;
+}
+.cols.c6 div:last-child i {
+  background: linear-gradient(180deg, #f5b15e, #c9781f) !important;
+}
+
+/* ===== Ranking de la operación ===== */
+.rk {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 28px;
+}
+.rkcol h3 {
+  margin: 0 0 8px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mut);
+}
+.rkf {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    transform 0.2s;
+}
+.rkf + .rkf {
+  margin-top: 4px;
+}
+.rkf:hover,
+.rkf.tipon {
+  background: rgba(31, 90, 166, 0.06);
+  border-color: var(--line);
+}
+.rkf.lider {
+  background: linear-gradient(100deg, rgba(245, 177, 94, 0.18), rgba(245, 177, 94, 0.03) 70%);
+  border-color: rgba(245, 177, 94, 0.55);
+}
+.rkn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-weight: 800;
+  font-size: 14px;
+  background: var(--line);
+  color: var(--ink);
+}
+.rkn.p1 {
+  background: radial-gradient(circle at 35% 30%, #ffe39a, #e2a227 60%, #a86b0c);
+  color: #3d2600;
+  box-shadow: 0 0 0 3px rgba(245, 177, 94, 0.25);
+}
+.rkn.p2 {
+  background: radial-gradient(circle at 35% 30%, #fff, #c5ced8 60%, #8996a5);
+  color: #1d2733;
+}
+.rkn.p3 {
+  background: radial-gradient(circle at 35% 30%, #ffd2ad, #c77c43 60%, #8a4b1d);
+  color: #2e1500;
+}
+.rkd {
+  min-width: 0;
+}
+.rkd > b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rkd > small {
+  display: block;
+  color: var(--mut);
+  font-size: 12px;
+  margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rkl {
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #f5b15e;
+  color: #3d2600;
+  flex: none;
+}
+.rkb {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--line);
+  margin-top: 7px;
+  overflow: hidden;
+}
+.rkb i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #1f5aa6, #5b9bff);
+}
+.rkf.lider .rkb i {
+  background: linear-gradient(90deg, #e2a227, #f5b15e);
+}
+.rkf > strong {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rkf > strong small {
+  font-size: 11px;
+  color: var(--mut);
+  font-weight: 600;
+}
+.rkvacio {
+  color: var(--mut);
+  font-size: 13px;
+}
+@media (max-width: 700px) {
+  .rk {
+    grid-template-columns: 1fr;
+  }
+  .rkf {
+    grid-template-columns: 30px minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: 9px 10px;
+  }
+  .rkn {
+    width: 28px;
+    height: 28px;
+    font-size: 13px;
+  }
+  .rkf > strong {
+    font-size: 16px;
+  }
+  .cols.c6 {
+    height: 130px;
+  }
+  .cols.c6 i {
+    width: 78%;
+  }
+  .cols.c6 b::after {
+    content: "";
+  }
+}
+
+/* ===== Animaciones de entrada (como en los videos) ===== */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes crecerV {
+    from {
+      transform: scaleY(0);
+    }
+  }
+  @keyframes crecerH {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes aparecer {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  @keyframes trazo {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+  @keyframes latido {
+    0%,
+    100% {
+      box-shadow: 0 0 0 3px rgba(245, 177, 94, 0.25);
+    }
+    50% {
+      box-shadow: 0 0 0 7px rgba(245, 177, 94, 0.08);
+    }
+  }
+  .anim .exb i,
+  .anim .cols.c6 i {
+    transform-origin: bottom;
+    animation: crecerV 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .anim .exb:nth-child(3n + 1) i,
+  .anim .cols.c6 div:nth-child(2) i {
+    animation-delay: 0.05s;
+  }
+  .anim .exb:nth-child(3n + 2) i,
+  .anim .cols.c6 div:nth-child(3) i {
+    animation-delay: 0.1s;
+  }
+  .anim .cols.c6 div:nth-child(4) i {
+    animation-delay: 0.15s;
+  }
+  .anim .cols.c6 div:nth-child(5) i {
+    animation-delay: 0.2s;
+  }
+  .anim .cols.c6 div:nth-child(6) i {
+    animation-delay: 0.25s;
+  }
+  .anim .rkb i,
+  .anim .exbar i,
+  .anim #byp .bar i,
+  .anim #byb .bar i {
+    transform-origin: left;
+    animation: crecerH 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .anim .rkf,
+  .anim .exk,
+  .anim .exi {
+    animation: aparecer 0.45s ease both;
+  }
+  .anim .rkf:nth-child(3),
+  .anim .exk:nth-child(2),
+  .anim .exi:nth-child(2) {
+    animation-delay: 0.06s;
+  }
+  .anim .rkf:nth-child(4),
+  .anim .exk:nth-child(3),
+  .anim .exi:nth-child(3) {
+    animation-delay: 0.12s;
+  }
+  .anim .rkf:nth-child(5),
+  .anim .exk:nth-child(4),
+  .anim .exi:nth-child(4) {
+    animation-delay: 0.18s;
+  }
+  .anim .rkf:nth-child(6),
+  .anim .exk:nth-child(5) {
+    animation-delay: 0.24s;
+  }
+  .anim #exAcum svg {
+    animation: trazo 1.1s ease-out both;
+  }
+  .rkn.p1 {
+    animation: latido 2.4s ease-in-out infinite;
+  }
+}

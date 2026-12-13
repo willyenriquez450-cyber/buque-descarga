@@ -257,11 +257,35 @@ function renderArrastre(T) {
     o.vs.push(v);
   }
   const mx = Math.max(1, ...bloques.map(c => c.tm));
+  // Lo que pasó en cada bloque de 4 h: por transporte y las unidades que más sacaron
+  const tipBloque = c => {
+    const fin = new Date(c.fin).getHours() === 0 ? "24:00" : hm24(c.fin);
+    if (!c.n) return `<b>${esc(hm24(c.ini))}–${esc(fin)}</b><div class='tt'>Sin salidas en este bloque</div>`;
+    const porU = {};
+    for (const o of Object.values(c.por))
+      for (const v of o.vs) {
+        const k = v.placa || v.piloto;
+        const u = porU[k] || (porU[k] = { k, n: 0, tm: 0 });
+        u.n++;
+        u.tm += v.tm;
+      }
+    const top = Object.values(porU)
+      .sort((a, b) => b.tm - a.tm)
+      .slice(0, 5);
+    return (
+      `<b>${esc(hm24(c.ini))}–${esc(fin)}</b><div class='tt'>${c.n} unidades · ${esc(ntm.format(c.tm))} TM</div><ul>` +
+      Object.entries(c.por)
+        .sort((a, b) => b[1].tm - a[1].tm)
+        .map(([t, o]) => `<li><span>${esc(t)}</span><b>${o.n}</b><em>${esc(ntm.format(o.tm))}</em></li>`)
+        .join("") +
+      `</ul><small>Más TM: ${top.map(u => `${esc(conNum(u.k))} (${esc(ntm.format(u.tm))})`).join(", ")}</small>`
+    );
+  };
   $("#horas").hidden = false;
   $("#horas").innerHTML = bloques
     .map(
       c =>
-        `<div title="${esc(hm24(c.ini))}–${esc(hm24(c.fin))} · ${c.n} unidades · ${esc(ntm.format(c.tm))} TM" style="--h:${(c.tm / mx) * 100}%"><i style="height:${(c.tm / mx) * 100}%"></i>${c.n ? `<b>${esc(ntm.format(c.tm))}</b>` : ""}<span>${esc(hm24(c.ini))}–<wbr>${c.fin - c.ini === 4 * 3600e3 && new Date(c.fin).getHours() === 0 ? "24:00" : esc(hm24(c.fin))}</span></div>`
+        `<div data-tip="${esc(tipBloque(c))}" style="--h:${(c.tm / mx) * 100}%"><i style="height:${(c.tm / mx) * 100}%"></i>${c.n ? `<b>${esc(ntm.format(c.tm))}</b>` : ""}<span>${esc(hm24(c.ini))}–<wbr>${c.fin - c.ini === 4 * 3600e3 && new Date(c.fin).getHours() === 0 ? "24:00" : esc(hm24(c.fin))}</span></div>`
     )
     .join("");
   const conDatos = bloques.filter(b => b.n).reverse();

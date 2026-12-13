@@ -63,6 +63,7 @@
       <radialGradient id="luna"><stop offset=".3" stop-color="${C.astro}" stop-opacity="${C.astroGlow}"/><stop offset="1" stop-color="${C.astro}" stop-opacity="0"/></radialGradient>
       <linearGradient id="foco" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe7a8" stop-opacity=".55"/><stop offset="1" stop-color="#ffe7a8" stop-opacity=".04"/></linearGradient>
       <linearGradient id="bruma" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfe5ea" stop-opacity="0"/><stop offset=".55" stop-color="#dfe5ea" stop-opacity=".6"/><stop offset="1" stop-color="#dfe5ea" stop-opacity=".15"/></linearGradient>
+      <linearGradient id="horiz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.cielo[2]}" stop-opacity="0"/><stop offset="1" stop-color="${C.cielo[2]}" stop-opacity=".55"/></linearGradient>
       <pattern id="grano" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r=".9" fill="#000" opacity=".18"/><circle cx="4.5" cy="4" r=".7" fill="#fff" opacity=".22"/></pattern>
     </defs>`;
 
@@ -98,6 +99,19 @@
       }
     }
     o += `<ellipse cx="${W * 0.5}" cy="${seaY}" rx="${W * 0.7}" ry="${H * 0.22}" fill="url(#halo)"/>`;
+    // Volcanes de tierra adentro (Agua, Fuego y Pacaya se ven desde Puerto Quetzal), difuminados por la distancia
+    {
+      const vb = seaY - H * 0.02,
+        col = C.volcan,
+        cono = (cx, w, h, cima) =>
+          `<path d="M${cx - w},${vb} C${cx - w * 0.55},${vb - h * 0.35} ${cx - w * 0.22},${vb - h * 0.92} ${cx - cima},${vb - h} L${cx + cima},${vb - h} C${cx + w * 0.22},${vb - h * 0.92} ${cx + w * 0.55},${vb - h * 0.35} ${cx + w},${vb} Z"/>`;
+      o += `<g fill="${col}" opacity="${0.7 - gris * 0.5}">${cono(W * 0.16, W * 0.2, H * 0.5, W * 0.006)}${cono(W * 0.47, W * 0.19, H * 0.56, W * 0.005)}${cono(W * 0.84, W * 0.16, H * 0.4, W * 0.009)}</g>`;
+      // Fumarola del volcán de Fuego (sale y se deshace con el viento)
+      if (gris < 0.45)
+        o += `<g class="humo" fill="${F === "noche" ? "#3a4656" : "#dfe3e8"}" opacity=".5"><ellipse cx="${W * 0.475}" cy="${seaY - H * 0.6}" rx="${W * 0.014}" ry="${H * 0.03}"/><ellipse cx="${W * 0.5}" cy="${seaY - H * 0.65}" rx="${W * 0.024}" ry="${H * 0.04}"/><ellipse cx="${W * 0.535}" cy="${seaY - H * 0.69}" rx="${W * 0.03}" ry="${H * 0.04}"/></g>`;
+      // Bruma del horizonte para dar distancia
+      o += `<rect y="${seaY - H * 0.16}" width="${W}" height="${H * 0.16}" fill="url(#horiz)"/>`;
+    }
     // Silos y grúas del puerto (silueta)
     const sil = C.sil;
     let x = W * 0.04;
@@ -107,10 +121,59 @@
       x += W * 0.03;
     }
     o += `<rect x="${W * 0.03}" y="${seaY - H * 0.27}" width="${W * 0.14}" height="${H * 0.02}" fill="${sil}"/>`;
-    for (const gx of [0.62, 0.74]) {
-      const bx = W * gx,
-        gh = H * 0.3;
-      o += `<path d="M${bx},${seaY} l${W * 0.012},-${gh} l${W * 0.012},${gh} M${bx + W * 0.05},${seaY} l${W * 0.012},-${gh} l${W * 0.012},${gh}" stroke="${sil}" stroke-width="3" fill="none"/><rect x="${bx - W * 0.04}" y="${seaY - gh - 6}" width="${W * 0.15}" height="7" fill="${sil}"/><rect x="${bx + W * 0.03}" y="${seaY - gh - 18}" width="${W * 0.03}" height="12" fill="${sil}"/>`;
+    // Grúas móviles del muelle (al fondo, detrás del barco): torre, cabina, pluma de celosía y cable
+    {
+      const k2 = Math.max(0.55, Math.min(1.25, H / 320)),
+        qb = seaY - Math.max(8, Math.min(H * 0.07, 40 * Math.min((W - 20) / 1040, (H * 0.76) / 275)));
+      const grua = (x, dir, alto, ang) => {
+        const th = alto * H,
+          tx = x,
+          ty = qb - th,
+          bl = H * 0.42,
+          bx = tx + Math.cos(ang) * bl * dir,
+          by = ty - Math.sin(ang) * bl,
+          col = C.pgrua,
+          bw = 15 * k2;
+        let g = `<g>`;
+        // Chasis con patas estabilizadoras
+        g += `<path d="M${tx - 26 * k2},${qb} L${tx - 18 * k2},${qb - 10 * k2} H${tx + 18 * k2} L${tx + 26 * k2},${qb} Z" fill="${C.pgruaB}"/>`;
+        g += `<rect x="${tx - 30 * k2}" y="${qb - 3 * k2}" width="${60 * k2}" height="${3 * k2}" fill="${C.pgruaB}"/>`;
+        // Torre
+        g += `<path d="M${tx - 6 * k2},${qb - 10 * k2} L${tx - 4 * k2},${ty} H${tx + 4 * k2} L${tx + 6 * k2},${qb - 10 * k2} Z" fill="${col}"/>`;
+        for (let yy = qb - 18 * k2; yy > ty + 6; yy -= 12 * k2)
+          g += `<line x1="${tx - 5 * k2}" y1="${yy}" x2="${tx + 5 * k2}" y2="${yy - 8 * k2}" stroke="${C.pgruaB}" stroke-width=".8" opacity=".6"/>`;
+        // Cabina y contrapeso
+        g += `<rect x="${tx - 12 * k2 - dir * 8 * k2}" y="${ty - 10 * k2}" width="${24 * k2}" height="${12 * k2}" rx="${2 * k2}" fill="${col}"/>`;
+        g += `<rect x="${tx + (dir > 0 ? 6 : -14) * k2}" y="${ty - 8 * k2}" width="${8 * k2}" height="${5 * k2}" rx="1" fill="${C.luces ? "#ffd27a" : "#24394d"}"/>`;
+        g += `<rect x="${tx - dir * 26 * k2 - 7 * k2}" y="${ty - 6 * k2}" width="${14 * k2}" height="${9 * k2}" fill="${C.pgruaB}"/>`;
+        // Pluma de celosía
+        const nx = -Math.sin(ang) * dir,
+          ny = -Math.cos(ang);
+        const p1 = [tx, ty - 4 * k2],
+          p2 = [bx, by];
+        g += `<path d="M${p1[0] + (nx * bw) / 2},${p1[1] + (ny * bw) / 2} L${p2[0]},${p2[1]} L${p1[0] - (nx * bw) / 2},${p1[1] - (ny * bw) / 2}" fill="none" stroke="${col}" stroke-width="${2.6 * k2}" stroke-linejoin="round"/>`;
+        const pasos = 14;
+        for (let i = 0; i < pasos; i++) {
+          const f1 = i / pasos,
+            f2 = (i + 1) / pasos,
+            w1 = (bw / 2) * (1 - f1),
+            w2 = (bw / 2) * (1 - f2),
+            s1 = i % 2 ? 1 : -1;
+          const xA = p1[0] + (p2[0] - p1[0]) * f1 + nx * w1 * s1,
+            yA = p1[1] + (p2[1] - p1[1]) * f1 + ny * w1 * s1,
+            xB = p1[0] + (p2[0] - p1[0]) * f2 - nx * w2 * s1,
+            yB = p1[1] + (p2[1] - p1[1]) * f2 - ny * w2 * s1;
+          g += `<line x1="${xA}" y1="${yA}" x2="${xB}" y2="${yB}" stroke="${col}" stroke-width="${1.2 * k2}"/>`;
+        }
+        // Tirantes, cable y gancho
+        g += `<path d="M${tx},${ty - 22 * k2} L${tx - dir * 4 * k2},${ty - 4 * k2} M${tx},${ty - 22 * k2} L${bx},${by}" stroke="${C.pgruaB}" stroke-width="${0.7 * k2}" fill="none"/>`;
+        g += `<line x1="${bx}" y1="${by}" x2="${bx}" y2="${by + H * 0.16}" stroke="${C.pgruaB}" stroke-width="${0.7 * k2}"/><rect x="${bx - 4 * k2}" y="${by + H * 0.16}" width="${8 * k2}" height="${5 * k2}" fill="${C.pgruaB}"/>`;
+        // Luz de aviso roja en la punta (de noche parpadea)
+        if (C.luces)
+          g += `<circle class="aviso" cx="${bx}" cy="${by}" r="${2.2 * k2}" fill="#ff4d4d"/><circle class="aviso" cx="${tx}" cy="${ty - 22 * k2}" r="${1.8 * k2}" fill="#ff4d4d"/>`;
+        return g + `</g>`;
+      };
+      o += grua(W * 0.57, 1, 0.3, 0.5) + grua(W * 0.79, -1, 0.27, 0.58);
     }
     for (let i = 0; i < 26; i++) {
       const lx = r() * W,
@@ -421,6 +484,23 @@
       const yy = seaY + 10 + r() * (H - seaY - 14);
       o += `<line x1="0" y1="${yy}" x2="${W}" y2="${yy}" stroke="${C.ola}" stroke-opacity=".14" stroke-dasharray="${20 + r() * 40} ${60 + r() * 80}" stroke-dashoffset="${r() * 200}"/>`;
     }
+    // Reflejo del sol o la luna en el agua (camino de luz que titila)
+    if (gris < 0.3) {
+      const rg2 = rnd(31);
+      let gl = "";
+      for (let i = 0; i < 26; i++) {
+        const yy = seaY + 6 + rg2() * (H - seaY - 8),
+          ww = (6 + rg2() * 22) * (0.6 + (yy - seaY) / (H - seaY));
+        gl += `<rect x="${ax - ww / 2 + (rg2() - 0.5) * 40}" y="${yy}" width="${ww}" height="1.6" rx=".8"/>`;
+      }
+      o += `<g class="brillo" fill="${C.astro}" opacity="${F === "noche" ? 0.35 : 0.55}">${gl}</g>`;
+    }
+    // Aves sobre el puerto (de día y sin lluvia)
+    if (F !== "noche" && !gotas) {
+      const ave = (x, y, sc, dl) =>
+        `<g class="ave" style="animation-delay:${dl}s"><path transform="translate(${x},${y}) scale(${sc})" d="M-6,0 Q-3,-3 0,0 Q3,-3 6,0" stroke="${F === "dia" ? "#2b3a48" : "#3a2f3f"}" stroke-width="1.4" fill="none"/></g>`;
+      o += ave(W * 0.2, H * 0.22, 1.2, 0) + ave(W * 0.24, H * 0.25, 0.9, -3) + ave(W * 0.62, H * 0.15, 1, -6);
+    }
     const [rx] = P(120, 0);
     for (let i = 0; i < 5; i++) {
       const qx = rx - 30 + r() * 60,
@@ -463,6 +543,9 @@
       astroGlow: 0.12,
       estrellas: 1,
       nubes: "",
+      volcan: "#0f2236",
+      pgrua: "#2b3c52",
+      pgruaB: "#1a2635",
       sil: "#173a58",
       muelle: "#1b2a38",
       tolva: "#8a6d1c",
@@ -481,6 +564,9 @@
       astroGlow: 0.4,
       estrellas: 0.35,
       nubes: "#f5b9a0",
+      volcan: "#5a5f80",
+      pgrua: "#c4b3ad",
+      pgruaB: "#5c5568",
       sil: "#3d4f6e",
       muelle: "#5b6474",
       tolva: "#b8901e",
@@ -499,6 +585,9 @@
       astroGlow: 0.45,
       estrellas: 0,
       nubes: "#ffffff",
+      volcan: "#8aa3b8",
+      pgrua: "#e4e9ee",
+      pgruaB: "#3d6b9a",
       sil: "#7d97ad",
       muelle: "#a9adae",
       tolva: "#e2b12a",
@@ -517,6 +606,9 @@
       astroGlow: 0.45,
       estrellas: 0.25,
       nubes: "#e98a6e",
+      volcan: "#4a4566",
+      pgrua: "#9d8f9c",
+      pgruaB: "#4b4562",
       sil: "#3a3f62",
       muelle: "#565466",
       tolva: "#b08a22",
