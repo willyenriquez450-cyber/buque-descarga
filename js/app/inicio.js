@@ -51,19 +51,33 @@ estado("Guardado en este equipo");
   ultimoCompartido = valido(enLinea) ? enLinea.t || 0 : 0;
   // Se lee directo de GitHub (al instante después de publicar). Con ETag: si no cambió,
   // GitHub contesta 304 y no gasta el límite de consultas. Si falla, se lee la copia de la página.
-  // Quien solo mira (sin llave) tiene 60 consultas por hora a GitHub: consulta GitHub cada 2 min
-  // y entre medio lee la copia publicada de la página (sin límite). Así el link sirve para todos.
+  // Quien solo mira (sin llave) tiene 60 consultas por hora a GitHub (compartidas por todos los equipos
+  // de la misma red). Se reparte lo que queda hasta que se renueva el límite: con un solo equipo
+  // consulta GitHub como cada minuto; con varios en la misma oficina, menos seguido.
+  // Entre medio lee la copia publicada de la página (sin límite). Así el link sirve para todos.
   let etag = "",
     ultimaApi = Date.now(),
-    apiBloqueada = 0;
+    apiBloqueada = 0,
+    espera = 60e3;
+  const medirLimite = r => {
+    const quedan = +r.headers.get("X-RateLimit-Remaining"),
+      reset = +r.headers.get("X-RateLimit-Reset") * 1000;
+    if (!isFinite(quedan) || !reset || r.headers.get("X-RateLimit-Remaining") == null) return;
+    // se guardan 5 consultas para quien abra el link desde cero
+    espera =
+      quedan <= 5
+        ? Math.max(60e3, reset - Date.now())
+        : Math.min(300e3, Math.max(30e3, (reset - Date.now()) / (quedan - 5)));
+  };
   const leerVivo = async () => {
-    if (!ghTok() && (Date.now() - ultimaApi < 120e3 || Date.now() < apiBloqueada)) return await leer();
+    if (!ghTok() && (Date.now() - ultimaApi < espera || Date.now() < apiBloqueada)) return await leer();
     ultimaApi = Date.now();
     try {
       const h = { Accept: "application/vnd.github.raw+json" };
       if (etag) h["If-None-Match"] = etag;
       if (ghTok()) h.Authorization = "Bearer " + ghTok();
       const r = await fetch(GH.api + "?ref=" + GH.rama, { headers: h, cache: "no-store" });
+      medirLimite(r);
       if (r.status === 304) return null;
       if (r.status === 403 || r.status === 429)
         apiBloqueada = (+r.headers.get("X-RateLimit-Reset") || 0) * 1000 || Date.now() + 15 * 60e3;
