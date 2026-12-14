@@ -40,9 +40,10 @@ function htmlCierre() {
     ["Viajes", nf.format(T.desp)],
     ["Unidades que trabajaron", nf.format(U.length)],
     ["Promedio por viaje", `${ntm.format(prom)} TM`],
-    ["Primer viaje", sal.length ? fechaCi(E.ini) : "—"],
-    ["Último viaje", sal.length ? fechaCi(E.fin) : "—"],
-    ["Duración de la operación", dur(E.ventana)],
+    ["Inicio de la operación", sal.length ? fechaCi(E.ini) : "—"],
+    ["Primer viaje", sal.length ? fechaCi(E.primero) : "—"],
+    ["Último camión", sal.length ? fechaCi(E.fin) : "—"],
+    ["Duración (inicio de operación a último camión)", dur(E.ventana)],
     ["Tiempo no operado", E.parado ? dur(E.parado) : "Sin demoras"],
     ["TM por hora operada", E.tmh ? `${nf.format(E.tmh)} TM/h` : "—"],
   ];
@@ -165,7 +166,7 @@ function htmlCierre() {
           )}`
         : ""
     }
-    <p class="ci-nota">Solo cuentan los viajes de las placas de tus listados con su mismo transporte. TM exactas del arrastre. Horas operadas = del primer al último viaje, menos las demoras registradas.</p>
+    <p class="ci-nota">Solo cuentan los viajes de las placas de tus listados con su mismo transporte. TM exactas del arrastre. Duración = desde el inicio de la operación hasta que salió el último camión. Horas operadas = esa duración menos las demoras registradas.</p>
     <div class="ci-firmas"><div>Elaborado por</div><div>Revisado por</div><div>Recibido por</div></div>
   </div>`;
 }

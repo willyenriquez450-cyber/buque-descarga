@@ -42,10 +42,13 @@ function datosEjecutivo() {
       .slice()
       .sort((a, b) => a.hora - b.hora),
     dem = (S.demoras || []).map(d => ({ ...d, a: new Date(d.ini).getTime(), b: new Date(d.fin).getTime() }));
-  const ini = sal.length ? sal[0].hora : 0,
+  // La operación va desde que empezó (hora de Configuración) hasta que salió el último camión
+  const primero = sal.length ? sal[0].hora : 0,
+    i0 = inicioOp(),
+    ini = sal.length ? (i0 && i0 < primero ? i0 : primero) : 0,
     fin = sal.length ? sal[sal.length - 1].hora : 0,
     ventana = Math.max(0, fin - ini);
-  // Demoras dentro de la ventana de operación (primer a último viaje)
+  // Demoras dentro de la ventana de operación (inicio de operación a último camión)
   const enVentana = unirIntervalos(dem.map(d => [Math.max(d.a, ini), Math.min(d.b, fin)]));
   const parado = enVentana.reduce((a, x) => a + (x[1] - x[0]), 0),
     operadas = Math.max(0, ventana - parado);
@@ -54,6 +57,7 @@ function datosEjecutivo() {
     sal,
     dem,
     ini,
+    primero,
     fin,
     ventana,
     parado,
@@ -210,8 +214,8 @@ function renderEjecutivo() {
         T.asig && T.rest <= 0 && T.ultima
           ? `<div><small>Terminó (último viaje)</small><b>${esc(diaHora(T.ultima))}</b></div>
       <div><small>Hora meta</small><b>${meta ? esc(diaHora(meta)) : "—"}</b></div>
-      <div><small>Ritmo de la descarga</small><b>${T.ultima - (inicioOp() || E.ini) > 0.25 * HORA ? esc(nf.format(T.desc / ((T.ultima - (inicioOp() || E.ini)) / HORA))) + " TM/h" : "—"}</b></div>
-      <div><small>Duración</small><b>${esc(dur(T.ultima - (inicioOp() || E.ini)))}</b></div>`
+      <div><small>Ritmo de la descarga</small><b>${E.tmhBruto ? esc(nf.format(E.tmhBruto)) + " TM/h" : "—"}</b></div>
+      <div><small>Duración</small><b>${esc(dur(E.ventana))}</b></div>`
           : `<div><small>Fin estimado</small><b>${T.eta ? esc(diaHora(T.eta)) : "—"}</b></div>
       <div><small>Hora meta</small><b>${meta ? esc(diaHora(meta)) : "—"}</b></div>
       <div><small>Ritmo actual</small><b>${T.ritmo ? esc(nf.format(T.ritmo)) + " TM/h" : "—"}</b></div>
@@ -280,7 +284,7 @@ function renderEjecutivo() {
       )
       .join("");
   }
-  // 2. Descarga por hora (cada hora del primer al último viaje)
+  // 2. Descarga por hora (cada hora desde el inicio de la operación hasta el último camión)
   const h0 = Math.floor(E.ini / HORA) * HORA,
     h1 = Math.floor(E.fin / HORA) * HORA,
     horas = [];
@@ -532,7 +536,7 @@ function renderDemoras(E) {
   const pc = E.ventana ? E.parado / E.ventana : 0;
   $("#exDemK").innerHTML = [
     ["Tiempo no operado", dur(E.parado), "intervalos unidos, sin contar doble"],
-    ["Horas operadas", dur(E.operadas), `de ${dur(E.ventana)} entre el primer y el último viaje`],
+    ["Horas operadas", dur(E.operadas), `de ${dur(E.ventana)} desde el inicio de la operación hasta el último camión`],
     ["Impacto", `${nf1.format(pc * 100)}%`, "del tiempo de operación"],
   ]
     .map(([l, v, s]) => `<div class="exk"><span>${esc(l)}</span><b>${esc(v)}</b><small>${esc(s)}</small></div>`)
