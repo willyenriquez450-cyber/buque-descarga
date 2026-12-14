@@ -55,7 +55,7 @@ function unidades(rango) {
     if ((!u.transporte || u.transporte === "Sin transporte") && v.transporte) u.transporte = v.transporte;
     if (v.tm > 0) {
       u.salidas.push(v.hora);
-      (u.viajes || (u.viajes = [])).push({ hora: v.hora, tm: v.tm });
+      (u.viajes || (u.viajes = [])).push({ hora: v.hora, tm: v.tm, boleta: v.boleta });
       u.tm += v.tm;
     } else if (v.entrada) u.entrada = Math.max(u.entrada || 0, v.entrada);
   }

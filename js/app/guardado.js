@@ -119,7 +119,11 @@ $("#comp").onclick = () => {
   else d.setAttribute("open", "");
 };
 $("#noCompB").onclick = () => $("#comp").click();
-const marcaComp = () => $("#comp").classList.toggle("on", !!ghTok());
+const marcaComp = () => {
+  $("#comp").classList.toggle("on", !!ghTok());
+  // Con la llave puesta, el botón dice que ya comparte solo
+  $("#comp").textContent = ghTok() ? "✓ Compartiendo" : "Compartir";
+};
 if (ghTok()) {
   $("#ghTok").placeholder = "Llave guardada en este equipo";
   ghEstado("Encendido");

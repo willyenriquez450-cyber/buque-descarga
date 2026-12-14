@@ -5427,3 +5427,138 @@ body.ci-on {
     width: 100%;
   }
 }
+/* Ver detalle de la unidad: botón en la tabla y ficha ejecutiva */
+.verU {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.verU span {
+  color: var(--mut);
+}
+.verU small {
+  color: var(--blue);
+  font-weight: 600;
+}
+.dlgU {
+  max-width: 760px;
+}
+.fuh {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-right: 40px;
+  flex-wrap: wrap;
+}
+.fuid {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  font:
+    700 18px "Barlow Condensed",
+    sans-serif;
+}
+.fun {
+  flex: 1;
+  min-width: 180px;
+}
+.fun h2 {
+  margin: 0;
+  font-size: 22px;
+}
+.fun > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mut);
+  font-size: 13px;
+}
+.fuks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 16px 0;
+}
+.fuk {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+}
+.fuk span {
+  display: block;
+  font-size: 11px;
+  color: var(--mut);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.fuk b {
+  display: block;
+  font:
+    700 22px "Barlow Condensed",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.fuk small {
+  color: var(--mut);
+  font-size: 12px;
+}
+.futab {
+  width: 100%;
+  min-width: 0 !important;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.futab th {
+  text-align: left;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--mut);
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+}
+.futab td {
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.futab .n {
+  text-align: right;
+}
+.fubar {
+  width: 22%;
+}
+.fubar i {
+  display: block;
+  height: 8px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--blue), var(--blue2));
+}
+.fubest {
+  color: #1f9d63;
+  font-weight: 700;
+}
+.funota {
+  margin: 10px 0 0;
+  font-size: 12px;
+}
+@media (max-width: 600px) {
+  .fuks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fubar,
+  .futab th:nth-child(4),
+  .futab th:nth-child(6),
+  .futab td:nth-child(6) {
+    display: none;
+  }
+}

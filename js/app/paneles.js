@@ -375,20 +375,15 @@ function renderUnidades() {
       (!ft || String(u.transporte || "").trim() === ft)
   ).sort((a, b) => orden[a.est] - orden[b.est] || b.last - a.last);
   const etiqueta = { c: fin ? "Terminó" : "En circuito", d: "Sin cerrar peso", f: "Sin salidas" };
+  uniFilas = filas;
   $("#utb").innerHTML =
     filas
       .slice(0, 400)
       .map(u => {
-        // Al tocar: cada salida con su hora, las TM de ese viaje y cuánto tardó en volver a salir cargado
-        const vs = (u.viajes || []).slice().sort((a, b) => a.hora - b.hora);
+        // Al tocar "Ver detalle" se abre la ficha de la unidad (no crece la fila)
+        const vs = u.viajes || [];
         const ch = vs.length
-          ? `<details class="sals"><summary><span>Última salida</span><b>${esc(hm(vs[vs.length - 1].hora))}</b><small>Ver detalle</small></summary><ol>${vs
-              .map(
-                (v, i) =>
-                  `<li><b>${esc(diaHora(v.hora))}</b><span>${esc(nf2.format(v.tm))} TM</span><i>${i ? "vuelta aprox. " + esc(dur(v.hora - vs[i - 1].hora)) : "primera salida"}</i></li>`
-              )
-              .reverse()
-              .join("")}</ol></details>`
+          ? `<button type="button" class="verU" data-k="${esc(norm(u.placa) || norm(u.piloto))}"><span>Última</span><b>${esc(hm(Math.max(...vs.map(v => v.hora))))}</b><small>Ver detalle</small></button>`
           : `<em>—</em>`;
         return `<tr><td class="c-est"><span class="est ${u.est}${fin && u.est === "c" ? " t" : ""}"><i></i>${etiqueta[u.est]}</span></td><td class="pl">${numHtml(u.placa)}${esc(u.placa || "—")}</td><td class="c-pil">${esc(u.piloto || "—")}</td><td class="c-tr"><span class="sw" style="background:${colorTrans(u.transporte || "")}"></span>${esc(u.transporte || "—")}</td><td class="n c-m" data-l="Viajes bloque" data-b="${pad(bloqueSel * 4)}–${bloqueSel === 5 ? "24" : pad(bloqueSel * 4 + 4)} h"><b>${u.enB.length}</b></td><td class="n c-m" data-l="Viajes total">${u.salidas.length}</td><td class="n c-m" data-l="Total TM">${esc(nf2.format(u.tm))}</td><td class="c-m" data-l="Última salida">${u.last ? esc(diaHora(u.last)) : u.entrada ? "entró " + esc(hm(u.entrada)) : "—"}</td><td class="n c-m" data-l="Vuelta prom.">${u.vuelta ? esc(dur(u.vuelta)) : "—"}</td><td class="c-ch"><div class="chips">${ch}</div></td></tr>`;
       })
@@ -508,3 +503,49 @@ function renderForm() {
     )
     .join("");
 }
+
+// ---------- Ficha de la unidad (Ver detalle) ----------
+let uniFilas = [];
+function fichaUnidad(k) {
+  const u = uniFilas.find(x => (norm(x.placa) || norm(x.piloto)) === k);
+  if (!u) return;
+  const vs = (u.viajes || []).slice().sort((a, b) => a.hora - b.hora),
+    T = totales(),
+    fin = !!T.asig && T.rest <= 0 && !!T.ultima;
+  const tm = vs.reduce((a, v) => a + v.tm, 0),
+    mxTm = Math.max(...vs.map(v => v.tm), 1),
+    vueltas = vs.slice(1).map((v, i) => v.hora - vs[i].hora),
+    mejor = vueltas.length ? Math.min(...vueltas) : 0;
+  const etiqueta = { c: fin ? "Terminó" : "En circuito", d: "Sin cerrar peso", f: "Sin salidas" };
+  const kpi = (l, v, s) => `<div class="fuk"><span>${l}</span><b>${v}</b>${s ? `<small>${s}</small>` : ""}</div>`;
+  $("#dlgUniC").innerHTML =
+    `<div class="fuh"><div class="fuid">${numHtml(u.placa)}<b>${esc(u.placa || "—")}</b></div><div class="fun"><h2>${esc(u.piloto || "—")}</h2><span><span class="sw" style="background:${colorTrans(u.transporte || "")}"></span>${esc(u.transporte || "—")}</span></div><span class="est ${u.est}${fin && u.est === "c" ? " t" : ""}"><i></i>${etiqueta[u.est]}</span></div>` +
+    `<div class="fuks">` +
+    kpi("Viajes", nf.format(vs.length)) +
+    kpi("Total TM", esc(ntm.format(tm))) +
+    kpi("Promedio por viaje", vs.length ? esc(nf2.format(tm / vs.length)) + " TM" : "—") +
+    kpi("Vuelta promedio", u.vuelta ? esc(dur(u.vuelta)) : "—", mejor ? "la más rápida " + esc(dur(mejor)) : "") +
+    kpi("Primera salida", vs.length ? esc(hm(vs[0].hora)) : "—", vs.length ? esc(diaCorto(gt(vs[0].hora).dia)) : "") +
+    kpi(
+      "Última salida",
+      vs.length ? esc(hm(vs[vs.length - 1].hora)) : "—",
+      vs.length ? esc(diaCorto(gt(vs[vs.length - 1].hora).dia)) : ""
+    ) +
+    `</div>` +
+    `<table class="futab"><thead><tr><th>Viaje</th><th>Salida</th><th class="n">TM</th><th></th><th class="n">Vuelta</th><th>Boleta</th></tr></thead><tbody>` +
+    vs
+      .map((v, i) => {
+        const vu = i ? v.hora - vs[i - 1].hora : 0;
+        return `<tr><td><b>${i + 1}</b></td><td>${esc(diaCorto(gt(v.hora).dia))} · <b>${esc(hm(v.hora))}</b></td><td class="n"><b>${esc(nf2.format(v.tm))}</b></td><td class="fubar"><i style="width:${(v.tm / mxTm) * 100}%"></i></td><td class="n">${i ? `<span class="${vu === mejor ? "fubest" : ""}">${esc(dur(vu))}</span>` : `<small>primera</small>`}</td><td><small>${esc(String(v.boleta || "").replace(/^0+/, "") || "—")}</small></td></tr>`;
+      })
+      .reverse()
+      .join("") +
+    `</tbody></table><p class="note funota">Vuelta = tiempo entre una salida cargada y la siguiente. Hora de Guatemala, del arrastre.</p>`;
+  const d = $("#dlgUni");
+  if (d.showModal) d.showModal();
+  else d.setAttribute("open", "");
+}
+$("#utb").addEventListener("click", e => {
+  const b = e.target.closest(".verU");
+  if (b) fichaUnidad(b.dataset.k);
+});

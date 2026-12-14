@@ -43,7 +43,8 @@ estado("Guardado en este equipo");
     S = local;
     pendiente = valido(enLinea) || !!window.claude || !!ghTok();
   }
-  if (valido(enLinea) && !ghTok() && !localNuevo) estado("Datos compartidos · " + hm(enLinea.t || Date.now()));
+  if (valido(enLinea) && !localNuevo)
+    estado((ghTok() ? "Compartido · " : "Datos compartidos · ") + hm(enLinea.t || Date.now()));
   else if (localNuevo && valido(enLinea) && !ghTok())
     estado("Guardado solo en este equipo (sin llave de Compartir)", true);
   // En vivo: cada 8 s (y al volver a la pestaña) se revisa si hay datos compartidos más nuevos.
