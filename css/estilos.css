@@ -6189,3 +6189,114 @@ button.fc:hover {
 .fc.nada {
   border-style: dashed;
 }
+/* Vueltas por unidad: tarjetas por transporte */
+.vgr + .vgr {
+  margin-top: 18px;
+}
+.vgr > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 10px;
+}
+.vgr > header > b {
+  font:
+    700 19px "Barlow Condensed",
+    sans-serif;
+}
+.vgd {
+  margin-left: auto;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 12.5px;
+  color: var(--mut);
+}
+.vgd b {
+  color: var(--ink);
+}
+.vgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px;
+}
+button.vu {
+  border-radius: 14px !important;
+  display: grid;
+  gap: 2px;
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--panel2);
+  cursor: pointer;
+  min-height: 0;
+  font-weight: 400;
+  transition:
+    transform 0.15s,
+    border-color 0.15s;
+}
+button.vu:hover {
+  transform: translateY(-2px);
+  border-color: rgba(245, 177, 94, 0.6);
+}
+.vuh {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.vuh b {
+  font:
+    700 16px "Barlow Condensed",
+    sans-serif;
+  letter-spacing: 0.3px;
+}
+.vup {
+  font-size: 12px;
+  color: var(--mut);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vun {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 4px;
+}
+.vun b {
+  font:
+    800 30px/1 "Barlow Condensed",
+    sans-serif;
+  color: #f5b15e;
+}
+.vun small {
+  font-size: 12px;
+  color: var(--mut);
+}
+.vubar {
+  display: block;
+  height: 4px;
+  border-radius: 4px;
+  margin: 6px 0 4px;
+  background:
+    linear-gradient(90deg, #e5842f, #f5b15e) left / var(--w) 100% no-repeat,
+    rgba(127, 140, 160, 0.18);
+}
+.vuf {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--mut);
+}
+.vtab {
+  margin-top: 18px;
+}
+.vtab summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--blue);
+  padding: 8px 0;
+}

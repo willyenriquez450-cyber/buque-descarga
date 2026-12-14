@@ -458,15 +458,44 @@ function renderEjecutivo() {
     const x = U.lista.find(y => norm(y.placa) === norm(u.placa));
     return (x && x.piloto) || u.piloto || "—";
   };
+  // Tarjetas por transporte: cada unidad con sus vueltas; la tabla completa queda abajo, plegada
+  const grT = {};
+  for (const u of uLista) {
+    const t = String(u.tr || "—").trim();
+    (grT[t] || (grT[t] = [])).push(u);
+  }
+  const mxN = Math.max(1, ...uLista.map(u => u.n));
+  const tarjetas = Object.entries(grT)
+    .map(([t, us]) => ({ t, us, n: us.reduce((a, u) => a + u.n, 0), tm: us.reduce((a, u) => a + u.tm, 0) }))
+    .sort((a, b) => b.tm - a.tm)
+    .map(
+      g =>
+        `<section class="vgr"><header><span class="sw" style="background:${colorTrans(g.t)}"></span><b>${esc(titulo(g.t))}</b><span class="vgd"><span><b>${g.us.length}</b> unidades</span><span><b>${nf.format(g.n)}</b> vueltas</span><span><b>${esc(ntm.format(g.tm))}</b> TM</span></span></header><div class="vgrid">${g.us
+          .map(u => {
+            const v = vu(norm(u.placa));
+            return `<button type="button" class="vu" data-k="${esc(norm(u.placa) || norm(u.piloto))}"><span class="vuh">${numHtml(u.placa)}<b>${esc(u.placa || "—")}</b></span><small class="vup">${pil(u) === "—" ? "Sin piloto en el listado" : esc(titulo(pil(u)))}</small><span class="vun"><b>${u.n}</b><small>${u.n === 1 ? "vuelta" : "vueltas"}</small></span><i class="vubar" style="--w:${(u.n / mxN) * 100}%"></i><span class="vuf"><span>${esc(ntm.format(u.tm))} TM</span><span>${v ? "vuelta " + esc(dur(v)) : "—"}</span></span></button>`;
+          })
+          .join("")}</div></section>`
+    )
+    .join("");
   $("#exVueltas").innerHTML =
-    `<div class="scroll"><table class="extab"><thead><tr><th>Unidad</th><th>Piloto</th>${diasAsc.map(d => `<th class="n">${esc(diaCorto(d))}</th>`).join("")}<th class="n">Viajes</th><th class="n">Total TM</th><th class="n">TM por viaje</th><th class="n">Vuelta prom.</th></tr></thead><tbody>` +
+    tarjetas +
+    `<details class="vtab"><summary>Ver tabla completa por día</summary><div class="scroll"><table class="extab"><thead><tr><th>Unidad</th><th>Piloto</th>${diasAsc.map(d => `<th class="n">${esc(diaCorto(d))}</th>`).join("")}<th class="n">Viajes</th><th class="n">Total TM</th><th class="n">TM por viaje</th><th class="n">Vuelta prom.</th></tr></thead><tbody>` +
     uLista
       .map(
         u =>
           `<tr><td class="pl">${numHtml(u.placa)}${esc(u.placa || "—")}</td><td>${esc(pil(u))}</td>${diasAsc.map(d => `<td class="n">${u.dias[d] || "·"}</td>`).join("")}<td class="n"><b>${u.n}</b></td><td class="n">${esc(ntm.format(u.tm))}</td><td class="n">${esc(nf2.format(u.tm / u.n))}</td><td class="n">${vu(norm(u.placa)) ? esc(dur(vu(norm(u.placa)))) : "—"}</td></tr>`
       )
       .join("") +
-    `</tbody><tfoot><tr><td colspan="2">Total</td>${diasAsc.map(d => `<td class="n">${sal.filter(v => gt(v.hora).dia === d).length}</td>`).join("")}<td class="n"><b>${sal.length}</b></td><td class="n">${esc(ntm.format(T.desc))}</td><td class="n">${esc(nf2.format(prom))}</td><td class="n">${U.vuelta ? esc(dur(U.vuelta)) : "—"}</td></tr></tfoot></table></div>`;
+    `</tbody><tfoot><tr><td colspan="2">Total</td>${diasAsc.map(d => `<td class="n">${sal.filter(v => gt(v.hora).dia === d).length}</td>`).join("")}<td class="n"><b>${sal.length}</b></td><td class="n">${esc(ntm.format(T.desc))}</td><td class="n">${esc(nf2.format(prom))}</td><td class="n">${U.vuelta ? esc(dur(U.vuelta)) : "—"}</td></tr></tfoot></table></div></details>`;
+  const exV = $("#exVueltas");
+  if (!exV.dataset.fic) {
+    exV.dataset.fic = "1";
+    exV.addEventListener("click", e => {
+      const b = e.target.closest("button.vu");
+      if (b) fichaUnidad(b.dataset.k);
+    });
+  }
   renderFlotaComp(sal);
   renderTurnos(sal);
   renderDemoras(E);
