@@ -468,6 +468,7 @@ function renderEjecutivo() {
       .join("") +
     `</tbody><tfoot><tr><td colspan="2">Total</td>${diasAsc.map(d => `<td class="n">${sal.filter(v => gt(v.hora).dia === d).length}</td>`).join("")}<td class="n"><b>${sal.length}</b></td><td class="n">${esc(ntm.format(T.desc))}</td><td class="n">${esc(nf2.format(prom))}</td><td class="n">${U.vuelta ? esc(dur(U.vuelta)) : "—"}</td></tr></tfoot></table></div>`;
   renderFlotaComp(sal);
+  renderTurnos(sal);
   renderDemoras(E);
   renderComparar();
 }

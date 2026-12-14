@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="version" content="2612140340">
+<meta name="version" content="2612140456">
 <title>Descarga de buque</title>
 <meta name="claude:search" content="Tablero en español para seguir la descarga de un buque granelero : un barco dibujado de lado con grúas y bodegas llenas de grano que se vacían conforme avanza la operación. Se registran proveedores, productos, toneladas asignadas y descargadas, camiones despachados y unidades en circuito, con ritmo y hora estimada de fin. Importa y exporta Excel. Parecido a la pantalla de control de un muelle.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,10 +14,10 @@
 <meta name="theme-color" content="#0b1d33">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Buque TAGSA">
-<link rel="stylesheet" href="css/estilos.css?v=2612140340">
-<link rel="stylesheet" href="css/oscuro.css?v=2612140340">
-<link rel="stylesheet" href="css/cristal.css?v=2612140340">
-<link rel="stylesheet" href="css/escena.css?v=2612140340">
+<link rel="stylesheet" href="css/estilos.css?v=2612140456">
+<link rel="stylesheet" href="css/oscuro.css?v=2612140456">
+<link rel="stylesheet" href="css/cristal.css?v=2612140456">
+<link rel="stylesheet" href="css/escena.css?v=2612140456">
 <script>try{var t=localStorage.getItem("tagsa-tema");document.documentElement.classList.add(t==="claro"?"claro":t==="oscuro"?"oscuro":"cristal");if(sessionStorage.getItem("tagsa-intro"))document.documentElement.classList.add("sinintro")}catch(e){document.documentElement.classList.add("cristal")}</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 </head>
@@ -44,6 +44,7 @@
       <label class="btn adm" for="fi">Importar Excel<input id="fi" type="file" accept=".xlsx,.xls,.csv" hidden></label>
       <button class="adm" id="comp" title="Compartir los datos con los que abran el link">Compartir</button>
       <button id="temaBtn" type="button" title="Cambiar el tema: Cristal, Oscuro o Claro"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg> <span>Modo claro</span></button>
+      <button id="waBtn" type="button" title="Mandar el avance por WhatsApp"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.8 8.6c.2-.5.5-.6.8-.6h.5c.2 0 .4.1.5.4l.7 1.6c.1.2 0 .5-.1.6l-.5.6c.6 1.2 1.6 2.2 2.8 2.8l.6-.5c.2-.2.4-.2.6-.1l1.6.7c.3.1.4.3.4.5v.5c0 .3-.1.6-.6.8-1.5.7-5.6-1.4-7.4-5-.4-.8-.2-1.7.1-2.3Z" fill="currentColor"/></svg> <span>WhatsApp</span></button>
       <button id="ciBtn" data-cierre title="Reporte de cierre del buque, listo para PDF">Reporte de cierre</button>
       <button class="pri adm" id="ex">Exportar Excel</button>
     </div>
@@ -147,7 +148,7 @@
       <button type="button" role="tab" data-sub="rendimiento"><b>Rendimiento</b><small>Por hora y mapa de calor</small></button>
       <button type="button" role="tab" data-sub="bodegas"><b>Bodegas</b><small>Y proveedores</small></button>
       <button type="button" role="tab" data-sub="demoras"><b>Demoras</b><small>Tiempo no operado</small></button>
-      <button type="button" role="tab" data-sub="vueltas"><b>Flota</b><small>Inicio vs final y vueltas</small></button>
+      <button type="button" role="tab" data-sub="vueltas"><b>Flota</b><small>Turnos, inicio vs final y vueltas</small></button>
       <button type="button" role="tab" data-sub="comparar"><b>Comparar</b><small>Contra buques anteriores</small></button>
     </div>
     <div class="exkpis" id="exKpis" data-sub="panorama"></div>
@@ -174,6 +175,7 @@
       <h3 style="margin-top:18px">Registro de demoras</h3><div id="exDemL"></div>
     </div>
     <div class="card" data-sub="rendimiento"><div class="head"><h2>Mapa de calor</h2><small class="note">TM por día y hora</small></div><div id="exCalor"></div></div>
+    <div class="card" data-sub="vueltas"><div class="head"><h2>Turno día vs turno noche</h2><small class="note">Por transporte · día 06:00–18:00 · noche 18:00–06:00</small></div><div id="exTurnos"></div></div>
     <div class="card" data-sub="vueltas"><div class="head"><h2>Unidades al inicio y al final</h2><small class="note">Por transporte · solo tus listados</small></div><div id="exFlota"></div></div>
     <div class="card" data-sub="vueltas"><div class="head"><h2>Vueltas por unidad por día</h2><small class="note">Solo unidades de tus listados</small></div><div id="exVueltas"></div></div>
     <div class="card" data-sub="comparar"><div class="head"><h2>Este buque contra los anteriores</h2><small class="note">Ritmo = TM ÷ horas desde la hora de inicio del buque hasta el último viaje, igual para todos</small></div><div id="exComp"></div></div>
@@ -242,25 +244,26 @@
 <div class="toast" id="toast" role="status"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="truck" viewBox="0 0 38 22"><rect x="1" y="3" width="23" height="12" rx="2" fill="currentColor"/><rect x="1" y="3" width="23" height="3" rx="1" fill="#fff" opacity=".25"/><path d="M25 6h7l5 5v5H25z" fill="#d8e1e5"/><rect x="27" y="7.5" width="5" height="3.5" rx=".5" fill="#2b4654"/><rect x="0" y="15" width="37" height="2" fill="#2a3940"/><circle cx="7" cy="18" r="3.2" fill="#141c20" stroke="#5c6b72"/><circle cx="16" cy="18" r="3.2" fill="#141c20" stroke="#5c6b72"/><circle cx="31" cy="18" r="3.2" fill="#141c20" stroke="#5c6b72"/></symbol></svg>
 <input id="fiPil" type="file" accept=".xlsx,.xls,.csv" hidden>
-<script src="js/reporte.js?v=2612140340"></script>
-<script src="js/barco.js?v=2612140340"></script>
+<script src="js/reporte.js?v=2612140456"></script>
+<script src="js/barco.js?v=2612140456"></script>
 <!-- Lógica de la página, en orden: cada archivo usa lo de los anteriores -->
-<script src="js/app/utilidades.js?v=2612140340"></script>
-<script src="js/app/clima.js?v=2612140340"></script>
-<script src="js/app/ejemplo.js?v=2612140340"></script>
-<script src="js/app/estado.js?v=2612140340"></script>
-<script src="js/app/listados.js?v=2612140340"></script>
-<script src="js/app/arrastre.js?v=2612140340"></script>
-<script src="js/app/calculos.js?v=2612140340"></script>
-<script src="js/app/pantalla.js?v=2612140340"></script>
-<script src="js/app/historial.js?v=2612140340"></script>
-<script src="js/app/paneles.js?v=2612140340"></script>
-<script src="js/app/avisos.js?v=2612140340"></script>
-<script src="js/app/ejecutivo.js?v=2612140340"></script>
-<script src="js/app/cierre.js?v=2612140340"></script>
-<script src="js/app/guardado.js?v=2612140340"></script>
-<script src="js/app/eventos.js?v=2612140340"></script>
-<script src="js/app/excel.js?v=2612140340"></script>
-<script src="js/app/inicio.js?v=2612140340"></script>
+<script src="js/app/utilidades.js?v=2612140456"></script>
+<script src="js/app/clima.js?v=2612140456"></script>
+<script src="js/app/ejemplo.js?v=2612140456"></script>
+<script src="js/app/estado.js?v=2612140456"></script>
+<script src="js/app/listados.js?v=2612140456"></script>
+<script src="js/app/arrastre.js?v=2612140456"></script>
+<script src="js/app/calculos.js?v=2612140456"></script>
+<script src="js/app/pantalla.js?v=2612140456"></script>
+<script src="js/app/historial.js?v=2612140456"></script>
+<script src="js/app/paneles.js?v=2612140456"></script>
+<script src="js/app/avisos.js?v=2612140456"></script>
+<script src="js/app/ejecutivo.js?v=2612140456"></script>
+<script src="js/app/cierre.js?v=2612140456"></script>
+<script src="js/app/turnos.js?v=2612140456"></script>
+<script src="js/app/guardado.js?v=2612140456"></script>
+<script src="js/app/eventos.js?v=2612140456"></script>
+<script src="js/app/excel.js?v=2612140456"></script>
+<script src="js/app/inicio.js?v=2612140456"></script>
 </body>
 </html>

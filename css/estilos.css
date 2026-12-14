@@ -5191,3 +5191,136 @@ body.ci-on {
     transform-origin: left;
   }
 }
+/* Flota: turno día vs turno noche */
+.tnres {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.tnk span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tnk svg,
+.tni svg {
+  width: 16px;
+  height: 16px;
+}
+.tnk.d svg,
+.tnb.d .tni {
+  color: #e5a11f;
+}
+.tnk.n svg,
+.tnb.n .tni {
+  color: #4a6fd1;
+}
+.tnb {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 12px 14px;
+  margin-top: 10px;
+  background: var(--panel2);
+}
+.tnh {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.tnh > div {
+  flex: 1;
+  min-width: 0;
+}
+.tnh b {
+  display: block;
+  font:
+    700 17px "Barlow Condensed",
+    sans-serif;
+  letter-spacing: 0.01em;
+}
+.tnh small {
+  color: var(--mut);
+  font-size: 12px;
+}
+.tnh em {
+  font-style: normal;
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.tnh em small {
+  display: block;
+  font-weight: 400;
+}
+.tni {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  flex: none;
+}
+.tnr {
+  display: grid;
+  grid-template-columns: minmax(120px, 1.2fr) minmax(150px, 1.3fr) 2fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-top: 1px dashed var(--line);
+  font-size: 14px;
+}
+.tnt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.tnu {
+  color: var(--mut);
+  font-size: 13px;
+}
+.tnu b {
+  color: var(--ink);
+}
+.tnbar {
+  height: 8px;
+  border-radius: 99px;
+  background: var(--line);
+  overflow: hidden;
+}
+.tnbar i {
+  display: block;
+  height: 100%;
+  width: var(--w);
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--blue), var(--blue2));
+}
+.tnb.d .tnbar i {
+  background: linear-gradient(90deg, #e5842f, #f5b15e);
+}
+.tntm {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@media (max-width: 700px) {
+  .tnres {
+    grid-template-columns: 1fr;
+  }
+  .tnr {
+    grid-template-columns: 1fr auto;
+    gap: 4px 10px;
+  }
+  .tnu {
+    grid-column: 1;
+  }
+  .tnbar {
+    grid-column: 1 / -1;
+  }
+  .tntm {
+    grid-row: 1;
+    grid-column: 2;
+  }
+}
