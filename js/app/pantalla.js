@@ -60,10 +60,9 @@ function render(todo = true) {
     `<span>` +
     [
       (() => {
-        // Ya terminado: la duración real es del primer al último viaje (igual que el reporte de cierre)
-        const hs = T.asig && T.rest <= 0 ? salidos().map(v => v.hora) : [];
-        if (hs.length > 1)
-          return `${esc(dur(Math.max(...hs) - Math.min(...hs)))} de descarga (desde ${esc(hm(Math.min(...hs)))})`;
+        // Ya terminado: la descarga duró desde el inicio de la operación hasta que salió el último camión
+        const i0 = T.asig && T.rest <= 0 && T.ultima ? inicioOp() : null;
+        if (i0 && T.ultima > i0) return `${esc(dur(T.ultima - i0))} de descarga (desde ${esc(diaHora(i0))})`;
         return T.horas > 0 ? `${esc(nf1.format(T.horas))} h de operación` : "";
       })(),
       T.ultima ? `último viaje ${esc(diaHora(T.ultima))}` : "",
@@ -125,10 +124,10 @@ function render(todo = true) {
         "",
       ]
     : [];
-  // Ya terminó: nada sigue "en circuito" y el ritmo es el de toda la descarga (primer a último viaje)
+  // Ya terminó: nada sigue "en circuito" y el ritmo es el de toda la descarga (inicio de la operación a último camión)
   const acabo = !!T.asig && T.rest <= 0 && !!T.ultima,
-    hsMias = acabo ? salidos().map(v => v.hora) : [],
-    durOp = hsMias.length > 1 ? (Math.max(...hsMias) - Math.min(...hsMias)) / 3600e3 : 0,
+    i0 = acabo ? inicioOp() : null,
+    durOp = i0 && T.ultima > i0 ? (T.ultima - i0) / 3600e3 : 0,
     trs = [
       ...new Set(
         salidos()

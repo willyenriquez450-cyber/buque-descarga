@@ -99,6 +99,14 @@ const dur = ms => {
   return h ? `${h} h ${pad(mi)} min` : `${mi} min`;
 };
 
+// Inicio de la operación: la hora que pusiste en Configuración; si no hay, el primer viaje de tus listados
+function inicioOp() {
+  const i = S.buque.inicio ? new Date(S.buque.inicio).getTime() : NaN;
+  if (!isNaN(i)) return i;
+  const hs = salidos().map(v => v.hora);
+  return hs.length ? Math.min(...hs) : null;
+}
+
 function totales() {
   const T = { asig: cargaTotal(), desc: 0, desp: 0, circ: 0 };
   for (const p of S.proveedores) T.circ += num(p.circuito);

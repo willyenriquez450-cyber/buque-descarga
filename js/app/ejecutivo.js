@@ -210,8 +210,8 @@ function renderEjecutivo() {
         T.asig && T.rest <= 0 && T.ultima
           ? `<div><small>Terminó (último viaje)</small><b>${esc(diaHora(T.ultima))}</b></div>
       <div><small>Hora meta</small><b>${meta ? esc(diaHora(meta)) : "—"}</b></div>
-      <div><small>Ritmo de la descarga</small><b>${E.fin - E.ini > 0.25 * HORA ? esc(nf.format(T.desc / ((E.fin - E.ini) / HORA))) + " TM/h" : "—"}</b></div>
-      <div><small>Duración</small><b>${esc(dur(E.fin - E.ini))}</b></div>`
+      <div><small>Ritmo de la descarga</small><b>${T.ultima - (inicioOp() || E.ini) > 0.25 * HORA ? esc(nf.format(T.desc / ((T.ultima - (inicioOp() || E.ini)) / HORA))) + " TM/h" : "—"}</b></div>
+      <div><small>Duración</small><b>${esc(dur(T.ultima - (inicioOp() || E.ini)))}</b></div>`
           : `<div><small>Fin estimado</small><b>${T.eta ? esc(diaHora(T.eta)) : "—"}</b></div>
       <div><small>Hora meta</small><b>${meta ? esc(diaHora(meta)) : "—"}</b></div>
       <div><small>Ritmo actual</small><b>${T.ritmo ? esc(nf.format(T.ritmo)) + " TM/h" : "—"}</b></div>

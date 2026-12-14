@@ -1,0 +1,137 @@
+/* =========================================================
+   escena.css · En el tema Cristal, el Resumen toma los colores
+   de la escena del buque (cielo y mar según la hora en Puerto Quetzal).
+   barco.js deja los colores en --esc-c0, --esc-c1, --esc-m0, --esc-m1, --esc-m2 y --esc-halo.
+   ========================================================= */
+html.cristal body[data-tab="resumen"] {
+  color-scheme: dark;
+  --ink: #eaf2fb;
+  --neg: #eaf2fb;
+  --mut: #a9bdd4;
+  --panel: rgba(6, 20, 38, 0.42);
+  --panel2: rgba(255, 255, 255, 0.07);
+  --line: rgba(255, 255, 255, 0.14);
+  --vino: #f5b15e;
+  --vino2: #ffcf8f;
+  --blue: #7fb8e6;
+  --blue2: #a8d1f2;
+  --sh: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 14px 36px rgba(0, 0, 0, 0.3);
+  background: var(--esc-m2, #061a2c);
+  color: var(--ink);
+  transition: background-color 0.6s;
+}
+/* Fondo fijo con el cielo y el mar de la escena (capa fija: funciona también en iPhone) */
+html.cristal body[data-tab="resumen"]::before {
+  inset: 0;
+  animation: none;
+  filter: none;
+  background:
+    radial-gradient(70% 40% at 85% 0%, color-mix(in srgb, var(--esc-halo, #f28a2a) 22%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--esc-c0, #07111c) 0%, var(--esc-m1, #0b3658) 60%, var(--esc-m2, #061a2c) 100%);
+}
+/* Superficies del Resumen en vidrio oscuro, como el mar de la escena */
+html.cristal body[data-tab="resumen"] .tab[aria-selected="true"] {
+  color: #0b1d33 !important;
+}
+html.cristal body[data-tab="resumen"] .tab[aria-selected="true"] svg {
+  color: #12355e !important;
+}
+html.cristal body[data-tab="resumen"] .tabs .tab:not([aria-selected="true"]) svg {
+  color: #a9bdd4;
+}
+html.cristal body[data-tab="resumen"] button,
+html.cristal body[data-tab="resumen"] .btn {
+  background-color: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: var(--ink);
+}
+html.cristal body[data-tab="resumen"] button.pri,
+html.cristal body[data-tab="resumen"] .btn.pri,
+html.cristal body[data-tab="resumen"] .pri {
+  background: linear-gradient(90deg, #e5842f, #f5b15e) !important;
+  border-color: transparent !important;
+  color: #1b0f02 !important;
+}
+html.cristal body[data-tab="resumen"] .tab {
+  background: transparent;
+  border-color: transparent;
+}
+html.cristal body[data-tab="resumen"] .tab[aria-selected="true"] {
+  background: #fff !important;
+}
+html.cristal body[data-tab="resumen"] input,
+html.cristal body[data-tab="resumen"] select,
+html.cristal body[data-tab="resumen"] textarea {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: var(--ink);
+}
+html.cristal body[data-tab="resumen"] input::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+}
+html.cristal body[data-tab="resumen"] .mo.v b {
+  color: #6ee7a8;
+}
+html.cristal body[data-tab="resumen"] .mo.r b {
+  color: #ff8a8a;
+}
+html.cristal body[data-tab="resumen"] .rkn {
+  background: rgba(255, 255, 255, 0.12);
+  color: #eaf2fb;
+}
+html.cristal body[data-tab="resumen"] .rkn.p1 {
+  background: radial-gradient(circle at 35% 30%, #ffe39a, #e2a227 60%, #a86b0c);
+  color: #3d2600;
+}
+html.cristal body[data-tab="resumen"] .rkn.p2 {
+  background: radial-gradient(circle at 35% 30%, #fff, #c5ced8 60%, #8996a5);
+  color: #1d2733;
+}
+html.cristal body[data-tab="resumen"] .rkn.p3 {
+  background: radial-gradient(circle at 35% 30%, #ffd2ad, #c77c43 60%, #8a4b1d);
+  color: #2e1500;
+}
+/* La banda del 100 % con el cielo y el mar de la escena */
+html.cristal .stats > .wrap {
+  background:
+    radial-gradient(
+      90% 120% at 100% 0%,
+      color-mix(in srgb, var(--esc-halo, #e5842f) 26%, transparent),
+      transparent 55%
+    ),
+    linear-gradient(170deg, var(--esc-c0, #071a30) 0%, var(--esc-m1, #12355e) 60%, var(--esc-m2, #0b2a45) 100%);
+}
+html.cristal body[data-tab="resumen"] .stats > .wrap {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+html.cristal body[data-tab="resumen"] .al li,
+html.cristal body[data-tab="resumen"] .upd {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: var(--ink);
+}
+html.cristal body[data-tab="resumen"] .upd b {
+  color: #f5b15e;
+}
+html.cristal body[data-tab="resumen"] .rkb {
+  background: rgba(255, 255, 255, 0.14);
+}
+html.cristal .stats.listo .pchip {
+  background: rgba(4, 30, 22, 0.55);
+  border-color: rgba(110, 231, 168, 0.55);
+  color: #8ff0bd;
+}
+html.cristal body[data-tab="resumen"] .tag {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: var(--ink);
+  border-radius: 999px;
+}
+html.cristal body[data-tab="resumen"] .tag.ok {
+  background: rgba(4, 30, 22, 0.5);
+  border-color: rgba(110, 231, 168, 0.45);
+  color: #8ff0bd;
+}
+html.cristal body[data-tab="resumen"] .saludo {
+  color: #ffcf8f;
+}

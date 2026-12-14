@@ -193,7 +193,8 @@ function renderArrastre(T) {
       `<div class="empty">Pega el arrastre general arriba para ver cuántas unidades y TM lleva cada transporte.</div>`;
     $("#horas").innerHTML = "";
     $("#horas").hidden = true;
-    $("#bita").innerHTML = `<div class="empty">Aquí verás, hora por hora, cuántas unidades de cada transporte estuvieron activas y cuántas TM sacaron.</div>`;
+    $("#bita").innerHTML =
+      `<div class="empty">Aquí verás, hora por hora, cuántas unidades de cada transporte estuvieron activas y cuántas TM sacaron.</div>`;
     return;
   }
   const fin = Math.max(...sal.map(v => v.hora)),

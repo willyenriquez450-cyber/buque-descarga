@@ -526,6 +526,15 @@
       o += `<rect class="rayo" width="${W}" height="${H}" fill="#eef4ff"/><path class="rayo" d="M${W * 0.72},0 l-${W * 0.02},${H * 0.18} h${W * 0.012} l-${W * 0.025},${H * 0.2}" stroke="#fff" stroke-width="2" fill="none"/>`;
     svg.dataset.fase = F;
     svg.dataset.clima = CL;
+    // Los colores de la escena quedan en variables para que el Resumen combine con el buque
+    const R = document.documentElement.style;
+    R.setProperty("--esc-c0", C.cielo[0]);
+    R.setProperty("--esc-c1", C.cielo[1]);
+    R.setProperty("--esc-m0", C.mar[0]);
+    R.setProperty("--esc-m1", C.mar[1]);
+    R.setProperty("--esc-m2", C.mar[2]);
+    R.setProperty("--esc-halo", C.halo);
+    document.documentElement.dataset.fase = F;
 
     svg.innerHTML = o;
   }
