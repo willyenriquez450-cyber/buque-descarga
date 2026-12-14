@@ -1,9 +1,9 @@
 /* =========================================================
-   escena.css · En el tema Cristal, el Resumen toma los colores
+   escena.css · En el tema Cristal, todas las pestañas toman los colores
    de la escena del buque (cielo y mar según la hora en Puerto Quetzal).
    barco.js deja los colores en --esc-c0, --esc-c1, --esc-m0, --esc-m1, --esc-m2 y --esc-halo.
    ========================================================= */
-html.cristal body[data-tab="resumen"] {
+html.cristal body[data-tab] {
   color-scheme: dark;
   --ink: #eaf2fb;
   --neg: #eaf2fb;
@@ -21,7 +21,7 @@ html.cristal body[data-tab="resumen"] {
   transition: background-color 0.6s;
 }
 /* Fondo fijo con el cielo y el mar de la escena (capa fija: funciona también en iPhone) */
-html.cristal body[data-tab="resumen"]::before {
+html.cristal body[data-tab]::before {
   inset: 0;
   animation: none;
   filter: none;
@@ -30,64 +30,64 @@ html.cristal body[data-tab="resumen"]::before {
     linear-gradient(180deg, var(--esc-c0, #07111c) 0%, var(--esc-m1, #0b3658) 60%, var(--esc-m2, #061a2c) 100%);
 }
 /* Superficies del Resumen en vidrio oscuro, como el mar de la escena */
-html.cristal body[data-tab="resumen"] .tab[aria-selected="true"] {
+html.cristal body[data-tab] .tab[aria-selected="true"] {
   color: #0b1d33 !important;
 }
-html.cristal body[data-tab="resumen"] .tab[aria-selected="true"] svg {
+html.cristal body[data-tab] .tab[aria-selected="true"] svg {
   color: #12355e !important;
 }
-html.cristal body[data-tab="resumen"] .tabs .tab:not([aria-selected="true"]) svg {
+html.cristal body[data-tab] .tabs .tab:not([aria-selected="true"]) svg {
   color: #a9bdd4;
 }
-html.cristal body[data-tab="resumen"] button,
-html.cristal body[data-tab="resumen"] .btn {
+html.cristal body[data-tab] button,
+html.cristal body[data-tab] .btn {
   background-color: rgba(255, 255, 255, 0.1);
   border-color: rgba(255, 255, 255, 0.2);
   color: var(--ink);
 }
-html.cristal body[data-tab="resumen"] button.pri,
-html.cristal body[data-tab="resumen"] .btn.pri,
-html.cristal body[data-tab="resumen"] .pri {
+html.cristal body[data-tab] button.pri,
+html.cristal body[data-tab] .btn.pri,
+html.cristal body[data-tab] .pri {
   background: linear-gradient(90deg, #e5842f, #f5b15e) !important;
   border-color: transparent !important;
   color: #1b0f02 !important;
 }
-html.cristal body[data-tab="resumen"] .tab {
+html.cristal body[data-tab] .tab {
   background: transparent;
   border-color: transparent;
 }
-html.cristal body[data-tab="resumen"] .tab[aria-selected="true"] {
+html.cristal body[data-tab] .tab[aria-selected="true"] {
   background: #fff !important;
 }
-html.cristal body[data-tab="resumen"] input,
-html.cristal body[data-tab="resumen"] select,
-html.cristal body[data-tab="resumen"] textarea {
+html.cristal body[data-tab] input,
+html.cristal body[data-tab] select,
+html.cristal body[data-tab] textarea {
   background: rgba(255, 255, 255, 0.08);
   border-color: rgba(255, 255, 255, 0.22);
   color: var(--ink);
 }
-html.cristal body[data-tab="resumen"] input::-webkit-calendar-picker-indicator {
+html.cristal body[data-tab] input::-webkit-calendar-picker-indicator {
   filter: invert(1);
 }
-html.cristal body[data-tab="resumen"] .mo.v b {
+html.cristal body[data-tab] .mo.v b {
   color: #6ee7a8;
 }
-html.cristal body[data-tab="resumen"] .mo.r b {
+html.cristal body[data-tab] .mo.r b {
   color: #ff8a8a;
 }
-html.cristal body[data-tab="resumen"] .rkn {
+html.cristal body[data-tab] .rkn {
   background: rgba(255, 255, 255, 0.12);
   color: #eaf2fb;
 }
-html.cristal body[data-tab="resumen"] .rkn.p1 {
+html.cristal body[data-tab] .rkn.p1 {
   background: radial-gradient(circle at 35% 30%, #ffe39a, #e2a227 60%, #a86b0c);
   color: #3d2600;
 }
-html.cristal body[data-tab="resumen"] .rkn.p2 {
+html.cristal body[data-tab] .rkn.p2 {
   background: radial-gradient(circle at 35% 30%, #fff, #c5ced8 60%, #8996a5);
   color: #1d2733;
 }
-html.cristal body[data-tab="resumen"] .rkn.p3 {
+html.cristal body[data-tab] .rkn.p3 {
   background: radial-gradient(circle at 35% 30%, #ffd2ad, #c77c43 60%, #8a4b1d);
   color: #2e1500;
 }
@@ -101,19 +101,19 @@ html.cristal .stats > .wrap {
     ),
     linear-gradient(170deg, var(--esc-c0, #071a30) 0%, var(--esc-m1, #12355e) 60%, var(--esc-m2, #0b2a45) 100%);
 }
-html.cristal body[data-tab="resumen"] .stats > .wrap {
+html.cristal body[data-tab] .stats > .wrap {
   border: 1px solid rgba(255, 255, 255, 0.14);
 }
-html.cristal body[data-tab="resumen"] .al li,
-html.cristal body[data-tab="resumen"] .upd {
+html.cristal body[data-tab] .al li,
+html.cristal body[data-tab] .upd {
   background: rgba(255, 255, 255, 0.07);
   border-color: rgba(255, 255, 255, 0.16);
   color: var(--ink);
 }
-html.cristal body[data-tab="resumen"] .upd b {
+html.cristal body[data-tab] .upd b {
   color: #f5b15e;
 }
-html.cristal body[data-tab="resumen"] .rkb {
+html.cristal body[data-tab] .rkb {
   background: rgba(255, 255, 255, 0.14);
 }
 html.cristal .stats.listo .pchip {
@@ -121,23 +121,131 @@ html.cristal .stats.listo .pchip {
   border-color: rgba(110, 231, 168, 0.55);
   color: #8ff0bd;
 }
-html.cristal body[data-tab="resumen"] .tag {
+html.cristal body[data-tab] .tag {
   background: rgba(255, 255, 255, 0.1);
   border-color: rgba(255, 255, 255, 0.2);
   color: var(--ink);
   border-radius: 999px;
 }
-html.cristal body[data-tab="resumen"] .tag.ok {
+html.cristal body[data-tab] .tag.ok {
   background: rgba(4, 30, 22, 0.5);
   border-color: rgba(110, 231, 168, 0.45);
   color: #8ff0bd;
 }
-html.cristal body[data-tab="resumen"] .saludo {
+html.cristal body[data-tab] .saludo {
   color: #ffcf8f;
 }
 /* Menú de la esquina sobre la escena: oscuro y sólido */
-html.cristal body[data-tab="resumen"] #menuActs {
+html.cristal body[data-tab] #menuActs {
   background-color: rgba(8, 26, 48, 0.95);
   border-color: rgba(255, 255, 255, 0.16);
   box-shadow: 0 22px 54px rgba(0, 0, 0, 0.45);
+}
+/* Las ventanas (ficha, compartir, cierre) siguen claras para leer bien */
+html.cristal body[data-tab] dialog {
+  color-scheme: light;
+  --ink: #0f1a24;
+  --neg: #0f1a24;
+  --mut: #5b6b7b;
+  --panel: rgba(255, 255, 255, 0.7);
+  --panel2: #f3f6fa;
+  --line: rgba(15, 26, 36, 0.12);
+  --vino: #8a1f2a;
+  --blue: #1f5fa8;
+  --blue2: #2a78c9;
+  color: var(--ink);
+}
+/* Tarjetas y tablas en vidrio oscuro en todas las pestañas */
+html.cristal body[data-tab] .exk,
+html.cristal body[data-tab] .exi,
+html.cristal body[data-tab] .hmk,
+html.cristal body[data-tab] .unums > div,
+html.cristal body[data-tab] .slot,
+html.cristal body[data-tab] .hb,
+html.cristal body[data-tab] .utc {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  box-shadow: none;
+}
+html.cristal body[data-tab] .utc.oro {
+  background: linear-gradient(110deg, rgba(247, 201, 85, 0.18), rgba(255, 255, 255, 0.04) 70%) !important;
+  border-color: rgba(247, 201, 85, 0.4) !important;
+}
+html.cristal body[data-tab] .exk span,
+html.cristal body[data-tab] .exk small,
+html.cristal body[data-tab] .unums span {
+  color: var(--mut);
+}
+html.cristal body[data-tab] .exsub {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+html.cristal body[data-tab] .exsub button {
+  background: transparent;
+  border-color: transparent;
+}
+html.cristal body[data-tab] .exsub button[aria-selected="true"] {
+  background: #fff !important;
+  color: #0b1d33 !important;
+}
+html.cristal body[data-tab] .exsub button[aria-selected="true"] small {
+  color: #5b6b7b !important;
+}
+html.cristal body[data-tab] .utw {
+  border-color: rgba(255, 255, 255, 0.1);
+}
+html.cristal body[data-tab] .ut tr,
+html.cristal body[data-tab] .ut td {
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.07);
+}
+html.cristal body[data-tab] .ut thead th {
+  background: rgba(9, 27, 50, 0.97);
+  color: #8fa6bf;
+}
+html.cristal body[data-tab] .ut tbody tr:hover td {
+  background: rgba(255, 255, 255, 0.05);
+}
+html.cristal body[data-tab] .ut tr.ugr td {
+  background: linear-gradient(90deg, rgba(127, 184, 230, 0.14), rgba(127, 184, 230, 0.03));
+}
+html.cristal body[data-tab] .ut td[data-l="Viajes bloque"] {
+  background: rgba(127, 184, 230, 0.06);
+}
+html.cristal body[data-tab] .ut tbody tr:hover .verU {
+  background: #f5b15e;
+  border-color: #f5b15e;
+}
+html.cristal body[data-tab] .ut tbody tr:hover .verU small,
+html.cristal body[data-tab] .ut tbody tr:hover .verU i {
+  color: #1b0f02;
+}
+html.cristal body[data-tab] .est {
+  background: rgba(255, 255, 255, 0.08);
+}
+html.cristal body[data-tab] .est.c {
+  color: #6ee7b0;
+}
+html.cristal body[data-tab] .ugtm b {
+  color: #f5b15e;
+}
+@media (max-width: 700px) {
+  html.cristal body[data-tab] .ut tr:not(.ugr) {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.1);
+  }
+  html.cristal body[data-tab] .ut td.c-m,
+  html.cristal body[data-tab] .sals summary {
+    background: rgba(255, 255, 255, 0.06) !important;
+  }
+}
+html.cristal body[data-tab] .hmc {
+  background-color: rgba(255, 255, 255, 0.06);
+}
+html.cristal body[data-tab] .exk.pri b {
+  color: #f5b15e;
+}
+html.cristal body[data-tab] .exk.pri {
+  border-color: rgba(245, 177, 94, 0.4) !important;
+  background: linear-gradient(140deg, rgba(245, 177, 94, 0.16), rgba(255, 255, 255, 0.04)) !important;
 }
