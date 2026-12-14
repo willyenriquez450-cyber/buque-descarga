@@ -505,7 +505,24 @@ $("#histL").addEventListener("click", e => {
   if (!bt) return;
   const h = (S.historial || []).find(x => x.id === bt.closest("[data-h]").dataset.h);
   if (!h) return;
-  if (bt.dataset.ha === "del") {
+  if (bt.dataset.ha === "wa") {
+    const R = h.resumen;
+    const txt = [
+      `🚢 *${R.nombre}*${[R.viaje, R.muelle].filter(Boolean).length ? " · " + [R.viaje, R.muelle].filter(Boolean).join(" · ") : ""}`,
+      `✅ *Descarga terminada*`,
+      `📦 ${ntm.format(R.desc)} TM en ${nf.format(R.viajes)} viajes`,
+      R.horas ? `🕒 Duración: ${dur(R.horas * 3600e3)} · Ritmo ${nf.format(R.ritmo || 0)} TM/h` : "",
+      `📅 ${fechaCorta(R.inicio)} ${hm(R.inicio)} → ${fechaCorta(R.fin)} ${hm(R.fin)}`,
+      R.porT.length
+        ? "\n*Por transporte*\n" +
+          R.porT.map(x => `• ${x.t}: ${ntm.format(x.tm)} TM · ${nf.format(x.n)} viajes`).join("\n")
+        : "",
+      "TAGSA · Transporte a Granel",
+    ]
+      .filter(Boolean)
+      .join("\n");
+    window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank", "noopener");
+  } else if (bt.dataset.ha === "del") {
     if (!confirm(`¿Borrar ${h.resumen.nombre} del historial?`)) return;
     foto();
     S.historial = S.historial.filter(x => x !== h);

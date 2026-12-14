@@ -83,7 +83,80 @@ function cerrarBuque() {
 }
 const fechaCorta = t =>
   new Date(t).toLocaleDateString("es-GT", { timeZone: ZONA, day: "numeric", month: "short", year: "numeric" });
+// Avance sin buque activo: tarjeta "Listo para el próximo buque" con los pasos y el último buque
+function renderNuevo() {
+  const sec = $("#avNuevoSec");
+  if (!sec) return;
+  const activo = (S.viajes || []).length > 0;
+  sec.classList.toggle("oculto", activo);
+  $("#avProd").classList.toggle("oculto", !activo);
+  $("#cerrar2").classList.toggle("oculto", !activo);
+  if (activo) return;
+  const H = (S.historial || []).slice().sort((a, b) => b.cerrado - a.cerrado),
+    u = H[0] && H[0].resumen;
+  const listas = (S.transportes || []).filter(t => (t.pilotos || []).length),
+    pasoB = !!(S.buque.nombre && num(S.buque.total)),
+    pasoL = listas.length > 0;
+  const paso = (ok, n, t, s, bt, id) =>
+    `<div class="np${ok ? " ok" : ""}"><i>${ok ? "✓" : n}</i><div><b>${t}</b><small>${s}</small></div>${bt ? `<button type="button" id="${id}"${ok ? "" : ' class="pri"'}>${bt}</button>` : ""}</div>`;
+  $("#avNuevo").innerHTML =
+    `<div class="nh"><div><span class="ntag">Tablero libre</span><h2>Listo para el próximo buque</h2><p>El buque anterior ya quedó guardado en el historial. Tus listados de pilotos se quedan.</p></div>` +
+    (u
+      ? `<div class="nu"><small>Último buque</small><b>${esc(u.nombre)}</b><span>${esc(ntm.format(u.desc))} TM · ${nf.format(u.viajes)} viajes · ${u.horas ? esc(dur(u.horas * 3600e3)) : "—"} · ${u.ritmo ? nf.format(u.ritmo) + " TM/h" : "—"}</span><span>Terminó ${esc(fechaCorta(u.fin))} ${esc(hm(u.fin))}</span></div>`
+      : "") +
+    `</div><div class="nps">` +
+    paso(
+      pasoB,
+      1,
+      "Datos del buque",
+      pasoB
+        ? `${esc(S.buque.nombre)} · ${esc(ntm.format(num(S.buque.total)))} TM`
+        : "Nombre, carga total y hora de inicio de la operación",
+      pasoB ? "Cambiar" : "Poner datos",
+      "nIrB"
+    ) +
+    paso(
+      pasoL,
+      2,
+      "Listados de pilotos",
+      pasoL
+        ? listas.map(t => `${esc(t.nombre)} · ${t.pilotos.length} unidades`).join(" / ")
+        : "Sube el Excel de cada transporte",
+      pasoL ? "Revisar" : "Subir listados",
+      "nIrL"
+    ) +
+    paso(
+      false,
+      3,
+      "Pegar el arrastre",
+      "Con eso arranca el avance, las unidades y se comparte solo",
+      "Pegar arrastre",
+      "nIrA"
+    ) +
+    `</div>`;
+  const ir = (tab, sel) => {
+    irTab(tab);
+    setTimeout(() => {
+      const el = sel && $(sel);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 120);
+  };
+  $("#nIrB").onclick = () => ir("config", "#bf");
+  $("#nIrL").onclick = () => ir("config", "#slots");
+  $("#nIrA").onclick = () => {
+    irTab("resumen");
+    setTimeout(() => {
+      const b = $("#abrirPega");
+      if (b) {
+        b.scrollIntoView({ behavior: "smooth", block: "center" });
+        if (b.getAttribute("aria-expanded") !== "true") b.click();
+      }
+    }, 150);
+  };
+}
+
 function renderHistorial() {
+  renderNuevo();
   const el = $("#histL");
   if (!el) return;
   const H = (S.historial || []).slice().sort((a, b) => b.cerrado - a.cerrado);
@@ -106,12 +179,12 @@ function renderHistorial() {
     .join("");
   const maxR = Math.max(1, ...H.map(h => h.resumen.ritmo || 0));
   el.innerHTML = L.length
-    ? L.map(h => {
+    ? L.map((h, i) => {
         const R = h.resumen;
         const tt = R.porT
           .map(
             x =>
-              `<div class="hl"><span>${esc(x.t)}</span><span class="n">${nf.format(x.n)} unid.</span><span class="n">${ntm.format(x.tm)} TM</span><span class="n">${nf1.format(R.desc ? (x.tm / R.desc) * 100 : 0)}%</span></div>`
+              `<div class="hl"><span>${esc(x.t)}</span><span class="n">${nf.format(x.n)} viajes</span><span class="n">${ntm.format(x.tm)} TM</span><span class="n">${nf1.format(R.desc ? (x.tm / R.desc) * 100 : 0)}%</span></div>`
           )
           .join("");
         const pp = R.porP
@@ -120,7 +193,7 @@ function renderHistorial() {
               `<div class="hl"><span><i class="sw" style="background:${esc(x.color)}"></i>${esc(x.p)}</span><span class="n">${ntm.format(x.tm)} TM</span></div>`
           )
           .join("");
-        return `<details class="hb" data-h="${esc(h.id)}"><summary>
+        return `<details class="hb"${i === 0 && !q ? " open" : ""} data-h="${esc(h.id)}"><summary>
       <div class="hn"><b>${esc(R.nombre)}</b><span>${[R.viaje, R.muelle].filter(Boolean).map(esc).join(" · ")}</span><span>${fechaCorta(R.inicio)} → ${fechaCorta(R.fin)}</span></div>
       <div class="hk"><b>${ntm.format(R.desc)}</b><span>TM</span></div>
       <div class="hk"><b>${nf.format(R.viajes)}</b><span>viajes</span></div>
@@ -129,7 +202,7 @@ function renderHistorial() {
     </summary><div class="hd">
       <div><h3>Por transporte</h3>${tt || '<p class="note">Sin datos de transporte.</p>'}</div>
       <div><h3>Por producto</h3>${pp || '<p class="note">Sin datos de producto.</p>'}</div>
-      <div class="acts">${h.datos ? `<button data-ha="xl">Excel de este buque</button><button data-ha="ver">Abrir en el tablero</button>` : `<span class="note">Buque de ejemplo</span>`}<button data-ha="del" class="del2">Borrar</button></div>
+      <div class="acts"><button data-ha="wa">WhatsApp</button>${h.datos ? `<button data-ha="xl">Excel de este buque</button><button data-ha="ver">Abrir en el tablero</button>` : `<span class="note">Buque de ejemplo</span>`}<button data-ha="del" class="del2">Borrar</button></div>
     </div></details>`;
       }).join("")
     : `<div class="empty">${H.length ? "No hay buques con ese nombre." : "Aún no hay buques terminados. Cuando termines uno, dale “Terminar buque y guardar”."}</div>`;
