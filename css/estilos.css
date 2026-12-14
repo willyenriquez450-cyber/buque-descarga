@@ -5861,3 +5861,183 @@ td.c-ch {
     border-bottom-color: rgba(15, 26, 36, 0.06);
   }
 }
+/* Grupos por transporte */
+.ut tr[hidden] {
+  display: none !important;
+}
+.ut tr.ugr {
+  cursor: pointer;
+}
+.ut tr.ugr td {
+  padding: 12px 14px;
+  background: linear-gradient(90deg, rgba(31, 95, 168, 0.09), rgba(31, 95, 168, 0.02));
+  border-bottom: 1px solid var(--line);
+}
+.ugw {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 18px;
+}
+.ut tr.ugr:hover td {
+  background: linear-gradient(90deg, rgba(31, 95, 168, 0.14), rgba(31, 95, 168, 0.04));
+}
+.ugn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.ugn b {
+  font:
+    700 18px "Barlow Condensed",
+    sans-serif;
+  letter-spacing: 0.3px;
+}
+.ugf {
+  font-style: normal;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--blue);
+  transform: rotate(90deg);
+  transition: transform 0.2s;
+}
+.ugr.cerr .ugf {
+  transform: none;
+}
+.ugd {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  font-size: 13px;
+  color: var(--mut);
+}
+.ugd b {
+  color: var(--ink);
+  font-weight: 800;
+}
+.ugtm b {
+  font:
+    800 19px "Barlow Condensed",
+    sans-serif;
+  color: var(--acc2);
+}
+@media (max-width: 700px) {
+  .ut tr.ugr {
+    display: block;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .ut tr.ugr td {
+    border-radius: 14px;
+    border: 1px solid var(--line);
+  }
+}
+/* Con los grupos, la columna de transporte sobra en compu */
+@media (min-width: 701px) {
+  .ut th:nth-child(4),
+  .ut td.c-tr {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .ut td.c-tr {
+    display: none;
+  }
+}
+/* Fuera del Resumen el encabezado va compacto: la barra de avance ya dice el buque */
+@media (min-width: 701px) {
+  body:not([data-tab="resumen"]) .hero .top {
+    padding-top: 10px;
+    padding-bottom: 4px;
+    align-items: center;
+  }
+  body:not([data-tab="resumen"]) .saludo,
+  body:not([data-tab="resumen"]) .hero .tag,
+  body:not([data-tab="resumen"]) .reloj span {
+    display: none;
+  }
+  body:not([data-tab="resumen"]) .logo img {
+    height: 46px;
+  }
+  body:not([data-tab="resumen"]) .brand h1 {
+    font-size: 30px;
+  }
+  body:not([data-tab="resumen"]) .sub {
+    font-size: 14px;
+    margin-top: 0;
+  }
+  body:not([data-tab="resumen"]) .reloj b {
+    font-size: 24px;
+  }
+}
+/* Encabezado ejecutivo en compu: sin saludo, reloj junto al menú */
+@media (min-width: 701px) {
+  .hero .top .saludo {
+    display: none !important;
+  }
+  .hero .top .reloj {
+    margin-left: auto;
+    border-right: 0;
+    padding-right: 4px;
+  }
+  .hero .top .menub {
+    margin-left: 0;
+  }
+}
+/* Cuadro del avance tipo tablero de gerencia */
+html .duo > .stats > .wrap {
+  background: linear-gradient(160deg, rgba(10, 30, 56, 0.82), rgba(6, 20, 38, 0.9)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.32);
+  padding: 22px 22px 16px;
+  color: #eaf2fb;
+}
+html .duo .stats .prog p {
+  color: #a9bdd4;
+}
+html .duo .stats .prog p b {
+  color: #fff;
+}
+html .duo .stats .kpis {
+  background: transparent !important;
+  border: 0 !important;
+  gap: 8px !important;
+  padding: 0 !important;
+  margin-top: 16px;
+}
+html .duo .stats .kpi {
+  background: rgba(255, 255, 255, 0.045) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 14px !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none !important;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 14px 10px;
+}
+html .duo .stats .kpi b {
+  color: #fff;
+  font-size: clamp(22px, 1.8vw, 30px);
+  order: 2;
+}
+html .duo .stats .kpi:first-child b {
+  color: #f5b15e;
+}
+html .duo .stats .kpi span {
+  order: 1;
+  color: #8fa6bf;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  line-height: 1.25;
+  margin-bottom: 4px;
+}
+html .duo .stats .kpi .spark {
+  order: 3;
+  opacity: 0.85;
+}
