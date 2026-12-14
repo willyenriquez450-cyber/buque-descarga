@@ -21,6 +21,11 @@ const num = v => {
   const n = parseFloat(t);
   return isFinite(n) ? n : 0;
 };
+// Nombre propio: "JOSE DAVID ARRIAZA" → "Jose David Arriaza"
+const titulo = s =>
+  String(s || "")
+    .toLowerCase()
+    .replace(/(^|[\s-])([a-záéíóúñü])/g, (m, a, b) => a + b.toUpperCase());
 const pad = n => String(n).padStart(2, "0");
 const fechaLocal = d =>
   `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;

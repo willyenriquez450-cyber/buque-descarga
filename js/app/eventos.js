@@ -389,3 +389,30 @@ try {
   sessionStorage.setItem("tagsa-intro", "1");
 } catch (e) {}
 setTimeout(() => $("#intro")?.remove(), 2300);
+
+// ---------- Compu: el barco y el avance juntos al abrir ----------
+// En pantallas anchas, la banda del avance se pone a la par del barco (sin bajar).
+// En cel y pantallas angostas queda como siempre: barco, pestañas y avance.
+(() => {
+  const fig = $("#fig"),
+    st = $("section.stats"),
+    casa = $("#noComp").parentNode,
+    duo = document.createElement("div"),
+    mq = matchMedia("(min-width: 1180px)");
+  duo.className = "duo";
+  const ubicar = () => {
+    if (mq.matches) {
+      if (fig.parentNode !== duo) {
+        fig.before(duo);
+        duo.append(fig, st);
+      }
+    } else if (fig.parentNode === duo) {
+      duo.before(fig);
+      casa.before(st);
+      duo.remove();
+    }
+    dibujar();
+  };
+  ubicar();
+  mq.addEventListener ? mq.addEventListener("change", ubicar) : mq.addListener(ubicar);
+})();

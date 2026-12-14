@@ -135,3 +135,9 @@ html.cristal body[data-tab="resumen"] .tag.ok {
 html.cristal body[data-tab="resumen"] .saludo {
   color: #ffcf8f;
 }
+/* Menú de la esquina sobre la escena: oscuro y sólido */
+html.cristal body[data-tab="resumen"] #menuActs {
+  background-color: rgba(8, 26, 48, 0.95);
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.45);
+}

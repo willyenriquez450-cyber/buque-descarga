@@ -89,10 +89,9 @@ html.cristal .hb {
 html.cristal .hn b {
   color: var(--ink);
 }
-@media (max-width: 700px) {
-  html.cristal #menuActs {
-    background-color: var(--panel);
-  }
+html.cristal #menuActs {
+  background-color: rgba(246, 249, 253, 0.97);
+  backdrop-filter: blur(18px);
 }
 html.cristal .fn b {
   color: var(--ink);
@@ -390,15 +389,19 @@ html.cristal textarea {
 html.cristal .ut tr {
   background: rgba(255, 255, 255, 0.5);
 }
-html.cristal .ut td.c-m,
 html.cristal .sals summary {
   background: rgba(255, 255, 255, 0.55) !important;
+}
+@media (max-width: 700px) {
+  html.cristal .ut td.c-m {
+    background: rgba(255, 255, 255, 0.55) !important;
+  }
 }
 html.cristal .ut td {
   border-color: rgba(255, 255, 255, 0.6);
 }
 html.cristal .ut thead th {
-  background: rgba(255, 255, 255, 0.4);
+  background: rgba(244, 248, 252, 0.96);
 }
 /* Alertas y avisos */
 html.cristal .al li,

@@ -376,6 +376,7 @@ function renderUnidades() {
   ).sort((a, b) => orden[a.est] - orden[b.est] || b.last - a.last);
   const etiqueta = { c: fin ? "Terminó" : "En circuito", d: "Sin cerrar peso", f: "Sin salidas" };
   uniFilas = filas;
+  const uMax = Math.max(1, ...filas.map(u => u.tm || 0));
   $("#utb").innerHTML =
     filas
       .slice(0, 400)
@@ -383,9 +384,9 @@ function renderUnidades() {
         // Al tocar "Ver detalle" se abre la ficha de la unidad (no crece la fila)
         const vs = u.viajes || [];
         const ch = vs.length
-          ? `<button type="button" class="verU" data-k="${esc(norm(u.placa) || norm(u.piloto))}"><span>Última</span><b>${esc(hm(Math.max(...vs.map(v => v.hora))))}</b><small>Ver detalle</small></button>`
+          ? `<button type="button" class="verU" data-k="${esc(norm(u.placa) || norm(u.piloto))}"><small>Ver ficha</small><i aria-hidden="true">›</i></button>`
           : `<em>—</em>`;
-        return `<tr><td class="c-est"><span class="est ${u.est}${fin && u.est === "c" ? " t" : ""}"><i></i>${etiqueta[u.est]}</span></td><td class="pl">${numHtml(u.placa)}${esc(u.placa || "—")}</td><td class="c-pil">${esc(u.piloto || "—")}</td><td class="c-tr"><span class="sw" style="background:${colorTrans(u.transporte || "")}"></span>${esc(u.transporte || "—")}</td><td class="n c-m" data-l="Viajes bloque" data-b="${pad(bloqueSel * 4)}–${bloqueSel === 5 ? "24" : pad(bloqueSel * 4 + 4)} h"><b>${u.enB.length}</b></td><td class="n c-m" data-l="Viajes total">${u.salidas.length}</td><td class="n c-m" data-l="Total TM">${esc(nf2.format(u.tm))}</td><td class="c-m" data-l="Última salida">${u.last ? esc(diaHora(u.last)) : u.entrada ? "entró " + esc(hm(u.entrada)) : "—"}</td><td class="n c-m" data-l="Vuelta prom.">${u.vuelta ? esc(dur(u.vuelta)) : "—"}</td><td class="c-ch"><div class="chips">${ch}</div></td></tr>`;
+        return `<tr><td class="c-est"><span class="est ${u.est}${fin && u.est === "c" ? " t" : ""}"><i></i>${etiqueta[u.est]}</span></td><td class="pl">${numHtml(u.placa)}${esc(u.placa || "—")}</td><td class="c-pil" title="${esc(u.piloto || "")}">${esc(titulo(u.piloto) || "—")}</td><td class="c-tr"><span class="sw" style="background:${colorTrans(u.transporte || "")}"></span>${esc(u.transporte || "—")}</td><td class="n c-m" data-l="Viajes bloque" data-b="${pad(bloqueSel * 4)}–${bloqueSel === 5 ? "24" : pad(bloqueSel * 4 + 4)} h"><b>${u.enB.length}</b></td><td class="n c-m" data-l="Viajes total">${u.salidas.length}</td><td class="n c-m c-tm" data-l="Total TM"><b>${esc(nf2.format(u.tm))}</b><i class="utbar" style="--w:${(u.tm / uMax) * 100}%"></i></td><td class="c-m" data-l="Última salida">${u.last ? esc(diaHora(u.last)) : u.entrada ? "entró " + esc(hm(u.entrada)) : "—"}</td><td class="n c-m" data-l="Vuelta prom.">${u.vuelta ? esc(dur(u.vuelta)) : "—"}</td><td class="c-ch"><div class="chips">${ch}</div></td></tr>`;
       })
       .join("") || `<tr><td colspan="10" class="note">Ninguna unidad coincide con el filtro.</td></tr>`;
 }
@@ -546,6 +547,8 @@ function fichaUnidad(k) {
   else d.setAttribute("open", "");
 }
 $("#utb").addEventListener("click", e => {
-  const b = e.target.closest(".verU");
+  // Toda la fila abre la ficha de la unidad
+  const tr = e.target.closest("tr"),
+    b = (tr && tr.querySelector(".verU")) || e.target.closest(".verU");
   if (b) fichaUnidad(b.dataset.k);
 });

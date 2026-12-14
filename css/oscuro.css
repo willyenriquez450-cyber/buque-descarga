@@ -63,10 +63,9 @@ html.oscuro .hb {
 html.oscuro .hn b {
   color: var(--ink);
 }
-@media (max-width: 700px) {
-  html.oscuro #menuActs {
-    background-color: var(--panel);
-  }
+html.oscuro #menuActs {
+  background-color: var(--panel);
+  backdrop-filter: blur(18px);
 }
 html.oscuro .fn b {
   color: var(--ink);
