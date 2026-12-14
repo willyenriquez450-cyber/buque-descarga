@@ -94,8 +94,10 @@ function unidades(rango) {
   };
 }
 const dur = ms => {
-  const h = Math.floor(ms / 3600e3),
-    mi = Math.round((ms % 3600e3) / 6e4);
+  // Se redondea al minuto antes de partir en horas, para que nunca salga "4 h 60 min"
+  const t = Math.round(ms / 6e4),
+    h = Math.floor(t / 60),
+    mi = t % 60;
   return h ? `${h} h ${pad(mi)} min` : `${mi} min`;
 };
 

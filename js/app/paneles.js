@@ -226,6 +226,7 @@ function renderGerente(T) {
         }</div></li>`
     )
     .join("");
+  renderSalidas();
   // Meta
   const mi = $("#meta");
   if (document.activeElement !== mi) mi.value = S.buque.meta || "";
@@ -371,14 +372,15 @@ function renderUnidades() {
   }
   const medalla = ["oro", "plata", "bronce"];
   $("#utop").innerHTML = top.length
-    ? `<div class="utt"><b>Mejores unidades ${deDia ? "del " + esc(diaCorto(fechaSel)) : "de la operación"}</b><span>por toneladas</span></div>` +
+    ? `<div class="utt"><b>Mejores unidades</b><span>${deDia ? esc(diaCorto(fechaSel)) : "Toda la operación"} · por toneladas</span></div><div class="utcs">` +
       top
         .slice(0, 3)
         .map(
           (x, i) =>
             `<button type="button" class="utc ${medalla[i]}" data-k="${esc(norm(x.u.placa) || norm(x.u.piloto))}"><i>${i + 1}</i><span class="utn"><b>${esc(x.u.placa || "—")}</b><small>${esc(titulo(x.u.piloto) || "—")}</small></span><span class="utv"><b>${esc(nf2.format(x.tm))}</b><small>TM · ${x.n} ${x.n === 1 ? "viaje" : "viajes"}</small></span></button>`
         )
-        .join("")
+        .join("") +
+      `</div>`
     : "";
   // Filtro por transporte: el valor va sin espacios de sobra ("Reyes Aldana " = "Reyes Aldana") y la lista
   // solo se vuelve a armar si cambian los transportes, para no cerrar el menú ni perder lo elegido

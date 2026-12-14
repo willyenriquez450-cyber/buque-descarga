@@ -5754,6 +5754,7 @@ td.c-ch {
   color: var(--mut);
 }
 .utc {
+  border-radius: 14px !important;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -6299,4 +6300,216 @@ button.vu:hover {
   font-weight: 600;
   color: var(--blue);
   padding: 8px 0;
+}
+/* Silo de grano que se llena con lo descargado (solo en compu, junto al buque) */
+.silo {
+  display: none;
+}
+.duo .stats .pctw {
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-rows: auto auto;
+  column-gap: 16px;
+  align-items: end;
+}
+.duo .stats .silo {
+  display: block;
+  position: relative;
+  grid-row: 1 / 3;
+  width: 62px;
+  height: 112px;
+  margin-top: 18px;
+  border-radius: 6px 6px 10px 10px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.05),
+    rgba(255, 255, 255, 0.12) 45%,
+    rgba(255, 255, 255, 0.04)
+  );
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  overflow: visible;
+}
+/* Techo cónico */
+.duo .stats .silo::before {
+  content: "";
+  position: absolute;
+  left: -5px;
+  right: -5px;
+  bottom: 100%;
+  height: 20px;
+  background: linear-gradient(90deg, #36506e, #5d7a99 45%, #2e4560);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+/* Grano */
+.duo .stats .silo i {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  bottom: 3px;
+  height: calc((100% - 6px) * var(--p, 0));
+  border-radius: 3px 3px 7px 7px;
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.08) 0 2px, transparent 2px 6px),
+    linear-gradient(180deg, #f7c955, #d9921c);
+  box-shadow: 0 0 22px rgba(245, 177, 94, 0.35);
+  transition: height 1s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* Aros del silo */
+.duo .stats .silo span {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: repeating-linear-gradient(180deg, transparent 0 21px, rgba(255, 255, 255, 0.16) 21px 22px);
+  pointer-events: none;
+}
+.duo .stats .pctw .pct {
+  grid-column: 2;
+}
+.duo .stats .pctw .pchip {
+  grid-column: 2;
+  justify-self: start;
+}
+.duo .stats .pmarks {
+  display: none;
+}
+/* Mejores unidades: bloque propio, limpio */
+.utop {
+  display: block;
+  padding: 14px 16px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: linear-gradient(120deg, rgba(247, 201, 85, 0.08), transparent 60%);
+}
+.utop .utt {
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 0 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.utop .utt b {
+  max-width: none;
+  font-size: 18px;
+}
+.utop .utt b::before {
+  content: "🏆 ";
+}
+.utcs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 900px) {
+  .utcs {
+    grid-template-columns: 1fr;
+  }
+}
+/* Salidas y regresos por día (en Alertas) */
+.slh:empty {
+  display: none;
+}
+.slh {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.slhd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.slhd h3 {
+  margin: 0;
+  font:
+    700 17px "Barlow Condensed",
+    sans-serif;
+}
+.sldias {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.sldias button {
+  min-height: 0;
+  padding: 4px 12px;
+  font-size: 12.5px;
+  border-radius: 999px;
+}
+.sldias button.on {
+  background: #f5b15e !important;
+  border-color: #f5b15e !important;
+  color: #1b0f02 !important;
+  font-weight: 700;
+}
+.slres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 10px 0 6px;
+  font-size: 13px;
+  color: var(--mut);
+}
+.slres b {
+  font:
+    700 18px "Barlow Condensed",
+    sans-serif;
+}
+.slres .no b {
+  color: #ef6b6b;
+}
+.slres .si b {
+  color: #34d399;
+}
+.slg {
+  margin-top: 10px;
+}
+.slt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.slt b {
+  font-size: 14px;
+}
+.slcs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 6px;
+}
+button.slc {
+  display: grid;
+  gap: 1px;
+  text-align: left;
+  min-height: 0;
+  padding: 7px 10px;
+  border-radius: 10px !important;
+  border-left: 4px solid #ef6b6b !important;
+  font-weight: 400;
+  cursor: pointer;
+}
+button.slc.si {
+  border-left-color: #34d399 !important;
+}
+.slc b {
+  font:
+    700 15px "Barlow Condensed",
+    sans-serif;
+  letter-spacing: 0.3px;
+}
+.slc small {
+  font-size: 11.5px;
+  color: var(--mut);
+}
+.slc small.ok {
+  color: #34d399;
+}
+.slc small.mal {
+  color: #ef6b6b;
+  font-weight: 600;
 }
