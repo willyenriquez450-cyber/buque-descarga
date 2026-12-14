@@ -249,3 +249,30 @@ html.cristal body[data-tab] .exk.pri {
   border-color: rgba(245, 177, 94, 0.4) !important;
   background: linear-gradient(140deg, rgba(245, 177, 94, 0.16), rgba(255, 255, 255, 0.04)) !important;
 }
+/* Pestaña elegida: letra oscura y legible sobre el blanco */
+html.cristal body[data-tab] .tab[aria-selected="true"] b,
+html.cristal body[data-tab] .tab[aria-selected="true"] span,
+html.cristal body[data-tab] .exsub button[aria-selected="true"] b {
+  color: #0b1d33 !important;
+}
+html.cristal body[data-tab] .tab[aria-selected="true"] small,
+html.cristal body[data-tab] .exsub button[aria-selected="true"] small {
+  color: #5b6b7b !important;
+}
+/* Cuadro de Indicadores: azul noche sólido, igual que el del avance */
+html.cristal body[data-tab] .exhero {
+  background:
+    radial-gradient(90% 120% at 100% 0%, rgba(229, 132, 47, 0.16), transparent 55%),
+    linear-gradient(160deg, rgba(10, 30, 56, 0.92), rgba(6, 20, 38, 0.95)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.32) !important;
+}
+html.cristal body[data-tab] .exhero .exp {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+html.cristal body[data-tab] .exhero button {
+  background: linear-gradient(90deg, #e5842f, #f5b15e) !important;
+  color: #1b0f02 !important;
+  border-color: transparent !important;
+}

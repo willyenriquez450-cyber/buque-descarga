@@ -6041,3 +6041,12 @@ html .duo .stats .kpi .spark {
   order: 3;
   opacity: 0.85;
 }
+/* Encabezado en una sola línea en compu */
+@media (min-width: 701px) {
+  .hero .top {
+    flex-wrap: nowrap;
+  }
+  .hero .top .brand {
+    min-width: 0;
+  }
+}
