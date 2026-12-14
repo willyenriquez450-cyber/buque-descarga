@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="version" content="2612140545">
+<meta name="version" content="2612140551">
 <title>Descarga de buque</title>
 <meta name="claude:search" content="Tablero en español para seguir la descarga de un buque granelero : un barco dibujado de lado con grúas y bodegas llenas de grano que se vacían conforme avanza la operación. Se registran proveedores, productos, toneladas asignadas y descargadas, camiones despachados y unidades en circuito, con ritmo y hora estimada de fin. Importa y exporta Excel. Parecido a la pantalla de control de un muelle.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,10 +14,10 @@
 <meta name="theme-color" content="#0b1d33">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Buque TAGSA">
-<link rel="stylesheet" href="css/estilos.css?v=2612140545">
-<link rel="stylesheet" href="css/oscuro.css?v=2612140545">
-<link rel="stylesheet" href="css/cristal.css?v=2612140545">
-<link rel="stylesheet" href="css/escena.css?v=2612140545">
+<link rel="stylesheet" href="css/estilos.css?v=2612140551">
+<link rel="stylesheet" href="css/oscuro.css?v=2612140551">
+<link rel="stylesheet" href="css/cristal.css?v=2612140551">
+<link rel="stylesheet" href="css/escena.css?v=2612140551">
 <script>try{var t=localStorage.getItem("tagsa-tema");document.documentElement.classList.add(t==="claro"?"claro":t==="oscuro"?"oscuro":"cristal");if(sessionStorage.getItem("tagsa-intro"))document.documentElement.classList.add("sinintro")}catch(e){document.documentElement.classList.add("cristal")}</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 </head>
@@ -79,7 +79,7 @@
 <main class="wrap">
   <section class="sec ger" id="gerente" data-v="resumen">
     <div class="card gcard alertas"><div class="head"><h2>Alertas</h2><small class="note" id="alN"></small></div><button type="button" class="avisob" id="avisoBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2ZM10 21h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Activar alertas al cel</span></button><p class="upd" id="alUpd"></p><ul class="al" id="alertas"></ul></div>
-    <div class="card gcard"><div class="head"><h2>Semáforo por transporte</h2></div><div id="sema"></div><p class="note" style="margin:8px 0 0">Verde: 70% o más de sus unidades activas. Amarillo: 40% a 69%. Rojo: menos de 40% o unidades fuera de la operación.</p></div>
+    <div class="card gcard"><div class="head"><h2>Semáforo por transporte</h2></div><div id="sema"></div><p class="semleg"><span class="v">70% o más activas</span><span class="a">40 a 69%</span><span class="r">Menos de 40% o fuera</span></p></div>
     <div class="card gcard"><div class="head"><h2>Meta de fin</h2></div>
       <label class="note" style="display:grid;gap:5px">¿A qué hora debemos terminar?<input type="datetime-local" id="meta"></label>
       <div id="metaOut"></div></div>
@@ -247,26 +247,26 @@
 <div class="toast" id="toast" role="status"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="truck" viewBox="0 0 38 22"><rect x="1" y="3" width="23" height="12" rx="2" fill="currentColor"/><rect x="1" y="3" width="23" height="3" rx="1" fill="#fff" opacity=".25"/><path d="M25 6h7l5 5v5H25z" fill="#d8e1e5"/><rect x="27" y="7.5" width="5" height="3.5" rx=".5" fill="#2b4654"/><rect x="0" y="15" width="37" height="2" fill="#2a3940"/><circle cx="7" cy="18" r="3.2" fill="#141c20" stroke="#5c6b72"/><circle cx="16" cy="18" r="3.2" fill="#141c20" stroke="#5c6b72"/><circle cx="31" cy="18" r="3.2" fill="#141c20" stroke="#5c6b72"/></symbol></svg>
 <input id="fiPil" type="file" accept=".xlsx,.xls,.csv" hidden>
-<script src="js/reporte.js?v=2612140545"></script>
-<script src="js/barco.js?v=2612140545"></script>
+<script src="js/reporte.js?v=2612140551"></script>
+<script src="js/barco.js?v=2612140551"></script>
 <!-- Lógica de la página, en orden: cada archivo usa lo de los anteriores -->
-<script src="js/app/utilidades.js?v=2612140545"></script>
-<script src="js/app/clima.js?v=2612140545"></script>
-<script src="js/app/ejemplo.js?v=2612140545"></script>
-<script src="js/app/estado.js?v=2612140545"></script>
-<script src="js/app/listados.js?v=2612140545"></script>
-<script src="js/app/arrastre.js?v=2612140545"></script>
-<script src="js/app/calculos.js?v=2612140545"></script>
-<script src="js/app/pantalla.js?v=2612140545"></script>
-<script src="js/app/historial.js?v=2612140545"></script>
-<script src="js/app/paneles.js?v=2612140545"></script>
-<script src="js/app/avisos.js?v=2612140545"></script>
-<script src="js/app/ejecutivo.js?v=2612140545"></script>
-<script src="js/app/cierre.js?v=2612140545"></script>
-<script src="js/app/turnos.js?v=2612140545"></script>
-<script src="js/app/guardado.js?v=2612140545"></script>
-<script src="js/app/eventos.js?v=2612140545"></script>
-<script src="js/app/excel.js?v=2612140545"></script>
-<script src="js/app/inicio.js?v=2612140545"></script>
+<script src="js/app/utilidades.js?v=2612140551"></script>
+<script src="js/app/clima.js?v=2612140551"></script>
+<script src="js/app/ejemplo.js?v=2612140551"></script>
+<script src="js/app/estado.js?v=2612140551"></script>
+<script src="js/app/listados.js?v=2612140551"></script>
+<script src="js/app/arrastre.js?v=2612140551"></script>
+<script src="js/app/calculos.js?v=2612140551"></script>
+<script src="js/app/pantalla.js?v=2612140551"></script>
+<script src="js/app/historial.js?v=2612140551"></script>
+<script src="js/app/paneles.js?v=2612140551"></script>
+<script src="js/app/avisos.js?v=2612140551"></script>
+<script src="js/app/ejecutivo.js?v=2612140551"></script>
+<script src="js/app/cierre.js?v=2612140551"></script>
+<script src="js/app/turnos.js?v=2612140551"></script>
+<script src="js/app/guardado.js?v=2612140551"></script>
+<script src="js/app/eventos.js?v=2612140551"></script>
+<script src="js/app/excel.js?v=2612140551"></script>
+<script src="js/app/inicio.js?v=2612140551"></script>
 </body>
 </html>

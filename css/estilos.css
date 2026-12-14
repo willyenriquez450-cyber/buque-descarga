@@ -6050,3 +6050,117 @@ html .duo .stats .kpi .spark {
     min-width: 0;
   }
 }
+/* Cuadro del avance con anillo (compu, buque y avance juntos) */
+.duo .stats .prog {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 22px;
+  padding-top: 0;
+}
+.duo .stats .pctw {
+  align-items: center;
+}
+.duo .stats .prog .pct {
+  width: 148px;
+  height: 148px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 50px;
+  color: #fff !important;
+  background:
+    radial-gradient(closest-side, #0a1e38 80%, transparent 81% 100%),
+    conic-gradient(#f5b15e calc(var(--p, 0) * 1turn), rgba(255, 255, 255, 0.1) 0);
+  box-shadow: 0 0 40px rgba(245, 177, 94, 0.18);
+  transition: background 0.8s;
+}
+.duo .stats.listo .prog .pct {
+  background:
+    radial-gradient(closest-side, #0a1e38 80%, transparent 81% 100%),
+    conic-gradient(#34d399 calc(var(--p, 0) * 1turn), rgba(255, 255, 255, 0.1) 0);
+  box-shadow: 0 0 40px rgba(52, 211, 153, 0.18);
+}
+.duo .stats .prog .pct small {
+  color: #a9bdd4;
+  font-size: 0.42em;
+  margin-left: 2px;
+}
+.duo .stats .track,
+.duo .stats .pmarks {
+  display: none;
+}
+.duo .stats .prog > div:last-child::before {
+  content: "Avance de la descarga";
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #f5b15e;
+  margin-bottom: 8px;
+}
+.duo .stats .prog #pgt {
+  margin: 0;
+}
+.duo .stats .prog #pgt > b {
+  display: block;
+  font:
+    700 26px/1.1 "Barlow Condensed",
+    sans-serif;
+  color: #fff;
+  margin-bottom: 8px;
+}
+.duo .stats .prog #pgt > span {
+  display: block;
+  font-size: 13px;
+  color: #a9bdd4;
+}
+.duo .stats .prog #pgt > span em:first-child {
+  display: none;
+}
+/* Leyenda del semáforo en chips */
+.semleg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: var(--mut);
+}
+.semleg span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.semleg span::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.semleg .v::before {
+  background: #34d399;
+}
+.semleg .a::before {
+  background: #f5b15e;
+}
+.semleg .r::before {
+  background: #ef6b6b;
+}
+/* Ranking con pocos transportes: transportes arriba y unidades en dos columnas */
+.rk.rk1 {
+  grid-template-columns: minmax(0, 1fr);
+}
+.rk.rk1 .rkcol:last-child {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 28px;
+}
+.rk.rk1 .rkcol:last-child h3 {
+  grid-column: 1 / -1;
+}
+@media (max-width: 760px) {
+  .rk.rk1 .rkcol:last-child {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

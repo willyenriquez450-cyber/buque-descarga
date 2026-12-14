@@ -55,6 +55,7 @@ function render(todo = true) {
       : "";
   $("#pchip").hidden = !T.asig;
   $("#pg").style.width = T.pct * 100 + "%";
+  $(".stats").style.setProperty("--p", Math.min(1, Math.max(0, T.pct || 0)));
   $("#pgt").innerHTML =
     `<b>${esc(ntm.format(T.desc))} de ${esc(ntm.format(T.asig))} TM descargadas</b>` +
     `<span>` +
@@ -137,16 +138,16 @@ function render(todo = true) {
     ];
   $("#kpis").innerHTML = [
     [ntm.format(T.rest) + " TM", "Quedan en el buque"],
-    [nf.format(T.desp), "Unidades despachadas"],
-    acabo ? [nf.format(T.circ), "Unidades que trabajaron"] : [nf.format(T.circ), "Unidades en circuito"],
+    [nf.format(T.desp), "Despachadas"],
+    acabo ? [nf.format(T.circ), "Unidades activas"] : [nf.format(T.circ), "Unidades en circuito"],
     acabo && durOp > 0.25
-      ? [nf.format(T.desc / durOp) + " TM/h", "Ritmo de toda la descarga"]
+      ? [nf.format(T.desc / durOp) + " TM/h", "Ritmo total"]
       : [T.ritmo ? nf.format(T.ritmo) + " TM/h" : "—", T.ritmo3 ? "Ritmo últimas 3 h" : "Ritmo promedio"],
-    [T.desp ? nf2.format(T.desc / T.desp) + " TM" : "—", "Promedio por viaje"],
+    [T.desp ? nf2.format(T.desc / T.desp) + " TM" : "—", "Promedio / viaje"],
     acabo
       ? [
           hm(T.ultima),
-          `Terminó ${diaHora(T.ultima).split(" ")[0] === "Hoy" ? "hoy" : "el " + diaHora(T.ultima).split(" ")[0]} · último viaje${trs.length === 1 ? " de " + trs[0] : ""}`,
+          `Último camión${diaHora(T.ultima).split(" ")[0] === "Hoy" ? "" : " · " + diaHora(T.ultima).split(" ")[0]}`,
         ]
       : [eta, "Fin estimado"],
   ]

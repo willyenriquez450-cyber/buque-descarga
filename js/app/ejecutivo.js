@@ -693,7 +693,11 @@ function renderRanking() {
     : `<p class="exnota">Pega el arrastre para ver quién va adelante.</p>`;
   for (const id of ["#rk", "#rk2"]) {
     const el = $(id);
-    if (el) el.innerHTML = html;
+    if (el) {
+      el.innerHTML = html;
+      // Con pocos transportes, las unidades usan el ancho completo en dos columnas
+      el.classList.toggle("rk1", T.length <= 2);
+    }
   }
   tipEjecutivo();
 }
