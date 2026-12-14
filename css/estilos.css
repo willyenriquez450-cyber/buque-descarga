@@ -6144,3 +6144,48 @@ button.pc.pcu small::after {
   content: "  ›";
   font-weight: 700;
 }
+/* Unidades al inicio y al final: placas que se tocan y listas más claras */
+.fcl > div {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--panel2);
+}
+.fcl small {
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-size: 10.5px;
+}
+button.fc {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 0;
+  padding: 4px 10px;
+  font:
+    700 13.5px "Barlow Condensed",
+    sans-serif;
+  letter-spacing: 0.3px;
+  cursor: pointer;
+  color: var(--ink) !important;
+  transition: transform 0.15s;
+}
+button.fc::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+button.fc.out::before {
+  background: #ef6b6b;
+}
+button.fc.in::before {
+  background: #34d399;
+}
+button.fc:hover {
+  transform: translateY(-1px);
+}
+.fc.nada {
+  border-style: dashed;
+}

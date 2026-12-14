@@ -502,7 +502,12 @@ function renderFlotaComp(sal) {
   const nom = u => conNum(u.placa) || u.piloto || "—";
   const chips = (m, cls) =>
     m.length
-      ? m.map(u => `<span class="fc ${cls}">${esc(nom(u))}</span>`).join("")
+      ? m
+          .map(
+            u =>
+              `<button type="button" class="fc ${cls}" data-k="${esc(norm(u.placa) || norm(u.piloto))}" title="Ver la ficha de la unidad">${esc(nom(u))}</button>`
+          )
+          .join("")
       : `<span class="fc nada">Ninguna</span>`;
   const tot = { ini: 0, fin: 0, todas: 0 };
   const filas = lista
@@ -525,6 +530,13 @@ function renderFlotaComp(sal) {
       </div>`;
     })
     .join("");
+  if (!box.dataset.fic) {
+    box.dataset.fic = "1";
+    box.addEventListener("click", e => {
+      const b = e.target.closest("button.fc[data-k]");
+      if (b) fichaUnidad(b.dataset.k);
+    });
+  }
   box.innerHTML =
     `<div class="fcres"><div class="exk"><span>Empezaron</span><b>${nf.format(tot.ini)}</b><small>${esc(corta ? "primera mitad de la operación" : "primeras 4 h")} · desde ${esc(hm(t0))}</small></div>` +
     `<div class="exk"><span>Terminaron</span><b>${nf.format(tot.fin)}</b><small>${esc(corta ? "segunda mitad" : "últimas 4 h")} · hasta ${esc(hm(t1))}</small></div>` +

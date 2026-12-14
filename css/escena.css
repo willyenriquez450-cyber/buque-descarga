@@ -281,3 +281,28 @@ html.cristal body[data-tab] button.pc.pcu {
   border-color: rgba(255, 255, 255, 0.12);
   border-left-color: var(--kk, #f5b15e);
 }
+html.cristal body[data-tab] button.fc,
+html.cristal body[data-tab] .fc {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+html.cristal body[data-tab] .fcl > div {
+  background: rgba(255, 255, 255, 0.03);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+html.cristal body[data-tab] .fcd.sube {
+  color: #34d399;
+}
+html.cristal body[data-tab] .fcd.baja {
+  color: #ef6b6b;
+}
+html.cristal body[data-tab] .fcbars i {
+  background:
+    linear-gradient(90deg, #4f8fd6, #7fb8e6) left / var(--w) 100% no-repeat,
+    rgba(255, 255, 255, 0.07);
+}
+html.cristal body[data-tab] .fcbars .f i {
+  background:
+    linear-gradient(90deg, #e5842f, #f5b15e) left / var(--w) 100% no-repeat,
+    rgba(255, 255, 255, 0.07);
+}
