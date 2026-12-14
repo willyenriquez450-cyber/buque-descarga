@@ -4203,7 +4203,7 @@ body.ci-on {
 .stats .track {
   background: transparent !important;
 }
-/* Escena: humo del volcán, brillo del agua y aves */
+/* Escena: brillo del agua y aves */
 @media (prefers-reduced-motion: no-preference) {
   #ship .humo {
     animation: humo 9s ease-in-out infinite alternate;

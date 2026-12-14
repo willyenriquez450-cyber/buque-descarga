@@ -99,16 +99,48 @@
       }
     }
     o += `<ellipse cx="${W * 0.5}" cy="${seaY}" rx="${W * 0.7}" ry="${H * 0.22}" fill="url(#halo)"/>`;
-    // Volcanes de tierra adentro (Agua, Fuego y Pacaya se ven desde Puerto Quetzal), difuminados por la distancia
+    // Fondo del puerto: bodegas, silos de granos, contenedores y torres de luz, difuminados por la distancia
     {
       const vb = seaY - H * 0.02,
         col = C.volcan,
-        cono = (cx, w, h, cima) =>
-          `<path d="M${cx - w},${vb} C${cx - w * 0.55},${vb - h * 0.35} ${cx - w * 0.22},${vb - h * 0.92} ${cx - cima},${vb - h} L${cx + cima},${vb - h} C${cx + w * 0.22},${vb - h * 0.92} ${cx + w * 0.55},${vb - h * 0.35} ${cx + w},${vb} Z"/>`;
-      o += `<g fill="${col}" opacity="${0.7 - gris * 0.5}">${cono(W * 0.16, W * 0.2, H * 0.5, W * 0.006)}${cono(W * 0.47, W * 0.19, H * 0.56, W * 0.005)}${cono(W * 0.84, W * 0.16, H * 0.4, W * 0.009)}</g>`;
-      // Fumarola del volcán de Fuego (sale y se deshace con el viento)
-      if (gris < 0.45)
-        o += `<g class="humo" fill="${F === "noche" ? "#3a4656" : "#dfe3e8"}" opacity=".5"><ellipse cx="${W * 0.475}" cy="${seaY - H * 0.6}" rx="${W * 0.014}" ry="${H * 0.03}"/><ellipse cx="${W * 0.5}" cy="${seaY - H * 0.65}" rx="${W * 0.024}" ry="${H * 0.04}"/><ellipse cx="${W * 0.535}" cy="${seaY - H * 0.69}" rx="${W * 0.03}" ry="${H * 0.04}"/></g>`;
+        op = 0.75 - gris * 0.5;
+      let p = "";
+      // Bodega con techo a dos aguas
+      const bodega = (x, w, h) =>
+        `<path d="M${x},${vb} V${vb - h} L${x + w / 2},${vb - h - h * 0.28} L${x + w},${vb - h} V${vb} Z"/>`;
+      // Grupo de silos con su torre de elevador
+      const silos = (x, n, w, h) => {
+        let g = "";
+        for (let i = 0; i < n; i++) {
+          const sx = x + i * w * 1.08;
+          g += `<rect x="${sx}" y="${vb - h}" width="${w}" height="${h}"/><path d="M${sx},${vb - h} L${sx + w / 2},${vb - h - w * 0.35} L${sx + w},${vb - h} Z"/>`;
+        }
+        const tx = x + n * w * 1.08;
+        g += `<rect x="${tx}" y="${vb - h * 1.35}" width="${w * 0.55}" height="${h * 1.35}"/>`;
+        g += `<rect x="${x}" y="${vb - h - w * 0.5}" width="${tx - x + w * 0.55}" height="${Math.max(2, h * 0.04)}"/>`;
+        return g;
+      };
+      // Contenedores apilados
+      const conts = (x, cols, filas, cw, ch) => {
+        let g = "";
+        for (let c = 0; c < cols; c++)
+          for (let f = 0; f < filas - (c % 3 === 2 ? 1 : 0); f++)
+            g += `<rect x="${x + c * cw * 1.04}" y="${vb - (f + 1) * ch * 1.06}" width="${cw}" height="${ch}"/>`;
+        return g;
+      };
+      // Torre de iluminación
+      const torre = (x, h) =>
+        `<rect x="${x - 1.2}" y="${vb - h}" width="2.4" height="${h}"/><rect x="${x - W * 0.008}" y="${vb - h - 5}" width="${W * 0.016}" height="5" rx="1"/>`;
+      p += bodega(W * 0.2, W * 0.11, H * 0.12);
+      p += bodega(W * 0.32, W * 0.09, H * 0.1);
+      p += silos(W * 0.43, 4, W * 0.024, H * 0.26);
+      p += conts(W * 0.6, 7, 3, W * 0.018, H * 0.035);
+      p += bodega(W * 0.75, W * 0.12, H * 0.11);
+      p += silos(W * 0.89, 2, W * 0.022, H * 0.2);
+      p += torre(W * 0.39, H * 0.34) + torre(W * 0.72, H * 0.3) + torre(W * 0.98, H * 0.28);
+      o += `<g fill="${col}" opacity="${op}">${p}</g>`;
+      if (C.luces)
+        o += `<g fill="#ffe7a8" opacity=".85">${[0.39, 0.72, 0.98].map(f => `<circle cx="${W * f}" cy="${vb - H * (f === 0.39 ? 0.34 : f === 0.72 ? 0.3 : 0.28) - 2.5}" r="1.6"/>`).join("")}</g>`;
       // Bruma del horizonte para dar distancia
       o += `<rect y="${seaY - H * 0.16}" width="${W}" height="${H * 0.16}" fill="url(#horiz)"/>`;
     }
