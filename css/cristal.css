@@ -638,3 +638,21 @@ html.cristal .dlg::backdrop {
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
 }
+/* Barra fija y pestañas en una sola pieza (sin dos bordes encimados) */
+html.cristal .tabs:has(.fija.on) {
+  border-radius: 26px;
+}
+html.cristal .fija {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--line) !important;
+  border-radius: 0;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none !important;
+}
+@media (max-width: 700px) {
+  html.cristal .tabs:has(.fija.on) {
+    border-radius: 22px;
+  }
+}
