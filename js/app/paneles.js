@@ -350,6 +350,35 @@ function renderUnidades() {
   ]
     .map(x => `<div class="${x[0]}"><b>${esc(x[1])}</b><span>${esc(x[2])}</span></div>`)
     .join("");
+  // Top 3 del día elegido (si ese día no hay viajes, de toda la operación)
+  const diaDe = t => {
+    const d = new Date(t);
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  };
+  const rankDe = dia =>
+    L.map(u => {
+      const vs = (u.viajes || []).filter(v => !dia || diaDe(v.hora) === dia);
+      return { u, n: vs.length, tm: vs.reduce((a, v) => a + (v.tm || 0), 0) };
+    })
+      .filter(x => x.n)
+      .sort((a, b) => b.tm - a.tm);
+  let top = rankDe(fechaSel),
+    deDia = !!fechaSel;
+  if (!top.length) {
+    top = rankDe(null);
+    deDia = false;
+  }
+  const medalla = ["oro", "plata", "bronce"];
+  $("#utop").innerHTML = top.length
+    ? `<div class="utt"><b>Mejores unidades ${deDia ? "del " + esc(diaCorto(fechaSel)) : "de la operación"}</b><span>por toneladas</span></div>` +
+      top
+        .slice(0, 3)
+        .map(
+          (x, i) =>
+            `<button type="button" class="utc ${medalla[i]}" data-k="${esc(norm(x.u.placa) || norm(x.u.piloto))}"><i>${i + 1}</i><span class="utn"><b>${esc(x.u.placa || "—")}</b><small>${esc(titulo(x.u.piloto) || "—")}</small></span><span class="utv"><b>${esc(nf2.format(x.tm))}</b><small>TM · ${x.n} ${x.n === 1 ? "viaje" : "viajes"}</small></span></button>`
+        )
+        .join("")
+    : "";
   // Filtro por transporte: el valor va sin espacios de sobra ("Reyes Aldana " = "Reyes Aldana") y la lista
   // solo se vuelve a armar si cambian los transportes, para no cerrar el menú ni perder lo elegido
   const sel = $("#utra"),
@@ -546,6 +575,10 @@ function fichaUnidad(k) {
   if (d.showModal) d.showModal();
   else d.setAttribute("open", "");
 }
+$("#utop").addEventListener("click", e => {
+  const b = e.target.closest(".utc");
+  if (b) fichaUnidad(b.dataset.k);
+});
 $("#utb").addEventListener("click", e => {
   // Toda la fila abre la ficha de la unidad
   const tr = e.target.closest("tr"),

@@ -5726,3 +5726,138 @@ td.c-ch {
   font-size: 12.5px;
   line-height: 1.3;
 }
+/* Top 3 de unidades del día */
+.utop {
+  display: grid;
+  grid-template-columns: auto repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  align-items: stretch;
+  margin: 0 0 14px;
+}
+.utop:empty {
+  display: none;
+}
+.utt {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-right: 6px;
+}
+.utt b {
+  font:
+    700 18px/1.1 "Barlow Condensed",
+    sans-serif;
+  max-width: 130px;
+}
+.utt span {
+  font-size: 12px;
+  color: var(--mut);
+}
+.utc {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  text-align: left;
+  min-width: 0;
+  border: 1px solid var(--line);
+  background: var(--panel2);
+  cursor: pointer;
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s;
+}
+.utc:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(15, 26, 36, 0.12);
+}
+.utc > i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font:
+    800 17px "Barlow Condensed",
+    sans-serif;
+  font-style: normal;
+  color: #fff;
+}
+.utc.oro > i {
+  background: linear-gradient(135deg, #f7c955, #d9921c);
+}
+.utc.plata > i {
+  background: linear-gradient(135deg, #c9d3de, #8796a8);
+}
+.utc.bronce > i {
+  background: linear-gradient(135deg, #e2a27a, #a8603a);
+}
+.utc.oro {
+  border-color: rgba(217, 146, 28, 0.45);
+  background: linear-gradient(110deg, rgba(247, 201, 85, 0.16), var(--panel2) 70%);
+}
+.utn {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.utn b {
+  font:
+    700 17px "Barlow Condensed",
+    sans-serif;
+  letter-spacing: 0.4px;
+}
+.utn small,
+.utv small {
+  font-size: 12px;
+  color: var(--mut);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.utv {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex: none;
+}
+.utv b {
+  font:
+    800 22px/1 "Barlow Condensed",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 900px) {
+  .utop {
+    grid-template-columns: 1fr;
+  }
+  .utt {
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .utt b {
+    max-width: none;
+  }
+}
+/* Tabla limpia en compu: estado sin pastilla, datos secundarios en gris */
+@media (min-width: 701px) {
+  .ut td.c-est .est {
+    background: none;
+    padding: 0;
+    font-size: 13px;
+  }
+  .ut td[data-l="Viajes total"],
+  .ut td[data-l="Última salida"],
+  .ut td[data-l="Vuelta prom."] {
+    color: var(--mut);
+    font-size: 14px;
+  }
+  .ut tbody td {
+    border-bottom-color: rgba(15, 26, 36, 0.06);
+  }
+}
