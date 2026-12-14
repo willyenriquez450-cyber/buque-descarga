@@ -6050,46 +6050,8 @@ html .duo .stats .kpi .spark {
     min-width: 0;
   }
 }
-/* Cuadro del avance con anillo (compu, buque y avance juntos) */
-.duo .stats .prog {
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 22px;
-  padding-top: 0;
-}
-.duo .stats .pctw {
-  align-items: center;
-}
-.duo .stats .prog .pct {
-  width: 148px;
-  height: 148px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 50px;
-  color: #fff !important;
-  background:
-    radial-gradient(closest-side, #0a1e38 80%, transparent 81% 100%),
-    conic-gradient(#f5b15e calc(var(--p, 0) * 1turn), rgba(255, 255, 255, 0.1) 0);
-  box-shadow: 0 0 40px rgba(245, 177, 94, 0.18);
-  transition: background 0.8s;
-}
-.duo .stats.listo .prog .pct {
-  background:
-    radial-gradient(closest-side, #0a1e38 80%, transparent 81% 100%),
-    conic-gradient(#34d399 calc(var(--p, 0) * 1turn), rgba(255, 255, 255, 0.1) 0);
-  box-shadow: 0 0 40px rgba(52, 211, 153, 0.18);
-}
-.duo .stats .prog .pct small {
-  color: #a9bdd4;
-  font-size: 0.42em;
-  margin-left: 2px;
-}
-.duo .stats .track,
-.duo .stats .pmarks {
-  display: none;
-}
-.duo .stats .prog > div:last-child::before {
+/* Cuadro del avance (compu, buque y avance juntos) */
+.duo .stats .prog > div:last-child #pgt::before {
   content: "Avance de la descarga";
   display: block;
   font-size: 11px;
@@ -6097,22 +6059,19 @@ html .duo .stats .kpi .spark {
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: #f5b15e;
-  margin-bottom: 8px;
-}
-.duo .stats .prog #pgt {
-  margin: 0;
+  margin-bottom: 4px;
 }
 .duo .stats .prog #pgt > b {
   display: block;
   font:
-    700 26px/1.1 "Barlow Condensed",
+    700 22px/1.15 "Barlow Condensed",
     sans-serif;
   color: #fff;
-  margin-bottom: 8px;
+  margin-bottom: 4px;
 }
 .duo .stats .prog #pgt > span {
   display: block;
-  font-size: 13px;
+  font-size: 12.5px;
   color: #a9bdd4;
 }
 .duo .stats .prog #pgt > span em:first-child {
@@ -6163,4 +6122,25 @@ html .duo .stats .kpi .spark {
   .rk.rk1 .rkcol:last-child {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+/* Placas de las alertas: se tocan para ver la ficha */
+button.pc.pcu {
+  display: inline-grid;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 8px;
+  padding: 4px 9px 4px 7px;
+  min-height: 0;
+  font-weight: 400;
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s;
+}
+button.pc.pcu:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+}
+button.pc.pcu small::after {
+  content: "  ›";
+  font-weight: 700;
 }

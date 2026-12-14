@@ -276,3 +276,8 @@ html.cristal body[data-tab] .exhero button {
   color: #1b0f02 !important;
   border-color: transparent !important;
 }
+html.cristal body[data-tab] button.pc.pcu {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.12);
+  border-left-color: var(--kk, #f5b15e);
+}

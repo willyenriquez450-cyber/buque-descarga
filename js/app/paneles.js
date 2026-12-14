@@ -58,7 +58,8 @@ function renderGerente(T) {
               n: numUnidad(u.placa),
               placa: u.placa || u.piloto,
               t: dur(ahora - u.last),
-              sub: "último " + hm(u.last),
+              sub: `${u.salidas.length} ${u.salidas.length === 1 ? "viaje" : "viajes"} · última carga ${hm(u.last)}`,
+              key: norm(u.placa) || norm(u.piloto),
               k: h >= 10 ? "x" : h >= 6 ? "r" : "a",
             };
           }),
@@ -215,12 +216,12 @@ function renderGerente(T) {
         `<li class="${k}"><div><b>${esc(t)}</b><span>${esc(d)}</span>${
           ch
             ? `<div class="pchips">${ch
-                .slice(0, 14)
-                .map(
-                  c =>
-                    `<span class="pc ${c.k}" title="${esc(c.sub)}">${c.n ? `<em>#${c.n}</em>` : ""}<b>${esc(c.placa)}</b><i>${esc(c.t)}</i><small>${esc(c.sub)}</small>${c.add ? `<button type="button" class="pcadd" data-add="${esc(c.add)}">+ Agregar</button>` : ""}</span>`
+                .map(c =>
+                  c.key
+                    ? `<button type="button" class="pc ${c.k} pcu" data-k="${esc(c.key)}" title="Ver la ficha de la unidad">${c.n ? `<em>#${c.n}</em>` : ""}<b>${esc(c.placa)}</b><i>${esc(c.t)}</i><small>${esc(c.sub)}</small></button>`
+                    : `<span class="pc ${c.k}" title="${esc(c.sub)}">${c.n ? `<em>#${c.n}</em>` : ""}<b>${esc(c.placa)}</b><i>${esc(c.t)}</i><small>${esc(c.sub)}</small>${c.add ? `<button type="button" class="pcadd" data-add="${esc(c.add)}">+ Agregar</button>` : ""}</span>`
                 )
-                .join("")}${ch.length > 14 ? `<span class="pc mas">+${ch.length - 14} más</span>` : ""}</div>`
+                .join("")}</div>`
             : ""
         }</div></li>`
     )
@@ -557,7 +558,8 @@ function renderForm() {
 let uniFilas = [];
 const uGrCerr = new Set(); // transportes cerrados en la tabla de unidades
 function fichaUnidad(k) {
-  const u = uniFilas.find(x => (norm(x.placa) || norm(x.piloto)) === k);
+  const igual = x => (norm(x.placa) || norm(x.piloto)) === k;
+  const u = uniFilas.find(igual) || unidades().lista.find(igual);
   if (!u) return;
   const vs = (u.viajes || []).slice().sort((a, b) => a.hora - b.hora),
     T = totales(),
@@ -595,6 +597,11 @@ function fichaUnidad(k) {
   if (d.showModal) d.showModal();
   else d.setAttribute("open", "");
 }
+// Alertas: al tocar una placa se abre su ficha (viajes y última carga)
+$("#alertas").addEventListener("click", e => {
+  const b = e.target.closest(".pcu");
+  if (b) fichaUnidad(b.dataset.k);
+});
 $("#utop").addEventListener("click", e => {
   const b = e.target.closest(".utc");
   if (b) fichaUnidad(b.dataset.k);
