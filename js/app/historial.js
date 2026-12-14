@@ -193,7 +193,7 @@ function renderArrastre(T) {
       `<div class="empty">Pega el arrastre general arriba para ver cuántas unidades y TM lleva cada transporte.</div>`;
     $("#horas").innerHTML = "";
     $("#horas").hidden = true;
-    $("#bita").innerHTML = `<div class="empty">Aquí verás, hora por hora, qué transporte sacó cuántas unidades.</div>`;
+    $("#bita").innerHTML = `<div class="empty">Aquí verás, hora por hora, cuántas unidades de cada transporte estuvieron activas y cuántas TM sacaron.</div>`;
     return;
   }
   const fin = Math.max(...sal.map(v => v.hora)),
@@ -244,41 +244,36 @@ function renderArrastre(T) {
   for (let i = 0; i < 6; i++) {
     const ini = new Date(yy, mm - 1, dd, i * 4).getTime(),
       fin4 = new Date(yy, mm - 1, dd, i * 4 + 4).getTime();
-    bloques.push({ ini, fin: fin4, tm: 0, n: 0, por: {} });
+    bloques.push({ ini, fin: fin4, tm: 0, n: 0, u: new Set(), por: {} });
   }
   for (const v of sal) {
     const blq = bloques.find(b => v.hora >= b.ini && v.hora < b.fin);
     if (!blq) continue;
     blq.tm += v.tm;
     blq.n++;
-    const o = blq.por[v.transporte] || (blq.por[v.transporte] = { n: 0, tm: 0, vs: [] });
+    const k = v.placa || v.piloto;
+    blq.u.add(k);
+    const o = blq.por[v.transporte] || (blq.por[v.transporte] = { n: 0, tm: 0, u: new Set(), vs: [] });
     o.n++;
+    o.u.add(k);
     o.tm += v.tm;
     o.vs.push(v);
   }
   const mx = Math.max(1, ...bloques.map(c => c.tm));
-  // Lo que pasó en cada bloque de 4 h: por transporte y las unidades que más sacaron
+  const activas = n => `${n} ${n === 1 ? "unidad activa" : "unidades activas"}`;
+  // Lo que pasó en cada bloque de 4 h: por transporte, cuántas unidades estuvieron activas y cuánto sacaron
   const tipBloque = c => {
     const fin = new Date(c.fin).getHours() === 0 ? "24:00" : hm24(c.fin);
     if (!c.n) return `<b>${esc(hm24(c.ini))}–${esc(fin)}</b><div class='tt'>Sin salidas en este bloque</div>`;
-    const porU = {};
-    for (const o of Object.values(c.por))
-      for (const v of o.vs) {
-        const k = v.placa || v.piloto;
-        const u = porU[k] || (porU[k] = { k, n: 0, tm: 0 });
-        u.n++;
-        u.tm += v.tm;
-      }
-    const top = Object.values(porU)
-      .sort((a, b) => b.tm - a.tm)
-      .slice(0, 5);
     return (
-      `<b>${esc(hm24(c.ini))}–${esc(fin)}</b><div class='tt'>${c.n} unidades · ${esc(ntm.format(c.tm))} TM</div><ul>` +
+      `<b>${esc(hm24(c.ini))}–${esc(fin)}</b><div class='tt'>${activas(c.u.size)} · ${esc(ntm.format(c.tm))} TM</div><ul>` +
       Object.entries(c.por)
         .sort((a, b) => b[1].tm - a[1].tm)
-        .map(([t, o]) => `<li><span>${esc(t)}</span><b>${o.n}</b><em>${esc(ntm.format(o.tm))}</em></li>`)
+        .map(
+          ([t, o]) => `<li><span>${esc(t)}</span><b>${activas(o.u.size)}</b><em>${esc(ntm.format(o.tm))} TM</em></li>`
+        )
         .join("") +
-      `</ul><small>Más TM: ${top.map(u => `${esc(conNum(u.k))} (${esc(ntm.format(u.tm))})`).join(", ")}</small>`
+      `</ul>`
     );
   };
   $("#horas").hidden = false;
@@ -290,7 +285,7 @@ function renderArrastre(T) {
     .join("");
   const conDatos = bloques.filter(b => b.n).reverse();
   const totDia = bloques.reduce((a, b) => a + b.tm, 0),
-    nDia = bloques.reduce((a, b) => a + b.n, 0);
+    nDia = new Set(bloques.flatMap(b => [...b.u])).size;
   const fechaTxt = new Date(d0).toLocaleDateString("es-GT", {
     timeZone: ZONA,
     weekday: "long",
@@ -299,18 +294,18 @@ function renderArrastre(T) {
     year: "numeric",
   });
   $("#bita").innerHTML =
-    `<p class="note" style="margin:0 0 4px">${esc(fechaTxt)} · ${nf.format(nDia)} unidades · ${esc(ntm.format(totDia))} TM</p>` +
+    `<p class="note" style="margin:0 0 4px">${esc(fechaTxt)} · ${esc(activas(nDia))} · ${esc(ntm.format(totDia))} TM</p>` +
     (conDatos.length
       ? `<div class="bita">` +
         conDatos
           .map(b => {
-            const ts = Object.entries(b.por).sort((a, c) => c[1].n - a[1].n);
+            const ts = Object.entries(b.por).sort((a, c) => c[1].tm - a[1].tm);
             return (
-              `<div class="hr"><span>${esc(hm24(b.ini))} – ${new Date(b.fin).getHours() === 0 ? "24:00" : esc(hm24(b.fin))}</span><small>${b.n} unidades · ${esc(ntm.format(b.tm))} TM</small></div>` +
+              `<div class="hr"><span>${esc(hm24(b.ini))} – ${new Date(b.fin).getHours() === 0 ? "24:00" : esc(hm24(b.fin))}</span><small>${activas(b.u.size)} · ${esc(ntm.format(b.tm))} TM</small></div>` +
               ts
                 .map(
                   ([t, o]) =>
-                    `<details class="bt"><summary class="ln"><span class="sw" style="background:${colorTrans(t)}"></span><span>${esc(t)} sacó <b>${o.n}</b> ${o.n === 1 ? "unidad" : "unidades"}</span><small>${esc(ntm.format(o.tm))} TM</small></summary><div class="uls">${o.vs
+                    `<details class="bt"><summary class="ln"><span class="sw" style="background:${colorTrans(t)}"></span><span>${esc(t)} · <b>${o.u.size}</b> ${o.u.size === 1 ? "unidad activa" : "unidades activas"}</span><small>${esc(ntm.format(o.tm))} TM</small></summary><div class="uls">${o.vs
                       .sort((a, c) => a.hora - c.hora)
                       .map(
                         v =>
