@@ -186,7 +186,7 @@
       const bt = ws.getCell(f + 1, 3);
       bt.value =
         `${fmtTM(d.k.desc)} de ${fmtTM(d.k.total)} TM descargadas` +
-        (d.k.horas ? ` · ${d.k.horas.toFixed(1)} h de operación` : "") +
+        (d.k.durTxt ? ` · ${d.k.durTxt}` : d.k.horas ? ` · ${d.k.horas.toFixed(1)} h de operación` : "") +
         (d.k.ultimo ? ` · último viaje ${d.k.ultimo}` : "");
       bt.font = { name: FUENTE, size: 11, color: { argb: GRIS } };
       ws.getRow(f).height = 30;
@@ -197,10 +197,12 @@
         ["Carga total", d.k.total, F_TM, " TM", NEGRO],
         ["Descargado", d.k.desc, F_TM, " TM", AZUL],
         ["Quedan en el buque", d.k.rest, F_TM, " TM", NARANJA],
-        ["Unidades despachadas", d.k.viajes, F_ENT, "", NEGRO],
-        ["Unidades en circuito", d.k.circ, F_ENT, "", NEGRO],
-        ["Ritmo", d.k.ritmo, F_ENT, " TM/h", AZUL],
-        ["Fin estimado", d.k.eta || "—", null, "", NEGRO],
+        ["Despachadas", d.k.viajes, F_ENT, "", NEGRO],
+        [d.k.acabo ? "Unidades activas" : "Unidades en circuito", d.k.circ, F_ENT, "", NEGRO],
+        [d.k.acabo ? "Ritmo total" : "Ritmo", d.k.acabo ? d.k.ritmoTot : d.k.ritmo, F_ENT, " TM/h", AZUL],
+        d.k.acabo
+          ? ["Último camión", d.k.ultCamion || "—", null, "", NEGRO]
+          : ["Fin estimado", d.k.eta || "—", null, "", NEGRO],
         ["Transportes", d.transportes.length, F_ENT, "", NEGRO],
       ];
       for (let i = 0; i < tarjetas.length; i += 4) {
@@ -314,10 +316,10 @@
         pageSetup: { orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0 },
         properties: { tabColor: { argb: AZUL } },
       });
-      anchos(ws, [14, 14, 24, 11, 12, 70]);
+      anchos(ws, [14, 14, 24, 11, 10, 12, 70]);
       let f = encabezado(
         ws,
-        6,
+        7,
         "Bitácora cada 4 horas",
         (d.buque.nombre || "") + " · qué transporte sacó cuántas unidades"
       );
@@ -326,7 +328,7 @@
         ws.getCell(f, 1).value = "Sin viajes en el arrastre";
       }
       for (const dia of dias) {
-        f = seccion(ws, f, 6, dia);
+        f = seccion(ws, f, 7, dia);
         const filas = d.bitacora.filter(x => x.fecha === dia);
         f = tabla(
           ws,
@@ -335,7 +337,8 @@
             { h: "Bloque", k: "bloque", b: true },
             { h: "Total bloque", k: o => (o.primero ? o.totBloque : null), f: F_TM },
             { h: "Transporte", k: "t" },
-            { h: "Unidades", k: "n", f: F_ENT },
+            { h: "Unidades activas", k: "u", f: F_ENT },
+            { h: "Viajes", k: "n", f: F_ENT },
             { h: "TM", k: "tm", f: F_TM },
             { h: "Placas (hora)", k: "placas", wrap: true },
           ],
@@ -362,7 +365,8 @@
           {
             h: "Estado",
             k: "est",
-            color: o => (o.est === "En circuito" ? VERDE : o.est === "Sin cerrar peso" ? NARANJA : GRIS),
+            color: o =>
+              o.est === "En circuito" || o.est === "Terminó" ? VERDE : o.est === "Sin cerrar peso" ? NARANJA : GRIS,
           },
           { h: "Viajes", k: "viajes", f: F_ENT },
           { h: "TM", k: "tm", f: F_TM },
@@ -377,6 +381,39 @@
         ws.autoFilter = { from: { row: h0, column: 1 }, to: { row: h0 + d.unidades.length, column: 9 } };
     }
 
+    // ---------- Salidas y regresos (más de 4 h sin aparecer en el arrastre) ----------
+    if (d.salidas) {
+      const ws = wb.addWorksheet("Salidas y regresos", { properties: { tabColor: { argb: ROJO } } });
+      anchos(ws, [10, 22, 9, 13, 30, 14, 18, 18, 14, 14]);
+      let f = encabezado(
+        ws,
+        10,
+        "Salidas y regresos",
+        "Unidades que pasaron más de 4 h sin aparecer en el arrastre: cuándo salieron y si regresaron"
+      );
+      const h0 = f;
+      f = tabla(
+        ws,
+        f,
+        [
+          { h: "Día", k: "dia", b: true },
+          { h: "Transporte", k: "t" },
+          { h: "Núm.", k: o => (o.n ? "#" + o.n : ""), al: "center", color: () => AZUL, b: true },
+          { h: "Placa", k: "placa", b: true },
+          { h: "Piloto", k: "piloto" },
+          { h: "Viajes hasta salir", k: "viajes", f: F_ENT },
+          { h: "Salió (última carga)", k: "salio", f: F_FH },
+          { h: "Regresó", k: "volvio", f: F_FH },
+          { h: "Estado", k: "estado", b: true, color: o => (o.volvio ? VERDE : ROJO) },
+          { h: "Tiempo fuera", k: "fuera" },
+        ],
+        d.salidas,
+        null,
+        { vacio: "Ninguna unidad se salió de la operación por más de 4 h." }
+      );
+      ws.views = [{ state: "frozen", ySplit: h0, showGridLines: false }];
+    }
+
     // ---------- Demoras y tiempos ----------
     if (d.cierre) {
       const c = d.cierre,
@@ -386,7 +423,7 @@
         ws,
         5,
         "Demoras y tiempos",
-        `Horas operadas: ${c.operadas} h · Tiempo no operado: ${c.parado} h · Ritmo: ${c.tmh} TM por hora operada`
+        `Horas operadas: ${c.operadasTxt || c.operadas + " h"} · Tiempo no operado: ${c.paradoTxt || c.parado + " h"} · Ritmo: ${c.tmh} TM por hora operada`
       );
       const h0 = f;
       f = tabla(

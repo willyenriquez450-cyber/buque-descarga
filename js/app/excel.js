@@ -148,7 +148,11 @@ async function exportar() {
   }; // Excel guarda la hora local tal cual
   const U = unidades(),
     ahora = Date.now();
-  const etiqueta = { c: "En circuito", d: "Sin cerrar peso", f: "Sin salidas" };
+  // Mismas cuentas que la pantalla: si ya terminó, la duración va del inicio de la operación al último camión
+  const acabo = !!T.asig && T.rest <= 0 && !!T.ultima,
+    i0 = acabo ? inicioOp() : null,
+    durOp = acabo && i0 && T.ultima > i0 ? (T.ultima - i0) / 3600e3 : 0;
+  const etiqueta = { c: acabo ? "Terminó" : "En circuito", d: "Sin cerrar peso", f: "Sin salidas" };
   const porT = {};
   for (const v of sal) {
     const k = v.transporte || "Sin transporte";
@@ -212,6 +216,7 @@ async function exportar() {
             primero: idx === 0,
             totBloque: tb,
             t,
+            u: new Set(l.map(v => norm(v.placa) || norm(v.piloto))).size,
             n: l.length,
             tm: r2(l.reduce((a, v) => a + v.tm, 0)),
             placas: l
@@ -291,9 +296,9 @@ async function exportar() {
     productos: S.productos.map(p => ({ nombre: p.nombre, color: p.color })),
     avance: T.pct || 0,
     k: {
-      total: T.asig,
-      desc: T.desc,
-      rest: T.rest,
+      total: r2(T.asig),
+      desc: r2(T.desc),
+      rest: r2(T.rest),
       viajes: T.desp,
       circ: T.circ,
       ritmo: Math.round(T.ritmo || 0),
@@ -310,6 +315,14 @@ async function exportar() {
         : "",
       horas: T.horas,
       ultimo: T.ultima ? diaHora(T.ultima) : "",
+      acabo,
+      durTxt: durOp
+        ? `${dur(T.ultima - i0)} de descarga (desde ${diaHora(i0)})`
+        : T.horas > 0
+          ? `${nf1.format(T.horas)} h de operación`
+          : "",
+      ritmoTot: Math.round(durOp > 0.25 ? T.desc / durOp : T.ritmo || 0),
+      ultCamion: T.ultima ? hm(T.ultima) : "",
     },
     transportes,
     bodegas: bodegas()
@@ -348,9 +361,29 @@ async function exportar() {
     })),
     buqueFilas: filasB.map(([campo, valor]) => ({ campo, valor })),
     // Cierre: tiempos y demoras (mismas cuentas de Indicadores)
+    salidas: (() => {
+      const { ev } = salidasPorDia();
+      return ev
+        .slice()
+        .sort((a, c) => a.salio - c.salio)
+        .map(e => ({
+          dia: diaCorto(gt(e.salio).dia),
+          t: e.u.tr,
+          n: numUnidad(e.u.placa) || null,
+          placa: e.u.placa,
+          piloto: e.u.piloto,
+          viajes: e.n,
+          salio: xd(e.salio),
+          volvio: e.volvio ? xd(e.volvio) : null,
+          estado: e.volvio ? "Regresó" : "No regresó",
+          fuera: e.volvio ? dur(e.volvio - e.salio) : "",
+        }));
+    })(),
     cierre: (() => {
       const E = datosEjecutivo();
       return {
+        operadasTxt: dur(E.operadas),
+        paradoTxt: dur(E.parado),
         operadas: r2(E.operadas / 3600e3),
         parado: r2(E.parado / 3600e3),
         tmh: r2(E.tmh),
