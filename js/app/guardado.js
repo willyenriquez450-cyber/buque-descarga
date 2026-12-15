@@ -35,6 +35,27 @@ const ghTok = () => {
     return "";
   }
 };
+// Llave que llega por el código QR de otro equipo (link con #llave=…): se guarda aquí y se borra del link
+(() => {
+  const m = location.hash.match(/(^#|&)llave=([^&]+)/);
+  if (!m) return;
+  let v = "";
+  try {
+    v = decodeURIComponent(m[2]).trim();
+  } catch (e) {}
+  const resto = location.hash.replace(m[0], m[1] === "#" ? "#" : "").replace(/^#&/, "#");
+  history.replaceState(null, "", location.pathname + location.search + (resto === "#" ? "" : resto));
+  if (!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(v)) {
+    setTimeout(() => toast("El código no trae una llave válida."), 800);
+    return;
+  }
+  try {
+    localStorage.setItem("tagsa-gh-token", v);
+    // Este equipo empieza con lo compartido, para no publicar encima una copia vieja que tenía guardada
+    localStorage.removeItem(CLAVE);
+  } catch (e) {}
+  setTimeout(() => toast("Llave guardada en este equipo. Compartir encendido."), 800);
+})();
 const b64 = str => {
   const by = new TextEncoder().encode(str);
   let bin = "";
@@ -113,6 +134,45 @@ $("#ghOff").onclick = () => {
   toast("Compartir apagado en este equipo.");
   marcaComp();
 };
+// Pasar la llave a otro equipo (iPhone o compu) con un código QR, sin escribirla
+let qrLib;
+const cargarQR = () =>
+  qrLib ||
+  (qrLib = new Promise((ok, mal) => {
+    const s = document.createElement("script");
+    s.src = "js/qrcode.js?v=" + (document.querySelector('meta[name="version"]')?.content || "");
+    s.onload = () => ok(window.qrcode);
+    s.onerror = () => {
+      qrLib = null;
+      mal();
+    };
+    document.head.appendChild(s);
+  }));
+const ocultarQR = () => {
+  $("#ghQRc").hidden = true;
+  $("#ghQRc .qr").innerHTML = "";
+  $("#ghQR").textContent = "Pasar la llave a otro equipo";
+};
+$("#ghQR").onclick = async () => {
+  const tok = ghTok();
+  if (!tok) {
+    toast("Primero enciende Compartir con tu llave en este equipo.");
+    return;
+  }
+  if (!$("#ghQRc").hidden) return ocultarQR();
+  try {
+    const qrcode = await cargarQR();
+    const q = qrcode(0, "M");
+    q.addData(location.origin + location.pathname + "#llave=" + encodeURIComponent(tok));
+    q.make();
+    $("#ghQRc .qr").innerHTML = q.createSvgTag(5, 4);
+    $("#ghQRc").hidden = false;
+    $("#ghQR").textContent = "Ocultar código";
+  } catch (e) {
+    toast("No se pudo mostrar el código. Revisa el internet.");
+  }
+};
+$("#dlgComp").addEventListener("close", ocultarQR);
 $("#comp").onclick = () => {
   const d = $("#dlgComp");
   if (d.showModal) d.showModal();
@@ -123,6 +183,8 @@ const marcaComp = () => {
   $("#comp").classList.toggle("on", !!ghTok());
   // Con la llave puesta, el botón dice que ya comparte solo
   $("#comp").textContent = ghTok() ? "✓ Compartiendo" : "Compartir";
+  $("#ghQR").hidden = !ghTok();
+  if (!ghTok()) ocultarQR();
 };
 if (ghTok()) {
   $("#ghTok").placeholder = "Llave guardada en este equipo";

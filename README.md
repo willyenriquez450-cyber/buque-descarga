@@ -73,6 +73,7 @@ buque-descarga/
 │   │   ├── excel.js        Importar y exportar Excel
 │   │   └── inicio.js       Arranque: cargar datos, en vivo cada 8 s, versión nueva
 │   ├── barco.js            Dibujo SVG del buque, bodegas, grúas y mar
+│   ├── qrcode.js           Librería de códigos QR (Kazuhiko Arase, MIT) para pasar la llave
 │   └── reporte.js          Reporte de Excel con diseño TAGSA
 ├── img/
 │   ├── logo-tagsa.png
@@ -151,6 +152,8 @@ En `plantillas/` hay plantillas de cada uno. El reporte exportado trae hojas de 
 4. Todos los que tienen abierto el link (2, 3 o 10 equipos) ven los cambios **en vivo, en unos 10 segundos**, sin recargar.
    La página consulta `data/estado.json` directo en GitHub cada 8 s; si no cambió, GitHub contesta 304 y no gasta consultas.
    Si GitHub no responde, usa la copia de GitHub Pages.
+
+Para usar la misma llave en otro equipo (por ejemplo el iPhone) sin escribirla: en **Compartir**, toca **Pasar la llave a otro equipo** y escanea el código QR con la cámara del otro equipo. La llave se guarda sola en ese equipo, que empieza con los datos compartidos.
 
 La llave se guarda solo en el navegador de ese equipo y nunca va dentro del código.
 

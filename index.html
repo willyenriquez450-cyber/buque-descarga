@@ -231,6 +231,8 @@
       <div class="head"><h2>Compartir con todos</h2><small class="note" id="ghEst">Apagado</small></div>
       <p class="note" style="margin-top:0">Cuando lo enciendes, cada cambio que hagas (pegar el arrastre, pilotos, buque) se publica solo y todos los que abran el link ven lo mismo. Ellos solo miran; lo que cambien en su equipo no se comparte. La llave se guarda solo en este equipo.</p>
       <div class="ghrow"><input id="ghTok" type="password" autocomplete="off" placeholder="Pega aquí tu llave de GitHub (github_pat_…)" aria-label="Llave de GitHub"><button class="pri" id="ghOn">Encender</button><button id="ghOff">Apagar en este equipo</button></div>
+      <div class="ghqr"><button type="button" id="ghQR" hidden>Pasar la llave a otro equipo</button>
+        <div id="ghQRc" hidden><div class="qr"></div><p class="note">Escanéalo con la cámara del iPhone (o de otra compu) y abre el link: la llave se guarda sola en ese equipo y queda compartiendo. No le muestres este código a nadie más: quien lo escanee puede cambiar los datos del tablero.</p></div></div>
       <details style="margin-top:10px"><summary>Cómo sacar la llave (una sola vez)</summary><ol class="note" style="margin:6px 0 0 18px;padding:0">
         <li>Entra a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a>.</li>
         <li>Nombre: “Tablero buque”. Vencimiento: el que quieras (ej. 1 año).</li>

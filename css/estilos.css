@@ -6513,3 +6513,23 @@ button.slc.si {
   color: #ef6b6b;
   font-weight: 600;
 }
+
+/* Código QR para pasar la llave de Compartir a otro equipo */
+.ghqr {
+  margin-top: 10px;
+}
+#ghQRc {
+  margin-top: 10px;
+}
+#ghQR[hidden],
+#ghQRc[hidden] {
+  display: none !important;
+}
+#ghQRc .qr svg {
+  display: block;
+  width: 220px;
+  max-width: 100%;
+  height: auto;
+  background: #fff;
+  border-radius: 8px;
+}
