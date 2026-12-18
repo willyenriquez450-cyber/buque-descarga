@@ -575,18 +575,20 @@ $("#histL").addEventListener("click", e => {
   } else if (bt.dataset.ha === "ver" && h.datos) {
     if (
       S.viajes.length &&
-      !confirm("El buque actual también se va a guardar en el historial antes de abrir este. ¿Seguimos?")
+      !confirm(
+        "Este buque se abre junto al buque actual (los dos quedan en descarga y cambiás entre ellos arriba). ¿Seguimos?"
+      )
     )
       return;
     foto();
     const resto = S.historial.filter(x => x !== h);
-    if (S.viajes.length) {
-      const datos = JSON.parse(JSON.stringify(S));
-      delete datos.historial;
-      resto.unshift({ id: uid(), cerrado: Date.now(), region: REG.id, resumen: resumenActual(), datos });
-    }
-    S = JSON.parse(JSON.stringify(h.datos));
+    // El buque actual sigue activo junto al que se abre (si tiene viajes)
+    const otros = (S.otros || []).concat(S.viajes.length ? [soloBuque(S)] : []);
+    const viejo = S;
+    S = pasarComun(viejo, completarBuque(soloBuque(JSON.parse(JSON.stringify(h.datos)))));
+    S.otros = otros;
     S.historial = resto;
+    recordarSel(S.buque.id);
     fechaSel = null;
     bloqueSel = null;
     guardarLocal();
