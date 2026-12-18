@@ -95,6 +95,7 @@ estado("Guardado en este equipo");
     if (!valido(n) || (n.t || 0) <= ultimoCompartido || sinPublicar) return;
     ultimoCompartido = n.t || 0;
     S = n;
+    aplicarSeleccion();
     S.historial = S.historial || [];
     S.viajes = S.viajes || [];
     S.buque.capBodegas = S.buque.capBodegas || [];
@@ -128,6 +129,7 @@ estado("Guardado en este equipo");
       revisarVersion();
     }
   });
+  aplicarSeleccion(); // cada equipo sigue en el buque que tenía abierto
   if (pendiente && ghTok()) programarGuardado();
   S.historial = S.historial || [];
   S.viajes = S.viajes || [];

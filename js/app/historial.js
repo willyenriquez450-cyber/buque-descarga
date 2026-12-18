@@ -44,6 +44,23 @@ function resumenActual() {
 function cerrarBuque() {
   const R = resumenActual();
   if (!R.desc && !S.viajes.length) {
+    // Buque agregado sin descarga: con otros buques activos, se puede quitar sin guardarlo
+    if ((S.otros || []).length && confirm(`¿Quitar ${R.nombre} de los buques en descarga? No tiene viajes.`)) {
+      foto();
+      const viejo = S,
+        [sig, ...resto] = S.otros;
+      S = pasarComun(viejo, completarBuque(soloBuque(sig)));
+      S.otros = resto;
+      recordarSel(S.buque.id);
+      fechaSel = null;
+      bloqueSel = null;
+      aplicarArrastre();
+      guardarLocal();
+      render(true);
+      programarGuardado();
+      toast("Buque quitado");
+      return;
+    }
     toast("Este buque todavía no tiene descarga para guardar.");
     return;
   }
@@ -54,12 +71,29 @@ function cerrarBuque() {
   )
     return;
   foto();
-  const datos = JSON.parse(JSON.stringify(S));
-  delete datos.historial;
+  const datos = JSON.parse(JSON.stringify(soloBuque(S)));
   S.historial = [{ id: uid(), cerrado: Date.now(), region: REG.id, resumen: R, datos }].concat(
     (S.historial || []).filter(h => !h.ejemplo || S.muestra)
   );
+  // Con otros buques en descarga, el tablero pasa al siguiente buque activo
+  if ((S.otros || []).length) {
+    const viejo = S,
+      [sig, ...resto] = S.otros;
+    S = pasarComun(viejo, completarBuque(soloBuque(sig)));
+    S.otros = resto;
+    recordarSel(S.buque.id);
+    fechaSel = null;
+    bloqueSel = null;
+    aplicarArrastre();
+    guardarLocal();
+    render(true);
+    programarGuardado();
+    toast(`${R.nombre} guardado en el historial · ahora ves ${S.buque.nombre || "el otro buque"}`);
+    irTab("resumen");
+    return;
+  }
   S.buque = {
+    id: uid(),
     nombre: "",
     viaje: "",
     muelle: S.buque.muelle,

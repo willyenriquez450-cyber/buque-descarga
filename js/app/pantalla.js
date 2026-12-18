@@ -3,6 +3,7 @@
    Se carga en el orden de index.html; todos comparten el mismo alcance global. */
 // ---------- Pintar pantalla ----------
 function render(todo = true) {
+  renderBuques();
   const T = totales(),
     b = S.buque;
   $("#ttl").textContent = b.nombre || "Descarga de buque";

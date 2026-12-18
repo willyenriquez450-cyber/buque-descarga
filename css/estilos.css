@@ -6513,3 +6513,83 @@ button.slc.si {
   color: #ef6b6b;
   font-weight: 600;
 }
+/* Selector de buques (solo con 2 o más buques en descarga) */
+.bqs {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  margin-top: 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.bqs[hidden] {
+  display: none;
+}
+.bqsl {
+  align-self: center;
+  flex: none;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--mut);
+  margin-right: 4px;
+}
+button.bq {
+  position: relative;
+  flex: 0 0 auto;
+  display: grid;
+  gap: 1px;
+  min-width: 190px;
+  text-align: left;
+  padding: 9px 14px 12px;
+  border-radius: 14px !important;
+  overflow: hidden;
+  cursor: pointer;
+  font-weight: 400;
+}
+.bq b {
+  font:
+    700 16px "Barlow Condensed",
+    sans-serif;
+  letter-spacing: 0.3px;
+}
+.bq small {
+  font-size: 12px;
+  color: var(--mut);
+}
+.bq i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background:
+    linear-gradient(90deg, #e5842f, #f5b15e) left / var(--w) 100% no-repeat,
+    rgba(127, 140, 160, 0.2);
+}
+.bq.listo i {
+  background:
+    linear-gradient(90deg, #12a46f, #34d399) left / var(--w) 100% no-repeat,
+    rgba(127, 140, 160, 0.2);
+}
+button.bq.on {
+  background: #fff !important;
+  border-color: #fff !important;
+  color: #0b1d33 !important;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.25);
+}
+button.bq.on small {
+  color: #5b6b7b;
+}
+@media (max-width: 700px) {
+  .bqs {
+    padding-inline: 8px;
+  }
+  .bqsl {
+    display: none;
+  }
+  button.bq {
+    min-width: 150px;
+  }
+}
