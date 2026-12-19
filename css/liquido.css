@@ -1,0 +1,121 @@
+/* =========================================================
+   liquido.css · Estilo "Liquid Glass" (vidrio líquido, como iPhone)
+   Va encima del tema Cristal. Para quitarlo: borrar el <link> de este archivo en index.html.
+   ========================================================= */
+html.cristal body[data-tab] {
+  --lg-fill: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0.06) 38%,
+    rgba(255, 255, 255, 0.03) 62%,
+    rgba(255, 255, 255, 0.09) 100%
+  );
+  --lg-rim:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -1px 0 rgba(255, 255, 255, 0.12),
+    inset 1px 0 0 rgba(255, 255, 255, 0.18), inset -1px 0 0 rgba(255, 255, 255, 0.1);
+  --lg-sombra: 0 20px 44px rgba(0, 10, 25, 0.35), 0 2px 6px rgba(0, 10, 25, 0.18);
+  --lg-blur: blur(28px) saturate(1.9) brightness(1.06);
+}
+/* Paneles grandes: vidrio claro con borde que brilla */
+html.cristal body[data-tab] :is(.tabs, .card, .gcard, .fija, .arrbar, #menuActs),
+html.cristal body[data-tab] .duo > .stats > .wrap {
+  background: var(--lg-fill), rgba(8, 28, 52, 0.34) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  -webkit-backdrop-filter: var(--lg-blur) !important;
+  backdrop-filter: var(--lg-blur) !important;
+  box-shadow: var(--lg-rim), var(--lg-sombra) !important;
+}
+html.cristal body[data-tab] .hero {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03)) !important;
+  -webkit-backdrop-filter: var(--lg-blur) !important;
+  backdrop-filter: var(--lg-blur) !important;
+  box-shadow:
+    inset 0 -1px 0 rgba(255, 255, 255, 0.25),
+    var(--lg-sombra) !important;
+  border: 0 !important;
+}
+html.cristal body[data-tab] :is(.card, .gcard) {
+  border-radius: 28px !important;
+}
+/* Cel: la tarjeta del barco y el avance, de vidrio */
+html.cristal body[data-tab] .duo.duom {
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: var(--lg-rim), var(--lg-sombra);
+  border-radius: 28px;
+}
+html.cristal body[data-tab] .duo.duom > .stats > .wrap {
+  border: 0 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
+  border-radius: 0 !important;
+}
+html.cristal body[data-tab] .duo > .fig {
+  box-shadow: var(--lg-rim), var(--lg-sombra);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+/* Cuadritos (KPI, alertas, chips): gotas de vidrio */
+html.cristal body[data-tab] :is(.kpi, .duo .stats .kpi, .mo, .al li, .upd, .tst span, .utc, .vu, .slc, .pc) {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+    0 6px 16px rgba(0, 10, 25, 0.18) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(1.6);
+  backdrop-filter: blur(14px) saturate(1.6);
+}
+/* Pestañas: barra flotante y la escogida es una burbuja de vidrio brillante */
+html.cristal body[data-tab] .tabs {
+  border-radius: 30px !important;
+}
+html.cristal body[data-tab] .tab[aria-selected="true"] {
+  background:
+    radial-gradient(120% 90% at 30% 0%, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.72) 60%),
+    rgba(255, 255, 255, 0.8) !important;
+  box-shadow:
+    inset 0 1px 0 #fff,
+    inset 0 -2px 6px rgba(120, 160, 210, 0.35),
+    0 8px 20px rgba(0, 10, 25, 0.28) !important;
+  border-radius: 22px !important;
+}
+/* Botones: cápsulas de vidrio */
+html.cristal body[data-tab] :is(button, .btn):not(.tab):not(.pri):not(.utc):not(.vu):not(.slc):not(.pc) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.07)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.26) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 4px 12px rgba(0, 10, 25, 0.2);
+  -webkit-backdrop-filter: blur(16px) saturate(1.7);
+  backdrop-filter: blur(16px) saturate(1.7);
+}
+html.cristal body[data-tab] :is(button, .btn).pri {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 6px 16px rgba(229, 132, 47, 0.35) !important;
+}
+/* Campos de texto */
+html.cristal body[data-tab] :is(input, select, textarea) {
+  background: rgba(255, 255, 255, 0.1) !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  box-shadow: inset 0 1px 2px rgba(0, 10, 25, 0.25);
+  border-radius: 14px;
+}
+/* Barras de avance con brillo líquido */
+html.cristal body[data-tab] .track {
+  background: rgba(255, 255, 255, 0.1) !important;
+  box-shadow: inset 0 1px 2px rgba(0, 10, 25, 0.35);
+}
+html.cristal body[data-tab] .track i {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+/* Si el teléfono pide menos transparencia, se queda sólido */
+@media (prefers-reduced-transparency: reduce) {
+  html.cristal body[data-tab] :is(.tabs, .card, .gcard, .fija, .arrbar, #menuActs),
+  html.cristal body[data-tab] .duo > .stats > .wrap {
+    background: rgba(10, 32, 58, 0.92) !important;
+  }
+}
+/* Letras más claras para que se lean sobre el vidrio */
+html.cristal body[data-tab] .duo .stats .kpi span,
+html.cristal body[data-tab] .stats .prog p {
+  color: #d6e6f7 !important;
+}
