@@ -388,3 +388,15 @@ html .duo.duom .stats .kpi span {
 html .duo.duom .stats .kpi .spark {
   display: none;
 }
+/* Por transporte: unidades en circuito */
+.rt .tcir {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  color: #6ee7a8;
+  font-weight: 700;
+}
+.rt .tcir b {
+  font-size: 22px;
+  color: #fff;
+}
