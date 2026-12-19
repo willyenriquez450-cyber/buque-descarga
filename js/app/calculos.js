@@ -144,6 +144,10 @@ function totales() {
       desde = Math.max(ahora - 3 * 3600e3, primero),
       horasV = Math.max(0.5, (ahora - desde) / 3600e3),
       tm3 = sal.filter(v => v.hora >= desde && v.hora <= ahora).reduce((a, v) => a + v.tm, 0);
+    // Ritmo de la última hora (lo que se ve en el resumen)
+    const desde1 = Math.max(ahora - 3600e3, primero),
+      tm1 = sal.filter(v => v.hora >= desde1 && v.hora <= ahora).reduce((a, v) => a + v.tm, 0);
+    T.ritmo1 = tm1 / Math.max(0.5, (ahora - desde1) / 3600e3);
     if (tm3) {
       T.ritmo = tm3 / horasV;
       T.ritmo3 = true;

@@ -143,12 +143,10 @@ function render(todo = true) {
     acabo ? [nf.format(T.circ), "Unidades activas"] : [nf.format(T.circ), "Unidades en circuito"],
     acabo && durOp > 0.25
       ? [nf.format(T.desc / durOp) + " TM/h", "Ritmo total"]
-      : (() => {
-          // Ritmo por hora: lo descargado entre las horas desde que empezó la operación
-          const ini = inicioOp(),
-            h = ini ? (Date.now() - ini) / 3600e3 : 0;
-          return [h > 0.25 && T.desc > 0 ? nf.format(T.desc / h) + " TM/h" : "—", "Ritmo por hora"];
-        })(),
+      : [
+          T.ritmo1 ? nf.format(T.ritmo1) + " TM/h" : T.ritmo ? nf.format(T.ritmo) + " TM/h" : "—",
+          T.ritmo1 ? "Ritmo última hora" : "Ritmo promedio",
+        ],
     [T.desp ? nf2.format(T.desc / T.desp) + " TM" : "—", "Promedio / viaje"],
     acabo
       ? [
