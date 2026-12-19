@@ -173,6 +173,22 @@ $("#ufecha").addEventListener("change", e => {
   if (sal.length) bloqueSel = (new Date(Math.max(...sal.map(v => v.hora))).getHours() / 4) | 0;
   render(false);
 });
+// Hora fin = atraque + horas de operación (como sale en Portuaria Quetzal)
+const metaDeAtraque = () => {
+  const a = S.buque.atraque ? new Date(S.buque.atraque) : null,
+    h = num(S.buque.horasOp);
+  if (a && !isNaN(a) && h > 0) S.buque.meta = fechaLocal(new Date(a.getTime() + h * 3600e3));
+};
+$("#atraque").addEventListener("change", e => {
+  S.buque.atraque = e.target.value;
+  metaDeAtraque();
+  cambio(false, true);
+});
+$("#horasOp").addEventListener("change", e => {
+  S.buque.horasOp = num(e.target.value) || "";
+  metaDeAtraque();
+  cambio(false, true);
+});
 $("#meta").addEventListener("change", e => {
   S.buque.meta = e.target.value;
   cambio(false, true);
@@ -390,27 +406,21 @@ try {
 } catch (e) {}
 setTimeout(() => $("#intro")?.remove(), 2300);
 
-// ---------- Compu: el barco y el avance juntos al abrir ----------
-// En pantallas anchas, la banda del avance se pone a la par del barco (sin bajar).
-// En cel y pantallas angostas queda como siempre: barco, pestañas y avance.
+// ---------- El barco y el avance juntos al abrir ----------
+// En compu, la banda del avance va a la par del barco (sin bajar).
+// En cel va debajo del barco, en la misma tarjeta, para ver todo junto.
 (() => {
   const fig = $("#fig"),
     st = $("section.stats"),
-    casa = $("#noComp").parentNode,
     duo = document.createElement("div"),
     mq = matchMedia("(min-width: 1180px)");
   duo.className = "duo";
   const ubicar = () => {
-    if (mq.matches) {
-      if (fig.parentNode !== duo) {
-        fig.before(duo);
-        duo.append(fig, st);
-      }
-    } else if (fig.parentNode === duo) {
-      duo.before(fig);
-      casa.before(st);
-      duo.remove();
+    if (fig.parentNode !== duo) {
+      fig.before(duo);
+      duo.append(fig, st);
     }
+    duo.classList.toggle("duom", !mq.matches);
     dibujar();
   };
   ubicar();

@@ -230,6 +230,11 @@ function renderGerente(T) {
   // Meta
   const mi = $("#meta");
   if (document.activeElement !== mi) mi.value = S.buque.meta || "";
+  for (const [id, k] of [
+    ["#atraque", "atraque"],
+    ["#horasOp", "horasOp"],
+  ])
+    if (document.activeElement !== $(id)) $(id).value = S.buque[k] || "";
   // Viajes que faltan = TM que quedan ÷ TM promedio por viaje (de tus listados), redondeado hacia arriba
   const tmProm = sal.length ? sal.reduce((a, v) => a + v.tm, 0) / sal.length : 0;
   const viajesFaltan =

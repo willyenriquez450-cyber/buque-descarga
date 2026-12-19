@@ -310,3 +310,81 @@ html.cristal body[data-tab] button.vu {
   background: rgba(255, 255, 255, 0.05);
   border-color: rgba(255, 255, 255, 0.1);
 }
+
+/* Cel: barco y avance en una sola tarjeta (eventos.js pone .duom) */
+body[data-tab]:not([data-tab="resumen"]) .duo {
+  display: none;
+}
+html .duo.duom {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: auto;
+  max-width: none;
+  margin: 0 clamp(8px, 2vw, 24px) clamp(8px, 1.5vw, 16px);
+  border-radius: 22px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.3);
+}
+html .duo.duom > .fig {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  min-height: 0;
+  height: clamp(170px, 46vw, 300px);
+}
+html .duo.duom > .stats {
+  display: block;
+  margin: 0;
+  padding: 0;
+}
+html .duo.duom > .stats > .wrap {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 14px 14px 12px;
+}
+html .duo.duom .stats .prog {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 12px;
+  align-items: center;
+}
+html .duo.duom .stats .silo {
+  display: none;
+}
+html .duo.duom .stats .pct {
+  font-size: 40px;
+  line-height: 1;
+}
+html .duo.duom .stats .pmarks {
+  display: none;
+}
+html .duo.duom .stats .prog p {
+  font-size: 12px;
+  margin: 6px 0 0;
+  line-height: 1.35;
+}
+html .duo.duom .stats .kpis {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+  margin-top: 12px;
+}
+html .duo.duom .stats .kpi {
+  padding: 9px 9px 8px;
+  border-radius: 12px !important;
+  min-width: 0;
+}
+html .duo.duom .stats .kpi b {
+  font-size: 17px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+html .duo.duom .stats .kpi span {
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+}
+html .duo.duom .stats .kpi .spark {
+  display: none;
+}
