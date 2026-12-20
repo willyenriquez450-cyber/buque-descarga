@@ -83,7 +83,9 @@ function renderSalidas() {
 }
 
 // Gráfica: cuántas unidades había en circuito cada hora (salieron en las 4 h antes del cierre de esa hora).
-// Así se ve a qué hora fueron bajando las unidades.
+// Así se ve a qué hora fueron bajando las unidades. Al tocar una barra se ve cuántas había por transporte.
+let ucSelH = null; // hora (ms) de la barra tocada; si no hay, se muestra la última
+
 function renderCurvaUnidades() {
   const box = $("#ucHora");
   if (!box) return;
@@ -98,30 +100,66 @@ function renderCurvaUnidades() {
     horas = [];
   for (let h = h0; h <= fin && horas.length < 72; h += HORA) {
     const corte = Math.min(h + HORA, fin + 1),
-      us = new Set(
-        sal.filter(v => v.hora < corte && v.hora >= corte - 4 * HORA).map(v => norm(v.placa) || norm(v.piloto))
-      );
-    horas.push({ h, n: us.size });
+      us = new Map(); // unidad -> transporte
+    for (const v of sal)
+      if (v.hora < corte && v.hora >= corte - 4 * HORA)
+        us.set(norm(v.placa) || norm(v.piloto), String(v.transporte || "—").trim());
+    const porT = {};
+    for (const t of us.values()) porT[t] = (porT[t] || 0) + 1;
+    horas.push({ h, n: us.size, porT });
   }
   const mx = Math.max(1, ...horas.map(x => x.n)),
     pico = horas.reduce((a, x) => (x.n > a.n ? x : a), horas[0]),
     ult = horas[horas.length - 1],
     cada = horas.length > 14 ? Math.ceil(horas.length / 10) : 1;
+  let si = horas.findIndex(x => x.h === ucSelH);
+  if (si < 0) si = horas.length - 1;
+  const sel = horas[si],
+    ant = si ? horas[si - 1] : null;
   const varTxt =
     ult.n < pico.n
       ? `bajaron ${nf.format(pico.n - ult.n)} desde el pico de ${nf.format(pico.n)} (${pad(gt(pico.h).h)}:00)`
       : `en el pico del día`;
+  // Detalle por transporte de la hora elegida, con cuánto cambió contra la hora anterior
+  const ts = [...new Set([...Object.keys(sel.porT), ...Object.keys(ant ? ant.porT : {})])]
+    .map(t => ({ t, n: sel.porT[t] || 0, d: ant ? (sel.porT[t] || 0) - (ant.porT[t] || 0) : 0 }))
+    .sort((a, b) => b.n - a.n || a.d - b.d);
+  const mxT = Math.max(1, ...ts.map(o => o.n));
+  const rango = `${pad(gt(sel.h).h)}:00–${pad((gt(sel.h).h + 1) % 24)}:00`;
+  const detalle =
+    `<div class="ucdet"><div class="ucdh"><b>${esc(rango)}</b><span>${nf.format(sel.n)} ${sel.n === 1 ? "unidad" : "unidades"}${
+      ant && sel.n !== ant.n ? ` · ${sel.n < ant.n ? "bajaron" : "subieron"} ${Math.abs(sel.n - ant.n)}` : ""
+    }</span></div>` +
+    ts
+      .map(
+        o =>
+          `<div class="uct${o.n ? "" : " cero"}"><span class="sw" style="background:${colorTrans(o.t)}"></span><b>${esc(
+            titulo(o.t) || "Sin transporte"
+          )}</b><i><s style="width:${(o.n / mxT) * 100}%;background:${colorTrans(o.t)}"></s></i><em>${nf.format(o.n)}</em>${
+            o.d ? `<small class="${o.d < 0 ? "mal" : "ok"}">${o.d > 0 ? "+" : "−"}${Math.abs(o.d)}</small>` : `<small></small>`
+          }</div>`
+      )
+      .join("") +
+    `</div>`;
   box.innerHTML =
     `<p class="ucres"><b>${nf.format(ult.n)}</b> ahora · ${esc(varTxt)}</p>` +
     `<div class="ucbars" style="--n:${horas.length}">${horas
       .map((x, i) => {
         const prev = i ? horas[i - 1].n : x.n,
           baja = x.n < prev;
-        return `<div class="ucb${baja ? " baja" : ""}" title="${esc(`${pad(gt(x.h).h)}:00–${pad((gt(x.h).h + 1) % 24)}:00 · ${x.n} unidades${baja ? ` · bajaron ${prev - x.n}` : ""}`)}"><em>${x.n}</em><i style="height:${(x.n / mx) * 100}%"></i><span>${i % cada ? "" : pad(gt(x.h).h) + ":00"}</span></div>`;
+        return `<button type="button" class="ucb${baja ? " baja" : ""}${i === si ? " on" : ""}" data-h="${x.h}" aria-pressed="${i === si}" title="${esc(`${pad(gt(x.h).h)}:00–${pad((gt(x.h).h + 1) % 24)}:00 · ${x.n} unidades${baja ? ` · bajaron ${prev - x.n}` : ""}`)}"><em>${x.n}</em><i style="height:${(x.n / mx) * 100}%"></i><span>${i % cada ? "" : pad(gt(x.h).h) + ":00"}</span></button>`;
       })
       .join("")}</div>` +
-    `<p class="note">Las barras rojas son las horas en que bajaron unidades.</p>`;
+    `<p class="note">Las barras rojas son las horas en que bajaron unidades. Tocá una barra para ver cuántas había por transporte.</p>` +
+    detalle;
 }
+
+$("#ucHora").addEventListener("click", e => {
+  const b = e.target.closest(".ucb[data-h]");
+  if (!b) return;
+  ucSelH = Number(b.dataset.h);
+  renderCurvaUnidades();
+});
 
 $("#salHist").addEventListener("click", e => {
   const d = e.target.closest("[data-d]");
