@@ -218,7 +218,7 @@ function renderEjecutivo() {
       <div><small>Duración</small><b>${esc(dur(E.ventana))}</b></div>`
           : `<div><small>Fin estimado</small><b>${T.eta ? esc(diaHora(T.eta)) : "—"}</b></div>
       <div><small>Hora meta</small><b>${meta ? esc(diaHora(meta)) : "—"}</b></div>
-      <div><small>Ritmo actual</small><b>${T.ritmo ? esc(nf.format(T.ritmo)) + " TM/h" : "—"}</b></div>
+      <div><small>${T.ritmo1H != null ? `Ritmo ${pad(gt(T.ritmo1H - HORA).h)}:00–${pad(gt(T.ritmo1H).h)}:00` : "Ritmo actual"}</small><b>${T.ritmo ? esc(nf.format(T.ritmo)) + " TM/h" : "—"}</b></div>
       <div><small>Ritmo necesario</small><b>${necesario ? esc(nf.format(necesario)) + " TM/h" : "—"}</b></div>`
       }
       <button type="button" class="exprint" data-cierre>Reporte de cierre (PDF)</button>
@@ -256,8 +256,10 @@ function renderEjecutivo() {
     }
     const top = Object.values(porU).sort((a, b) => b.tm - a.tm)[0];
     const h3 =
-        sal.filter(v => v.hora > E.fin - 3 * HORA).reduce((a, v) => a + v.tm, 0) /
-        Math.min(3, Math.max(0.5, E.ventana / HORA)),
+        T.ritmo1H != null
+          ? T.ritmo1
+          : sal.filter(v => v.hora > E.fin - 3 * HORA).reduce((a, v) => a + v.tm, 0) /
+            Math.min(3, Math.max(0.5, E.ventana / HORA)),
       gen = E.tmhBruto,
       sube = h3 >= gen;
     const tramo = [0, 0];
@@ -267,7 +269,7 @@ function renderEjecutivo() {
       [
         "Tendencia",
         `${sube ? "▲" : "▼"} ${nf.format(h3)} TM/h`,
-        `últimas 3 h contra ${nf.format(gen)} TM/h de promedio`,
+        `${T.ritmo1H != null ? `de ${pad(gt(T.ritmo1H - HORA).h)}:00 a ${pad(gt(T.ritmo1H).h)}:00` : "últimas 3 h"} contra ${nf.format(gen)} TM/h de promedio`,
         sube ? "ok" : "mal",
       ],
       ["Primera mitad / segunda", `${ntm.format(tramo[0])} / ${ntm.format(tramo[1])} TM`, "de la ventana de operación"],

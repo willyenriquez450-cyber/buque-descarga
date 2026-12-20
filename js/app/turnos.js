@@ -99,7 +99,10 @@ function textoWhatsApp() {
     L.push(`✅ *Descarga terminada* · último camión ${fechaWa(T.ultima)}`);
     if (d) L.push(`🕒 Duración: ${dur(d)} (desde ${fechaWa(i0)}) · Ritmo ${nf.format(T.desc / (d / HORA))} TM/h`);
   } else {
-    if (T.ritmo) L.push(`⚙️ Ritmo: ${nf.format(T.ritmo)} TM/h${T.ritmo3 ? " (últimas 3 h)" : ""}`);
+    if (T.ritmo)
+      L.push(
+        `⚙️ Ritmo: ${nf.format(T.ritmo)} TM/h${T.ritmo1H != null ? ` (${pad(gt(T.ritmo1H - HORA).h)}:00 a ${pad(gt(T.ritmo1H).h)}:00)` : T.ritmo3 ? " (últimas 3 h)" : ""}`
+      );
     if (T.eta) L.push(`🏁 Fin estimado: ${fechaWa(T.eta.getTime())}`);
     if (b.meta) L.push(`🎯 Hora meta: ${fechaWa(new Date(b.meta).getTime())}`);
   }

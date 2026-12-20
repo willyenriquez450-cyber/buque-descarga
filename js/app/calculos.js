@@ -162,6 +162,12 @@ function totales() {
       T.ritmo = T.desc / Math.max(0.5, (ahora - primero) / 3600e3);
       T.etaBase = ahora;
     }
+    // Un solo ritmo en toda la página: el de la última hora cerrada (Resumen, Indicadores, fin estimado, WhatsApp, Excel)
+    if (T.ritmo1H != null && T.ritmo1 > 0) {
+      T.ritmo = T.ritmo1;
+      T.ritmo3 = false;
+      T.etaBase = ahora;
+    }
   }
   // Fin = (hora del último arrastre) + TM que faltan / ritmo. Solo cambia cuando se pega un arrastre nuevo.
   if (T.ritmo && T.rest) {
