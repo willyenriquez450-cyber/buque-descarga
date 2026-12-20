@@ -2,6 +2,7 @@
 // Para los jefes: qué unidades se salieron de la operación (más de 4 h sin aparecer en el arrastre),
 // cuáles regresaron y a qué hora, y cuáles ya no volvieron. Se puede ver hoy, ayer o anteayer.
 let salDia = null,
+  salAbierto = false, // la lista va escondida; se abre con el botón
   salVerSi = false; // las que ya regresaron se esconden; se ven con el botón
 
 function salidasPorDia() {
@@ -63,21 +64,26 @@ function renderSalidas() {
       .join("")}</div></div>` +
     (delDia.length
       ? `<p class="slres"><span class="no"><b>${nNo}</b> no regresaron</span>${
-          nSi
+          nSi && salAbierto
             ? `<button type="button" class="slver" aria-expanded="${salVerSi}"><b>${nSi}</b> ${salVerSi ? "esconder las que regresaron" : "ver las que regresaron"}</button>`
-            : ""
+            : nSi
+              ? `<span class="si"><b>${nSi}</b> regresaron</span>`
+              : ""
         }</p>` +
-        (grupos.length
-          ? grupos
-              .map(
-                ([t, l]) =>
-                  `<div class="slg"><div class="slt"><span class="sw" style="background:${colorTrans(t)}"></span><b>${esc(titulo(t))}</b></div><div class="slcs">${l
-                    .sort((a, b) => a.salio - b.salio)
-                    .map(chip)
-                    .join("")}</div></div>`
-              )
-              .join("")
-          : `<p class="note">Todas las unidades que se salieron ya regresaron.</p>`)
+        (!salAbierto
+          ? ""
+          : grupos.length
+            ? grupos
+                .map(
+                  ([t, l]) =>
+                    `<div class="slg"><div class="slt"><span class="sw" style="background:${colorTrans(t)}"></span><b>${esc(titulo(t))}</b></div><div class="slcs">${l
+                      .sort((a, b) => a.salio - b.salio)
+                      .map(chip)
+                      .join("")}</div></div>`
+                )
+                .join("")
+            : `<p class="note">Todas las unidades que se salieron ya regresaron.</p>`) +
+        `<button type="button" class="slabre" aria-expanded="${salAbierto}">${salAbierto ? "Esconder la lista ▴" : "Ver la lista ▾"}</button>`
       : `<p class="note">Ese día ninguna unidad se salió de la operación por más de 4 h.</p>`);
   renderCurvaUnidades();
 }
@@ -136,7 +142,9 @@ function renderCurvaUnidades() {
           `<div class="uct${o.n ? "" : " cero"}"><span class="sw" style="background:${colorTrans(o.t)}"></span><b>${esc(
             titulo(o.t) || "Sin transporte"
           )}</b><i><s style="width:${(o.n / mxT) * 100}%;background:${colorTrans(o.t)}"></s></i><em>${nf.format(o.n)}</em>${
-            o.d ? `<small class="${o.d < 0 ? "mal" : "ok"}">${o.d > 0 ? "+" : "−"}${Math.abs(o.d)}</small>` : `<small></small>`
+            o.d
+              ? `<small class="${o.d < 0 ? "mal" : "ok"}">${o.d > 0 ? "+" : "−"}${Math.abs(o.d)}</small>`
+              : `<small></small>`
           }</div>`
       )
       .join("") +
@@ -165,6 +173,11 @@ $("#salHist").addEventListener("click", e => {
   const d = e.target.closest("[data-d]");
   if (d) {
     salDia = d.dataset.d;
+    renderSalidas();
+    return;
+  }
+  if (e.target.closest(".slabre")) {
+    salAbierto = !salAbierto;
     renderSalidas();
     return;
   }

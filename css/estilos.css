@@ -7058,3 +7058,9 @@ html.cristal body[data-tab] .hxt tfoot td {
 .fdia button.on {
   opacity: 0.55;
 }
+.slabre {
+  margin-top: 8px;
+  font-size: 13px;
+  padding: 6px 14px;
+  border-radius: 999px;
+}
