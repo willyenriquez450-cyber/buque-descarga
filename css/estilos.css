@@ -6609,3 +6609,79 @@ button.bq.on small {
   min-width: 0;
   width: 100%;
 }
+/* Descarga por hora: tabla hora por hora */
+.hxt {
+  margin-top: 14px;
+  max-height: 420px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.hxt table {
+  width: 100%;
+  min-width: 0 !important;
+  table-layout: auto;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.hxt th,
+.hxt td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+.hxt th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--panel);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mut);
+}
+.hxt .n {
+  width: 1%;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.hxt tr.cero td {
+  color: var(--mut);
+}
+.hxt tr.top td b {
+  color: var(--vino);
+}
+.hxt em {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--vino);
+  margin-left: 4px;
+}
+.hxt small {
+  color: var(--mut);
+}
+.hxt tfoot td {
+  position: sticky;
+  bottom: 0;
+  background: var(--panel);
+  font-weight: 700;
+  border-bottom: 0;
+}
+html.cristal body[data-tab] .hxt th,
+html.cristal body[data-tab] .hxt tfoot td {
+  background: #0d2742;
+}
+@media (max-width: 600px) {
+  .hxt table {
+    font-size: 13px;
+  }
+  .hxt th,
+  .hxt td {
+    padding: 8px 7px;
+  }
+  .hxt em {
+    display: block;
+    margin: 2px 0 0;
+  }
+}

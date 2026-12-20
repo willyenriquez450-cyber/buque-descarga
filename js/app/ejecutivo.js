@@ -322,7 +322,27 @@ function renderEjecutivo() {
           `<div class="exb${demEn(x.h) ? " dem" : ""}" data-tip="${esc(`<b>${esc(diaHora(x.h))}–${esc(hm(x.h + HORA))}</b><div class='tt'>${esc(ntm.format(x.tm))} TM · ${x.n} viaje${x.n === 1 ? "" : "s"}${demEn(x.h) ? " · con demora" : ""}</div>${detalle(x.vs)}`)}"><i style="height:${(x.tm / mxH) * 100}%"></i><span>${i % cada ? "" : esc(hm24(x.h))}</span></div>`
       )
       .join("") +
-    `</div><p class="exnota">TM por hora de tus listados${horas.some(x => demEn(x.h)) ? " · las horas rayadas tienen demora registrada" : ""}.</p>`;
+    `</div><p class="exnota">TM por hora de tus listados${horas.some(x => demEn(x.h)) ? " · las horas rayadas tienen demora registrada" : ""}.</p>` +
+    (() => {
+      // Tabla hora por hora (hora cerrada del reloj, sin saltarse ninguna): viajes, TM y acumulado
+      const variosDias = new Set(horas.map(x => gt(x.h).dia)).size > 1,
+        ultimo = Math.max(...sal.map(v => v.hora));
+      let acum = 0;
+      const filas = horas.map(x => ({ ...x, ac: (acum += x.tm) }));
+      return (
+        `<div class="hxt"><table><thead><tr><th>Hora</th><th class="n">Viajes</th><th class="n">TM</th><th class="n">Acumulado</th></tr></thead><tbody>` +
+        filas
+          .slice()
+          .reverse()
+          .map(x => {
+            const g = gt(x.h),
+              curso = x.h + HORA > ultimo;
+            return `<tr class="${x.n ? "" : "cero"}${x === mejor ? " top" : ""}"><td>${variosDias ? `<small>${esc(diaCorto(g.dia))}</small> ` : ""}${pad(g.h)}:00–${pad((g.h + 1) % 24)}:00${curso ? " <em>en curso</em>" : ""}</td><td class="n">${nf.format(x.n)}</td><td class="n"><b>${esc(ntm.format(x.tm))}</b></td><td class="n">${esc(ntm.format(x.ac))}</td></tr>`;
+          })
+          .join("") +
+        `</tbody><tfoot><tr><td>Total · ${nf.format(horas.length)} h</td><td class="n">${nf.format(sal.length)}</td><td class="n"><b>${esc(ntm.format(acum))}</b></td><td class="n"></td></tr></tfoot></table></div>`
+      );
+    })();
   // 3. Avance acumulado contra el total del buque
   let ac = 0;
   const pts = [[E.ini, 0, null]];
