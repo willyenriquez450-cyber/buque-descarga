@@ -398,5 +398,5 @@ html .duo.duom .stats .kpi .spark {
 }
 .rt .tcir b {
   font-size: 22px;
-  color: #fff;
+  color: var(--ink);
 }

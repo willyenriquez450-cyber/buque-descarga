@@ -1,0 +1,138 @@
+/* =========================================================
+   claro.css · Modo claro (blanco): que todo combine.
+   Las piezas que en Cristal son azul oscuro aquí son blancas con letras oscuras.
+   ========================================================= */
+html.claro {
+  --cl-card: #fff;
+  --cl-suave: #f4f7fb;
+  --cl-borde: #dfe7f1;
+  --cl-txt: #0b1d33;
+  --cl-mut: #5b6f87;
+  --cl-nar: #c4620f;
+  --cl-sombra: 0 14px 34px rgba(11, 29, 51, 0.1);
+}
+/* Cuadro del avance (a la par del barco y en el cel) */
+html.claro .duo > .stats > .wrap {
+  background: var(--cl-card) !important;
+  border: 1px solid var(--cl-borde) !important;
+  box-shadow: var(--cl-sombra) !important;
+  color: var(--cl-txt) !important;
+}
+html.claro .duo.duom {
+  border: 1px solid var(--cl-borde);
+  box-shadow: var(--cl-sombra);
+}
+html.claro .duo.duom > .stats > .wrap {
+  border: 0 !important;
+  border-top: 1px solid var(--cl-borde) !important;
+  box-shadow: none !important;
+}
+html.claro .duo .stats :is(h2, h3, strong, .big, #pgt b, .prog p b) {
+  color: var(--cl-txt) !important;
+}
+html.claro .duo .stats .prog p {
+  color: var(--cl-mut) !important;
+}
+html.claro .duo .stats .pct {
+  color: var(--cl-nar) !important;
+}
+html.claro .duo .stats .kpi {
+  background: var(--cl-suave) !important;
+  border: 1px solid var(--cl-borde) !important;
+}
+html.claro .duo .stats .kpi b {
+  color: var(--cl-txt) !important;
+}
+html.claro .duo .stats .kpi:first-child b {
+  color: var(--cl-nar) !important;
+}
+html.claro .duo .stats .kpi span {
+  color: var(--cl-mut) !important;
+}
+html.claro .duo .stats .track {
+  background: #e6edf5 !important;
+}
+html.claro .duo .stats .pchip {
+  background: #fff4ea;
+  border-color: #f1c79d;
+  color: var(--cl-txt);
+}
+/* Cifras de Unidades */
+html.claro .unums {
+  background: var(--cl-borde);
+  box-shadow: var(--cl-sombra);
+}
+html.claro .unums div {
+  background: var(--cl-card);
+  color: var(--cl-txt);
+}
+html.claro .unums b {
+  color: var(--cl-txt);
+}
+html.claro .unums div:first-child b,
+html.claro .unums .on b {
+  color: var(--cl-nar);
+}
+html.claro .unums span {
+  color: var(--cl-mut);
+}
+/* Encabezado de Indicadores */
+html.claro .exhero {
+  color: var(--cl-txt);
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgba(229, 132, 47, 0.12), transparent 55%),
+    linear-gradient(135deg, #fff 0%, #f4f8fc 100%);
+  border: 1px solid var(--cl-borde);
+  box-shadow: var(--cl-sombra);
+}
+html.claro .exhero :is(h2, b) {
+  color: var(--cl-txt);
+}
+html.claro .exhero :is(p, small, .exh-l p, .exh-r small, .exh-c small) {
+  color: var(--cl-mut);
+}
+html.claro .exh-tag {
+  color: var(--cl-nar);
+}
+html.claro .exp {
+  background: var(--cl-suave);
+  border-color: var(--cl-borde);
+  color: var(--cl-txt);
+}
+html.claro .exp.ok {
+  background: #e5f6ec;
+  border-color: #9fd8b5;
+  color: #166534;
+}
+html.claro .exp.mal {
+  background: #fdeceb;
+  border-color: #f2b2ac;
+  color: #b3261e;
+}
+html.claro .exh-c .bg {
+  stroke: #e6edf5;
+}
+html.claro .exh-r > div {
+  border-left-color: var(--cl-borde);
+}
+/* Por transporte: en circuito */
+html.claro .rt .tcir {
+  color: #15803d;
+}
+html.claro .duo .stats .pct small {
+  color: var(--cl-txt) !important;
+}
+html.claro .duo .stats .pchip b {
+  color: var(--cl-txt);
+}
+/* Silo en claro: lámina gris azulada */
+html.claro .duo .stats .silo {
+  background: linear-gradient(90deg, #dfe7f0, #f6f9fc 45%, #d5dfea);
+  border-color: #b9c7d8;
+}
+html.claro .duo .stats .silo span {
+  background: repeating-linear-gradient(180deg, transparent 0 21px, rgba(11, 29, 51, 0.12) 21px 22px);
+}
+html.claro .duo .stats .silo i {
+  box-shadow: none;
+}
