@@ -44,7 +44,10 @@ function renderGerente(T) {
         .join("")
     : `<div class="empty">Sube listados y arrastre para ver cómo va cada transporte.</div>`;
   // Alertas
-  for (const [t, o] of filas)
+  // Solo las alertas nuevas: unidades que se salieron después del arrastre anterior
+  const previo = (S.arrastre && S.arrastre.previo) || 0;
+  for (const [t, o0] of filas) {
+    const o = { ...o0, par: o0.par.filter(u => u.last + 4 * 3600e3 > previo) };
     if (o.par.length)
       al.push([
         "r",
@@ -64,6 +67,7 @@ function renderGerente(T) {
             };
           }),
       ]);
+  }
   for (const [t, o] of filas)
     if (o.abi && o.abi.length) {
       const L = o.abi.sort((a, b) => a.entrada - b.entrada),

@@ -113,8 +113,9 @@ $("#fi").addEventListener("change", async e => {
     }
     if (arrK) {
       const res = filasAViajes(XLSX.utils.sheet_to_json(wb.Sheets[arrK], { header: 1, defval: "", raw: true }));
+      const previo = previoArrastre(res.viajes);
       S.viajes = res.viajes;
-      S.arrastre = { actualizado: Date.now(), conCircuito: !!res.conCircuito };
+      S.arrastre = { actualizado: Date.now(), conCircuito: !!res.conCircuito, previo };
     }
     S.muestra = false;
     aplicarArrastre();

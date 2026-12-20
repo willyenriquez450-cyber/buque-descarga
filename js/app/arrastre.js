@@ -265,6 +265,7 @@ function cargarViajes(res, origen) {
     S.transportes = (S.transportes || []).filter(t => t.archivo !== "ejemplo.xlsx");
   }
   const agregar = $("#agregar").checked && !S.muestra;
+  const previo = S.muestra ? 0 : previoArrastre(res.viajes);
   let nuevos = res.viajes;
   const corrida = corregirHoras(nuevos, Date.now());
   if (agregar) {
@@ -276,7 +277,7 @@ function cargarViajes(res, origen) {
   } else S.viajes = nuevos;
   S.viajes.sort((a, b) => (a.hora ?? a.entrada ?? 0) - (b.hora ?? b.entrada ?? 0));
   const eraMuestra = S.muestra;
-  S.arrastre = { actualizado: Date.now(), conCircuito: !!res.conCircuito, totalBuque: 0 };
+  S.arrastre = { actualizado: Date.now(), conCircuito: !!res.conCircuito, totalBuque: 0, previo };
   const conSaldo = S.viajes.filter(v => v.saldo != null && v.pendiente != null && v.tm > 0);
   if (conSaldo.length) {
     const u = conSaldo.reduce((a, v) => (v.saldo > a.saldo ? v : a));

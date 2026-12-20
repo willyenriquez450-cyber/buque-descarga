@@ -79,6 +79,48 @@ function renderSalidas() {
               .join("")
           : `<p class="note">Todas las unidades que se salieron ya regresaron.</p>`)
       : `<p class="note">Ese día ninguna unidad se salió de la operación por más de 4 h.</p>`);
+  renderCurvaUnidades();
+}
+
+// Gráfica: cuántas unidades había en circuito cada hora (salieron en las 4 h antes del cierre de esa hora).
+// Así se ve a qué hora fueron bajando las unidades.
+function renderCurvaUnidades() {
+  const box = $("#ucHora");
+  if (!box) return;
+  const sal = todos();
+  if (!sal.length) {
+    box.innerHTML = "";
+    return;
+  }
+  const ini = Math.min(...sal.map(v => v.hora)),
+    fin = Math.max(...sal.map(v => v.hora)),
+    h0 = Math.floor(ini / HORA) * HORA,
+    horas = [];
+  for (let h = h0; h <= fin && horas.length < 72; h += HORA) {
+    const corte = Math.min(h + HORA, fin + 1),
+      us = new Set(
+        sal.filter(v => v.hora < corte && v.hora >= corte - 4 * HORA).map(v => norm(v.placa) || norm(v.piloto))
+      );
+    horas.push({ h, n: us.size });
+  }
+  const mx = Math.max(1, ...horas.map(x => x.n)),
+    pico = horas.reduce((a, x) => (x.n > a.n ? x : a), horas[0]),
+    ult = horas[horas.length - 1],
+    cada = horas.length > 14 ? Math.ceil(horas.length / 10) : 1;
+  const varTxt =
+    ult.n < pico.n
+      ? `bajaron ${nf.format(pico.n - ult.n)} desde el pico de ${nf.format(pico.n)} (${pad(gt(pico.h).h)}:00)`
+      : `en el pico del día`;
+  box.innerHTML =
+    `<p class="ucres"><b>${nf.format(ult.n)}</b> ahora · ${esc(varTxt)}</p>` +
+    `<div class="ucbars" style="--n:${horas.length}">${horas
+      .map((x, i) => {
+        const prev = i ? horas[i - 1].n : x.n,
+          baja = x.n < prev;
+        return `<div class="ucb${baja ? " baja" : ""}" title="${esc(`${pad(gt(x.h).h)}:00–${pad((gt(x.h).h + 1) % 24)}:00 · ${x.n} unidades${baja ? ` · bajaron ${prev - x.n}` : ""}`)}"><em>${x.n}</em><i style="height:${(x.n / mx) * 100}%"></i><span>${i % cada ? "" : pad(gt(x.h).h) + ":00"}</span></div>`;
+      })
+      .join("")}</div>` +
+    `<p class="note">Las barras rojas son las horas en que bajaron unidades.</p>`;
 }
 
 $("#salHist").addEventListener("click", e => {

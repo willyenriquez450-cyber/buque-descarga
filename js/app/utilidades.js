@@ -109,3 +109,11 @@ function animar() {
     );
   }, 30);
 }
+
+// Hora del último viaje del arrastre anterior: las alertas de unidades fuera solo muestran las nuevas desde ahí
+function previoArrastre(nuevos) {
+  const ult = l => Math.max(0, ...(l || []).filter(v => v.tm > 0).map(v => v.hora || 0));
+  const antes = ult(S.viajes),
+    ahora = ult(nuevos);
+  return ahora > antes ? antes : (S.arrastre && S.arrastre.previo) || 0;
+}
