@@ -39,7 +39,11 @@ async function leerClima() {
     if (!r.ok) throw new Error(r.status);
     const j = await r.json(),
       cur = j.current || {},
-      [tipo, texto] = tipoClima(cur.weather_code);
+      // El modelo a veces dice "llovizna" sin que caiga nada: si no hay lluvia medida, se toma como nublado
+      [tipo, texto] =
+        cur.weather_code >= 51 && cur.weather_code <= 67 && !(cur.precipitation > 0)
+          ? tipoClima(cur.cloud_cover >= 70 ? 3 : 2)
+          : tipoClima(cur.weather_code);
     CLIMA = {
       leido: Date.now(),
       tipo,
