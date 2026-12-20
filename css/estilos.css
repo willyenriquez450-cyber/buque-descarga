@@ -4654,7 +4654,7 @@ body.ci-on {
 }
 .hmres {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: 10px;
   margin: 6px 0 16px;
 }
@@ -4885,7 +4885,7 @@ body.ci-on {
     gap: 8px;
   }
   .hmres .hmk.pico {
-    grid-column: span 2;
+    grid-column: auto;
   }
   .hmk b {
     font-size: 19px;

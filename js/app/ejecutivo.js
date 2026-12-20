@@ -411,6 +411,12 @@ function renderEjecutivo() {
     ? `<div class="hmres">` +
       `<div class="hmk pico"><small>Hora pico</small><b>${esc(rango(+pico[0].split("|")[1]))}</b><span>${esc(ntm.format(pico[1].tm))} TM · ${pico[1].n} viaje${pico[1].n === 1 ? "" : "s"}${dias.length > 1 ? ` · ${esc(diaCorto(pico[0].split("|")[0]))}` : ""}</span></div>` +
       `<div class="hmk"><small>Turno más fuerte</small><b>${esc(fuerte.n)}</b><span>${esc(ntm.format(fuerte.tm))} TM · ${esc(nf1.format(totTM ? (fuerte.tm / totTM) * 100 : 0))}% del total</span></div>` +
+      (() => {
+        const Tr = totales();
+        return Tr.ritmo1H != null
+          ? `<div class="hmk"><small>Ritmo última hora</small><b>${esc(nf.format(Tr.ritmo1))} TM/h</b><span>de ${esc(hm(Tr.ritmo1H - 3600e3))} a ${esc(hm(Tr.ritmo1H))}</span></div>`
+          : "";
+      })() +
       `<div class="hmk"><small>Horas con descarga</small><b>${nf.format(hAct)} h</b><span>promedio ${esc(ntm.format(totTM / Math.max(1, hAct)))} TM por hora activa</span></div>` +
       `</div>` +
       dias
