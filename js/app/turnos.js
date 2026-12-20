@@ -28,9 +28,11 @@ const ICO_TURNO = {
   n: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" fill="currentColor"/></svg>`,
 };
 
-function renderTurnos(sal) {
+function renderTurnos(salTodo) {
   const box = $("#exTurnos");
   if (!box) return;
+  pintarFiltroDia("#exTurnosF", salTodo, v => turnoDe(v.hora).dia);
+  const sal = filtrarDia(salTodo, v => turnoDe(v.hora).dia);
   if (!sal.length) {
     box.innerHTML = `<p class="exnota">Todavía no hay viajes para comparar los turnos.</p>`;
     return;

@@ -139,6 +139,28 @@ function tipEjecutivo() {
   document.addEventListener("scroll", ocultar, { passive: true });
 }
 // Sub-pestañas de Indicadores: se entra a cada cosa por separado (se recuerda la última)
+// Filtro por fecha (mapa de calor y turno día/noche): vacío = todos los días
+let fDia = "";
+const filtrarDia = (l, dia) => (fDia ? l.filter(v => dia(v) === fDia) : l);
+function pintarFiltroDia(sel, sal, dia) {
+  const box = $(sel);
+  if (!box) return;
+  const dias = [...new Set(sal.map(dia))].sort();
+  if (fDia && !dias.includes(fDia)) fDia = "";
+  box.innerHTML = dias.length
+    ? `<label>Fecha<input type="date" value="${esc(fDia)}" min="${esc(dias[0])}" max="${esc(dias[dias.length - 1])}"></label><button type="button"${fDia ? "" : ' class="on"'}>Todos los días</button>`
+    : "";
+}
+document.addEventListener("change", e => {
+  if (!e.target.closest(".fdia input")) return;
+  fDia = e.target.value || "";
+  renderEjecutivo();
+});
+document.addEventListener("click", e => {
+  if (!e.target.closest(".fdia button")) return;
+  fDia = "";
+  renderEjecutivo();
+});
 const SUBS = ["panorama", "rendimiento", "bodegas", "demoras", "vueltas", "comparar"];
 let subAct = (() => {
   try {
@@ -287,11 +309,14 @@ function renderEjecutivo() {
       .join("");
   }
   // 2. Descarga por hora (cada hora desde el inicio de la operación hasta el último camión)
-  const h0 = Math.floor(E.ini / HORA) * HORA,
-    h1 = Math.floor(E.fin / HORA) * HORA,
+  pintarFiltroDia("#exHoraF", sal, v => gt(v.hora).dia);
+  const salH = filtrarDia(sal, v => gt(v.hora).dia),
+    d0 = fDia ? Date.parse(fDia + "T06:00:00Z") : 0, // 00:00 de ese día en Guatemala
+    h0 = Math.floor(Math.max(E.ini, d0) / HORA) * HORA,
+    h1 = Math.floor((fDia ? Math.min(E.fin, d0 + 24 * HORA - 1) : E.fin) / HORA) * HORA,
     horas = [];
   for (let h = h0; h <= h1 && horas.length < 96; h += HORA) horas.push({ h, tm: 0, n: 0, vs: [] });
-  for (const v of sal) {
+  for (const v of salH) {
     const k = Math.floor((v.hora - h0) / HORA);
     if (horas[k]) {
       horas[k].tm += v.tm;
@@ -329,7 +354,9 @@ function renderEjecutivo() {
       // Tabla hora por hora (hora cerrada del reloj, sin saltarse ninguna): viajes, TM y acumulado
       const variosDias = new Set(horas.map(x => gt(x.h).dia)).size > 1,
         ultimo = Math.max(...sal.map(v => v.hora));
-      let acum = 0;
+      // Acumulado de toda la operación (con fecha elegida, arranca con lo de los días anteriores)
+      const antes = sal.filter(v => v.hora < h0).reduce((a, v) => a + v.tm, 0);
+      let acum = antes;
       const filas = horas.map(x => ({ ...x, ac: (acum += x.tm) }));
       return (
         `<div class="hxt"><table><thead><tr><th>Hora</th><th class="n">Viajes</th><th class="n">TM</th><th class="n">Acumulado</th></tr></thead><tbody>` +
@@ -342,7 +369,7 @@ function renderEjecutivo() {
             return `<tr class="${x.n ? "" : "cero"}${x === mejor ? " top" : ""}"><td>${variosDias ? `<small>${esc(diaCorto(g.dia))}</small> ` : ""}${pad(g.h)}:00–${pad((g.h + 1) % 24)}:00${curso ? " <em>en curso</em>" : ""}</td><td class="n">${nf.format(x.n)}</td><td class="n"><b>${esc(ntm.format(x.tm))}</b></td><td class="n">${esc(ntm.format(x.ac))}</td></tr>`;
           })
           .join("") +
-        `</tbody><tfoot><tr><td>Total · ${nf.format(horas.length)} h</td><td class="n">${nf.format(sal.length)}</td><td class="n"><b>${esc(ntm.format(acum))}</b></td><td class="n"></td></tr></tfoot></table></div>`
+        `</tbody><tfoot><tr><td>Total · ${nf.format(horas.length)} h</td><td class="n">${nf.format(salH.length)}</td><td class="n"><b>${esc(ntm.format(acum - antes))}</b></td><td class="n"></td></tr></tfoot></table></div>`
       );
     })();
   // 3. Avance acumulado contra el total del buque
@@ -396,8 +423,10 @@ function renderEjecutivo() {
         .join("")
     : `<p class="exnota">Sin proveedores.</p>`;
   // 5. Mapa de calor: cada día en 4 turnos de 6 horas (TM por hora), con hora pico y turno más fuerte
+  const salC = filtrarDia(sal, v => gt(v.hora).dia);
+  pintarFiltroDia("#exCalorF", sal, v => gt(v.hora).dia);
   const celdas = {};
-  for (const v of sal) {
+  for (const v of salC) {
     const g = gt(v.hora),
       k = g.dia + "|" + g.h;
     const c = celdas[k] || (celdas[k] = { tm: 0, n: 0, vs: [] });
@@ -416,7 +445,7 @@ function renderEjecutivo() {
     alba: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h16M7 18a5 5 0 0 1 10 0M12 6v3M5.6 10.6l1.8 1.4M18.4 10.6l-1.8 1.4"/></svg>',
     sol: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
   };
-  const dias = [...new Set(sal.map(v => gt(v.hora).dia))].sort().reverse(),
+  const dias = [...new Set(salC.map(v => gt(v.hora).dia))].sort().reverse(),
     lista = Object.entries(celdas),
     mxC = Math.max(...lista.map(([, c]) => c.tm), 1),
     pico = lista.reduce((a, x) => (!a || x[1].tm > a[1].tm ? x : a), null);

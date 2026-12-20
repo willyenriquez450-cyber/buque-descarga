@@ -7029,3 +7029,32 @@ html.cristal body[data-tab] .hxt tfoot td {
 .utop .utt.lento + .utcs {
   margin-top: 0;
 }
+/* Filtro por fecha */
+.fdia {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 12px;
+}
+.fdia:empty {
+  display: none;
+}
+.fdia label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--mut);
+}
+.fdia input {
+  width: auto;
+}
+.fdia button {
+  font-size: 13px;
+  padding: 6px 14px;
+  border-radius: 999px;
+}
+.fdia button.on {
+  opacity: 0.55;
+}
