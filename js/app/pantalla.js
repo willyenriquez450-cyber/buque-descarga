@@ -144,8 +144,8 @@ function render(todo = true) {
     acabo && durOp > 0.25
       ? [nf.format(T.desc / durOp) + " TM/h", "Ritmo total"]
       : [
-          T.ritmo1 ? nf.format(T.ritmo1) + " TM/h" : T.ritmo ? nf.format(T.ritmo) + " TM/h" : "—",
-          T.ritmo1 ? "Ritmo última hora" : "Ritmo promedio",
+          T.ritmo1H != null ? nf.format(T.ritmo1) + " TM/h" : T.ritmo ? nf.format(T.ritmo) + " TM/h" : "—",
+          T.ritmo1H != null ? `Ritmo última hora · hasta ${hm(T.ritmo1H)}` : "Ritmo promedio",
         ],
     [T.desp ? nf2.format(T.desc / T.desp) + " TM" : "—", "Promedio / viaje"],
     acabo
