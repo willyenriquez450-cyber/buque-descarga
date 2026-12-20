@@ -6462,8 +6462,15 @@ button.vu:hover {
 .slres .no b {
   color: #ef6b6b;
 }
-.slres .si b {
+.slres .si b,
+.slres .slver b {
   color: #34d399;
+}
+.slres .slver {
+  font-size: 13px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  color: var(--mut);
 }
 .slg {
   margin-top: 10px;
