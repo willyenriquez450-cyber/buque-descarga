@@ -414,7 +414,7 @@ function renderEjecutivo() {
       (() => {
         const Tr = totales();
         return Tr.ritmo1H != null
-          ? `<div class="hmk"><small>Ritmo última hora</small><b>${esc(nf.format(Tr.ritmo1))} TM/h</b><span>de ${esc(hm(Tr.ritmo1H - 3600e3))} a ${esc(hm(Tr.ritmo1H))}</span></div>`
+          ? `<div class="hmk"><small>Ritmo última hora</small><b>${esc(nf.format(Tr.ritmo1))} TM/h</b><span>${esc(rango(gt(Tr.ritmo1H - 3600e3).h))}</span></div>`
           : "";
       })() +
       `<div class="hmk"><small>Horas con descarga</small><b>${nf.format(hAct)} h</b><span>promedio ${esc(ntm.format(totTM / Math.max(1, hAct)))} TM por hora activa</span></div>` +

@@ -145,7 +145,7 @@ function render(todo = true) {
       ? [nf.format(T.desc / durOp) + " TM/h", "Ritmo total"]
       : [
           T.ritmo1H != null ? nf.format(T.ritmo1) + " TM/h" : T.ritmo ? nf.format(T.ritmo) + " TM/h" : "—",
-          T.ritmo1H != null ? `Ritmo última hora · hasta ${hm(T.ritmo1H)}` : "Ritmo promedio",
+          T.ritmo1H != null ? `Ritmo ${hm24(T.ritmo1H - 3600e3)} a ${hm24(T.ritmo1H)}` : "Ritmo promedio",
         ],
     [T.desp ? nf2.format(T.desc / T.desp) + " TM" : "—", "Promedio / viaje"],
     acabo
