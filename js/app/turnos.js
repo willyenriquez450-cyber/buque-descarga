@@ -105,6 +105,17 @@ function textoWhatsApp() {
       );
     if (T.eta) L.push(`🏁 Fin estimado: ${fechaWa(T.eta.getTime())}`);
     if (b.meta) L.push(`🎯 Hora meta: ${fechaWa(new Date(b.meta).getTime())}`);
+    if (conArrastre()) {
+      const UU = unidades(),
+        enC = UU.lista.filter(u => u.est !== "f").length,
+        lentas = UU.lista.filter(
+          u => !u.abierta && u.last && UU.ref - u.last >= 2 * HORA && UU.ref - u.last <= 4 * HORA
+        ).length,
+        fuera = UU.lista.filter(u => u.parada).length;
+      L.push(`🚚 En circuito: *${nf.format(enC)}* ${enC === 1 ? "unidad" : "unidades"}`);
+      if (lentas) L.push(`⚠️ ${plural(lentas, "unidad lleva", "unidades llevan")} más de 2 h sin aparecer`);
+      if (fuera) L.push(`🔴 ${plural(fuera, "unidad fuera", "unidades fuera")} de la operación (más de 4 h)`);
+    }
   }
   // Por transporte: TM, viajes y unidades (activas ahora, o las que trabajaron si ya terminó)
   const U = conArrastre() ? unidades().lista : [];

@@ -6858,3 +6858,174 @@ html.cristal body[data-tab] .hxt tfoot td {
 .ger .ucard {
   grid-column: 1/-1;
 }
+
+/* Semáforo: cada transporte se toca para ver sus unidades */
+#sema button.sem {
+  appearance: none;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 9px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  display: grid;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+#sema button.sem:last-child {
+  border-bottom: 0;
+}
+#sema button.sem:hover,
+#sema button.sem:active {
+  background: color-mix(in srgb, var(--k) 8%, transparent);
+  color: inherit;
+}
+.semt {
+  display: block;
+  margin-top: 3px;
+  font:
+    600 11px Barlow,
+    sans-serif;
+  font-style: normal;
+  color: var(--mut);
+  white-space: nowrap;
+  text-align: right;
+}
+.semt.ok {
+  color: #1fa463;
+}
+.semt.mal {
+  color: #e03d3d;
+}
+.semv {
+  grid-column: 2/-1;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--blue);
+  margin-top: -2px;
+}
+.rkf[data-t],
+.rkf[data-k] {
+  cursor: pointer;
+}
+/* Unidades de un transporte */
+.fun h2 .sw {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  vertical-align: 1px;
+}
+.fuk b small {
+  font:
+    500 13px Barlow,
+    sans-serif;
+  color: var(--mut);
+}
+.ftlista {
+  display: grid;
+  gap: 6px;
+}
+#dlgUniC .ftu {
+  appearance: none;
+  width: 100%;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 34px 62px 62px;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--panel2);
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+#dlgUniC .ftu.f {
+  opacity: 0.6;
+}
+#dlgUniC .ftu.tarde {
+  border-color: rgba(240, 160, 32, 0.6);
+  background: linear-gradient(100deg, rgba(240, 160, 32, 0.14), var(--panel2) 60%);
+}
+.ftu .est {
+  justify-self: start;
+  white-space: nowrap;
+}
+.ftn,
+.ftv {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ftn b {
+  font:
+    700 16px "Barlow Condensed",
+    sans-serif;
+}
+.ftn small,
+.ftv small {
+  font-size: 11px;
+  color: var(--mut);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ftv {
+  align-items: flex-end;
+}
+.ftv b {
+  font:
+    700 16px "Barlow Condensed",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.ftu.tarde .ftl small {
+  color: #d98a10;
+  font-weight: 700;
+}
+.ftd {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  margin-right: 5px;
+  vertical-align: 1px;
+  background: #1fa463;
+}
+.ftu.d .ftd {
+  background: #f0a020;
+}
+.ftu.f .ftd {
+  background: #8a96a3;
+}
+.ftu.tarde .ftd {
+  background: #f0a020;
+}
+#dlgUniC .ftback {
+  min-height: 34px;
+  padding: 0 12px;
+  margin-bottom: 10px;
+  border-radius: 999px;
+  font-size: 14px;
+}
+/* Vueltas más lentas */
+.utc.lenta > i {
+  background: linear-gradient(135deg, #f0a020, #d0601c);
+}
+.utop .utt.lento b::before {
+  content: "⏱️ ";
+}
+.utop .utt.lento {
+  margin-top: 14px;
+}
+.utop .utt.lento + .utcs {
+  margin-top: 0;
+}

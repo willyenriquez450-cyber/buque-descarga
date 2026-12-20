@@ -16,7 +16,7 @@ function renderGerente(T) {
   const porT = {};
   for (const u of L) {
     const k = u.transporte || "Sin transporte";
-    const o = porT[k] || (porT[k] = { lst: 0, act: 0, trab: 0, par: [], vueltas: [], tm3: 0 });
+    const o = porT[k] || (porT[k] = { lst: 0, act: 0, trab: 0, par: [], vueltas: [], tm3: 0, tm6: 0 });
     o.lst++;
     if (u.est !== "f") o.act++;
     if (u.salidas.length) o.trab++;
@@ -25,9 +25,9 @@ function renderGerente(T) {
     if (u.abierta) (o.abi || (o.abi = [])).push(u);
   }
   for (const v of sal)
-    if (v.hora > ahora - 3 * 3600e3) {
+    if (v.hora > ahora - 6 * 3600e3) {
       const o = porT[v.transporte];
-      if (o) o.tm3 += v.tm;
+      if (o) o[v.hora > ahora - 3 * 3600e3 ? "tm3" : "tm6"] += v.tm;
     }
   const filas = Object.entries(porT)
     .filter(([, o]) => o.trab || hayListados())
@@ -39,7 +39,14 @@ function renderGerente(T) {
             util = base ? o.act / base : 0;
           const k = util >= 0.7 && !o.par.length ? "v" : util >= 0.4 ? "a" : "r";
           const vp = o.vueltas.length ? o.vueltas.reduce((a, d) => a + d, 0) / o.vueltas.length : 0;
-          return `<div class="sem ${k}"><span class="dot"></span><div>${esc(t)}<small>${o.act} de ${base} activas · vuelta ${vp ? esc(dur(vp)) : "—"}${o.par.length ? ` · <b style="color:#d63c3c">${o.par.length} fuera</b>` : ""}</small></div><div class="num">${esc(nf.format(o.tm3 / 3))}<small> TM/h</small></div><div class="mbar"><i style="width:${Math.min(100, util * 100)}%"></i></div></div>`;
+          // Ritmo de las últimas 3 h contra las 3 h anteriores
+          const tend =
+            o.tm6 > 0 && Math.abs(o.tm3 / o.tm6 - 1) >= 0.05
+              ? `<em class="semt ${o.tm3 >= o.tm6 ? "ok" : "mal"}" title="Contra las 3 h anteriores">${o.tm3 >= o.tm6 ? "▲" : "▼"} ${nf.format(Math.abs(o.tm3 / o.tm6 - 1) * 100)}%</em>`
+              : o.tm6 > 0
+                ? `<em class="semt" title="Contra las 3 h anteriores">= igual</em>`
+                : "";
+          return `<button type="button" class="sem ${k}" data-t="${esc(t)}" title="Ver las unidades de ${esc(t)}"><span class="dot"></span><div>${esc(t)}<small>${o.act} de ${base} activas · vuelta ${vp ? esc(dur(vp)) : "—"}${o.par.length ? ` · <b style="color:#d63c3c">${o.par.length} fuera</b>` : ""}</small></div><div class="num">${esc(nf.format(o.tm3 / 3))}<small> TM/h</small>${tend}</div><div class="mbar"><i style="width:${Math.min(100, util * 100)}%"></i></div><span class="semv">Ver unidades ›</span></button>`;
         })
         .join("")
     : `<div class="empty">Sube listados y arrastre para ver cómo va cada transporte.</div>`;
@@ -184,6 +191,26 @@ function renderGerente(T) {
         })),
       ]);
     }
+  }
+  // Aviso temprano: unidades que llevan de 2 a 4 h sin aparecer en el arrastre (todavía cuentan en circuito)
+  if (!(T.asig && T.rest <= 0)) {
+    const lentas = L.filter(u => !u.abierta && u.last && ahora - u.last >= 2 * 3600e3 && ahora - u.last <= 4 * 3600e3);
+    if (lentas.length)
+      al.push([
+        "a",
+        `${lentas.length} ${lentas.length === 1 ? "unidad lleva" : "unidades llevan"} más de 2 h sin aparecer`,
+        "Todavía cuentan en circuito. Si llegan a 4 h sin salir, pasan a fuera de la operación.",
+        lentas
+          .sort((a, b) => a.last - b.last)
+          .map(u => ({
+            n: numUnidad(u.placa),
+            placa: u.placa || u.piloto,
+            t: dur(ahora - u.last),
+            sub: `${u.transporte || "—"} · última carga ${hm(u.last)}`,
+            key: norm(u.placa) || norm(u.piloto),
+            k: "a",
+          })),
+      ]);
   }
   if (!al.length)
     al.push([
@@ -389,7 +416,8 @@ function renderUnidades() {
             `<button type="button" class="utc ${medalla[i]}" data-k="${esc(norm(x.u.placa) || norm(x.u.piloto))}"><i>${i + 1}</i><span class="utn"><b>${esc(x.u.placa || "—")}</b><small>${esc(titulo(x.u.piloto) || "—")}</small></span><span class="utv"><b>${esc(nf2.format(x.tm))}</b><small>TM · ${x.n} ${x.n === 1 ? "viaje" : "viajes"}</small></span></button>`
         )
         .join("") +
-      `</div>`
+      `</div>` +
+      htmlLentas(L, U.vuelta, fin)
     : "";
   // Filtro por transporte: el valor va sin espacios de sobra ("Reyes Aldana " = "Reyes Aldana") y la lista
   // solo se vuelve a armar si cambian los transportes, para no cerrar el menú ni perder lo elegido
@@ -604,9 +632,104 @@ function fichaUnidad(k) {
       .reverse()
       .join("") +
     `</tbody></table><p class="note funota">Vuelta = tiempo entre una salida cargada y la siguiente. Hora de Guatemala, del arrastre.</p>`;
-  const d = $("#dlgUni");
+  abrirDlgUni();
+}
+let fichaDesde = null; // transporte desde el que se abrió la ficha de una unidad (para volver)
+function abrirDlgUni() {
+  const d = $("#dlgUni"),
+    tip = $("#etip");
+  if (tip) {
+    tip.classList.remove("on");
+    tip.hidden = true;
+  }
+  d.scrollTop = 0;
+  if (d.open) return;
   if (d.showModal) d.showModal();
   else d.setAttribute("open", "");
+}
+$("#dlgUni").addEventListener("close", () => (fichaDesde = null));
+
+// Unidades de un transporte: se abre al tocar el semáforo o el ranking
+const pesoEst = { d: 0, c: 1, f: 2 };
+function fichaTransporte(t) {
+  const tn = String(t || "").trim(),
+    U = unidades(),
+    T = totales(),
+    fin = !!T.asig && T.rest <= 0 && !!T.ultima,
+    ahora = U.ref;
+  const L = U.lista
+    .filter(u => String(u.transporte || "Sin transporte").trim() === tn)
+    .sort((a, b) => pesoEst[a.est] - pesoEst[b.est] || b.last - a.last);
+  if (!L.length) return;
+  fichaDesde = tn;
+  const tm = L.reduce((a, u) => a + u.tm, 0),
+    vj = L.reduce((a, u) => a + u.salidas.length, 0),
+    tm3 = todos()
+      .filter(v => String(v.transporte || "").trim() === tn && v.hora > ahora - 3 * HORA)
+      .reduce((a, v) => a + v.tm, 0),
+    nAct = L.filter(u => u.est !== "f").length,
+    vus = L.filter(u => u.vuelta).map(u => u.vuelta),
+    vp = vus.length ? vus.reduce((a, d) => a + d, 0) / vus.length : 0;
+  const etiqueta = { c: fin ? "Terminó" : "En circuito", d: "Sin cerrar peso", f: "Sin salidas" };
+  const kpi = (l, v, s) => `<div class="fuk"><span>${l}</span><b>${v}</b>${s ? `<small>${s}</small>` : ""}</div>`;
+  const fila = u => {
+    const k = norm(u.placa) || norm(u.piloto),
+      hace = u.last ? ahora - u.last : 0,
+      tarde = !fin && u.est === "c" && hace >= 2 * HORA;
+    return `<button type="button" class="ftu ${u.est}${tarde ? " tarde" : ""}" data-k="${esc(k)}"><span class="ftn"><b>${esc(conNum(u.placa) || "—")}</b><small><i class="ftd"></i>${etiqueta[u.est]} · ${esc(titulo(u.piloto) || "—")}</small></span><span class="ftv"><b>${u.salidas.length}</b><small>${u.salidas.length === 1 ? "viaje" : "viajes"}</small></span><span class="ftv"><b>${esc(nf2.format(u.tm))}</b><small>TM</small></span><span class="ftv ftl"><b>${u.last ? esc(hm24(u.last)) : "—"}</b><small>${u.last ? (fin ? "última salida" : "hace " + esc(dur(hace))) : "sin salidas"}</small></span></button>`;
+  };
+  $("#dlgUniC").innerHTML =
+    `<div class="fuh"><div class="fun"><h2><span class="sw" style="background:${colorTrans(tn)}"></span> ${esc(titulo(tn) || "Sin transporte")}</h2><span>${L.length} ${L.length === 1 ? "unidad" : "unidades"} · tocá una para ver sus viajes</span></div></div>` +
+    `<div class="fuks">` +
+    kpi(fin ? "Trabajaron" : "En circuito", `${nAct}<small> de ${L.length}</small>`) +
+    kpi("Total TM", esc(ntm.format(tm)), `${nf.format(vj)} viajes`) +
+    kpi(fin ? "Vuelta promedio" : "Ritmo 3 h", fin ? (vp ? esc(dur(vp)) : "—") : `${esc(nf.format(tm3 / 3))}<small> TM/h</small>`, fin ? "" : vp ? "vuelta " + esc(dur(vp)) : "") +
+    `</div><div class="ftlista">${L.map(fila).join("")}</div>` +
+    `<p class="note funota">En amarillo: en circuito pero con más de 2 h sin aparecer en el arrastre.</p>`;
+  abrirDlgUni();
+}
+$("#dlgUniC").addEventListener("click", e => {
+  const b = e.target.closest(".ftu");
+  if (b) {
+    const desde = fichaDesde;
+    fichaUnidad(b.dataset.k);
+    fichaDesde = desde;
+    $("#dlgUniC").insertAdjacentHTML(
+      "afterbegin",
+      `<button type="button" class="ftback" data-t="${esc(desde)}">‹ ${esc(titulo(desde))}</button>`
+    );
+    return;
+  }
+  const v = e.target.closest(".ftback");
+  if (v) fichaTransporte(v.dataset.t);
+});
+$("#sema").addEventListener("click", e => {
+  const b = e.target.closest(".sem[data-t]");
+  if (b) fichaTransporte(b.dataset.t);
+});
+document.addEventListener("click", e => {
+  const f = e.target.closest("#rk .rkf[data-t], #rk2 .rkf[data-t]");
+  if (f) return fichaTransporte(f.dataset.t);
+  const u = e.target.closest("#rk .rkf[data-k], #rk2 .rkf[data-k]");
+  if (u) fichaUnidad(u.dataset.k);
+});
+
+// Vueltas más lentas: unidades que siguen trabajando y tardan más en dar la vuelta
+function htmlLentas(L, prom, fin) {
+  const ls = L.filter(u => u.vuelta && u.salidas.length >= 3 && (fin || u.est !== "f"))
+    .sort((a, b) => b.vuelta - a.vuelta)
+    .slice(0, 3);
+  if (!ls.length || !prom) return "";
+  return (
+    `<div class="utt lento"><b>Vueltas más lentas</b><span>${fin ? "Toda la operación" : "De las que siguen en circuito"} · promedio ${esc(dur(prom))}</span></div><div class="utcs">` +
+    ls
+      .map(
+        (u, i) =>
+          `<button type="button" class="utc lenta" data-k="${esc(norm(u.placa) || norm(u.piloto))}"><i>${i + 1}</i><span class="utn"><b>${esc(u.placa || "—")}</b><small>${esc(titulo(u.piloto) || "—")} · ${esc(u.transporte || "")}</small></span><span class="utv"><b>${esc(dur(u.vuelta))}</b><small>${u.vuelta > prom ? "+" + esc(dur(u.vuelta - prom)) : "en el promedio"}</small></span></button>`
+      )
+      .join("") +
+    `</div>`
+  );
 }
 // Alertas: al tocar una placa se abre su ficha (viajes y última carga)
 $("#alertas").addEventListener("click", e => {
