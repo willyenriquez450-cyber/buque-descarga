@@ -7063,13 +7063,25 @@ html.cristal body[data-tab] .hxt tfoot td {
 .fdia input {
   width: auto;
 }
+.fdia {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 8px;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
 .fdia button {
+  flex: none;
   font-size: 13px;
-  padding: 6px 14px;
+  font-weight: 600;
+  padding: 7px 14px;
   border-radius: 999px;
+  min-width: 0;
 }
 .fdia button.on {
-  opacity: 0.55;
+  background: #3d7be0;
+  border-color: #3d7be0;
+  color: #fff;
 }
 .slabre {
   margin-top: 8px;

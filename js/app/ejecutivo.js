@@ -147,8 +147,16 @@ function pintarFiltroDia(sel, sal, dia) {
   if (!box) return;
   const dias = [...new Set(sal.map(dia))].sort();
   if (fDia && !dias.includes(fDia)) fDia = "";
+  // Una pastilla por fecha (la más reciente primero) para tocar y ver solo ese día
   box.innerHTML = dias.length
-    ? `<label>Fecha<input type="date" value="${esc(fDia)}" min="${esc(dias[0])}" max="${esc(dias[dias.length - 1])}"></label><button type="button"${fDia ? "" : ' class="on"'}>Todos los días</button>`
+    ? `<button type="button" data-fd=""${fDia ? "" : ' class="on"'} aria-pressed="${!fDia}">Todos</button>` +
+      [...dias]
+        .reverse()
+        .map(
+          d =>
+            `<button type="button" data-fd="${esc(d)}"${d === fDia ? ' class="on"' : ""} aria-pressed="${d === fDia}">${esc(diaCorto(d))}</button>`
+        )
+        .join("")
     : "";
 }
 document.addEventListener("change", e => {
@@ -157,8 +165,9 @@ document.addEventListener("change", e => {
   renderEjecutivo();
 });
 document.addEventListener("click", e => {
-  if (!e.target.closest(".fdia button")) return;
-  fDia = "";
+  const b = e.target.closest(".fdia button");
+  if (!b) return;
+  fDia = b.dataset.fd || "";
   renderEjecutivo();
 });
 const SUBS = ["panorama", "rendimiento", "bodegas", "demoras", "vueltas", "comparar"];
@@ -423,29 +432,32 @@ function renderEjecutivo() {
         .join("")
     : `<p class="exnota">Sin proveedores.</p>`;
   // 5. Mapa de calor: cada día en 4 turnos de 6 horas (TM por hora), con hora pico y turno más fuerte
-  const salC = filtrarDia(sal, v => gt(v.hora).dia);
-  pintarFiltroDia("#exCalorF", sal, v => gt(v.hora).dia);
+  // Cada día va de 06:00 a 06:00 del día siguiente: la madrugada (hasta el amanecer) se cuenta con el día anterior
+  const opDia = t => gt(t - 6 * HORA).dia,
+    sigDia = d => gt(Date.parse(d + "T12:00:00Z") + 24 * HORA).dia;
+  const salC = filtrarDia(sal, v => opDia(v.hora));
+  pintarFiltroDia("#exCalorF", sal, v => opDia(v.hora));
   const celdas = {};
   for (const v of salC) {
     const g = gt(v.hora),
-      k = g.dia + "|" + g.h;
+      k = opDia(v.hora) + "|" + g.h;
     const c = celdas[k] || (celdas[k] = { tm: 0, n: 0, vs: [] });
     c.tm += v.tm;
     c.n++;
     c.vs.push(v);
   }
   const TURNOS = [
-    ["Madrugada", 0, "luna"],
     ["Mañana", 6, "alba"],
     ["Tarde", 12, "sol"],
     ["Noche", 18, "luna"],
+    ["Madrugada", 0, "luna"],
   ];
   const ICO = {
     luna: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
     alba: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h16M7 18a5 5 0 0 1 10 0M12 6v3M5.6 10.6l1.8 1.4M18.4 10.6l-1.8 1.4"/></svg>',
     sol: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
   };
-  const dias = [...new Set(salC.map(v => gt(v.hora).dia))].sort().reverse(),
+  const dias = [...new Set(salC.map(v => opDia(v.hora)))].sort().reverse(),
     lista = Object.entries(celdas),
     mxC = Math.max(...lista.map(([, c]) => c.tm), 1),
     pico = lista.reduce((a, x) => (!a || x[1].tm > a[1].tm ? x : a), null);
@@ -460,7 +472,7 @@ function renderEjecutivo() {
   const rango = h => `${pad(h)}:00–${pad((h + 1) % 24)}:00`;
   $("#exCalor").innerHTML = sal.length
     ? `<div class="hmres">` +
-      `<div class="hmk pico"><small>Hora pico</small><b>${esc(rango(+pico[0].split("|")[1]))}</b><span>${esc(ntm.format(pico[1].tm))} TM · ${pico[1].n} viaje${pico[1].n === 1 ? "" : "s"}${dias.length > 1 ? ` · ${esc(diaCorto(pico[0].split("|")[0]))}` : ""}</span></div>` +
+      `<div class="hmk pico"><small>Hora pico</small><b>${esc(rango(+pico[0].split("|")[1]))}</b><span>${esc(ntm.format(pico[1].tm))} TM · ${pico[1].n} viaje${pico[1].n === 1 ? "" : "s"}${dias.length > 1 ? ` · ${esc(diaCorto(+pico[0].split("|")[1] < 6 ? sigDia(pico[0].split("|")[0]) : pico[0].split("|")[0]))}` : ""}</span></div>` +
       `<div class="hmk"><small>Turno más fuerte</small><b>${esc(fuerte.n)}</b><span>${esc(ntm.format(fuerte.tm))} TM · ${esc(nf1.format(totTM ? (fuerte.tm / totTM) * 100 : 0))}% del total</span></div>` +
       (() => {
         const Tr = totales();
@@ -475,7 +487,7 @@ function renderEjecutivo() {
           const tmD = lista.filter(([k]) => k.startsWith(d)).reduce((a, [, c]) => a + c.tm, 0),
             nD = lista.filter(([k]) => k.startsWith(d)).reduce((a, [, c]) => a + c.n, 0);
           return (
-            `<div class="hmdia"><div class="hmcab"><b>${esc(diaCorto(d))}</b><span>${esc(ntm.format(tmD))} TM · ${nf.format(nD)} viajes</span></div><div class="hmgrid">` +
+            `<div class="hmdia"><div class="hmcab"><b>${esc(diaCorto(d))}</b><span>06:00 a 06:00 del ${esc(diaCorto(sigDia(d)))} · ${esc(ntm.format(tmD))} TM · ${nf.format(nD)} viajes</span></div><div class="hmgrid">` +
             TURNOS.map(([nom, h0, ico]) => {
               let tmT = 0;
               const cs = Array.from({ length: 6 }, (_, j) => {
@@ -485,17 +497,18 @@ function renderEjecutivo() {
                 if (c) tmT += c.tm;
                 const f = c ? 0.12 + 0.88 * (c.tm / mxC) : 0,
                   esPico = pico && k === pico[0],
-                  esAhora = d === ahora.dia && h === ahora.h;
-                const tip = `<b>${esc(diaCorto(d))} · ${esc(rango(h))}</b><div class='tt'>${c ? `${esc(ntm.format(c.tm))} TM · ${c.n} viaje${c.n === 1 ? "" : "s"}${esPico ? " · hora pico" : ""}` : "Sin viajes en esta hora"}</div>${c ? detalle(c.vs) : ""}`;
+                  esAhora = d === opDia(Date.now()) && h === ahora.h,
+                  dReal = h < 6 ? sigDia(d) : d;
+                const tip = `<b>${esc(diaCorto(dReal))} · ${esc(rango(h))}</b><div class='tt'>${c ? `${esc(ntm.format(c.tm))} TM · ${c.n} viaje${c.n === 1 ? "" : "s"}${esPico ? " · hora pico" : ""}` : "Sin viajes en esta hora"}</div>${c ? detalle(c.vs) : ""}`;
                 return `<i class="hmc${c ? (f > 0.62 ? " on alto" : " on") : ""}${esPico ? " pico" : ""}${esAhora ? " ahora" : ""}" style="--f:${f.toFixed(3)};--j:${j}" data-tip="${esc(tip)}"><small>${pad(h)}:00</small>${c ? `<b>${esc(ntm.format(c.tm))}</b>` : ""}</i>`;
               }).join("");
-              return `<div class="hmt"><span class="hmi ${ico}">${ICO[ico]}</span><b>${esc(nom)}</b><small>${pad(h0)}–${pad(h0 + 6 === 24 ? 24 : h0 + 6)} h</small><em>${tmT ? esc(ntm.format(tmT)) + " TM" : "—"}</em></div>${cs}`;
+              return `<div class="hmt"><span class="hmi ${ico}">${ICO[ico]}</span><b>${esc(nom)}</b><small>${h0 ? `${pad(h0)}–${pad(h0 + 6 === 24 ? 24 : h0 + 6)} h` : `00–06 h del ${esc(diaCorto(sigDia(d)))}`}</small><em>${tmT ? esc(ntm.format(tmT)) + " TM" : "—"}</em></div>${cs}`;
             }).join("") +
             `</div></div>`
           );
         })
         .join("") +
-      `<div class="exleg hmleg"><span>Menos TM</span><i></i><span>Más TM (${esc(ntm.format(mxC))} TM en una hora)</span><span class="hmlp"><i></i>Hora pico</span>${dias.includes(ahora.dia) ? `<span class="hmlp ya"><i></i>Hora actual</span>` : ""}</div>`
+      `<div class="exleg hmleg"><span>Menos TM</span><i></i><span>Más TM (${esc(ntm.format(mxC))} TM en una hora)</span><span class="hmlp"><i></i>Hora pico</span>${dias.includes(opDia(Date.now())) ? `<span class="hmlp ya"><i></i>Hora actual</span>` : ""}</div>`
     : `<p class="exnota">Todavía no hay viajes para el mapa de calor.</p>`;
   // 6. Vueltas por unidad por día
   const U = unidades(),
