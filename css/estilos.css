@@ -6744,6 +6744,19 @@ html.cristal body[data-tab] .hxt tfoot td {
   color: var(--ink);
   margin-bottom: 2px;
 }
+.ucb em.oc {
+  visibility: hidden;
+}
+.ucbars.densa {
+  gap: 2px;
+  height: 170px;
+}
+.ucb.on em {
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: #3d7be0;
+  color: #fff;
+}
 .ucb span {
   position: absolute;
   bottom: 0;

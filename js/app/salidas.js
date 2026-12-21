@@ -118,7 +118,10 @@ function renderCurvaUnidades() {
   const mx = Math.max(1, ...horas.map(x => x.n)),
     pico = horas.reduce((a, x) => (x.n > a.n ? x : a), horas[0]),
     ult = horas[horas.length - 1],
-    cada = horas.length > 14 ? Math.ceil(horas.length / 10) : 1;
+    cada = horas.length > 14 ? Math.ceil(horas.length / 10) : 1,
+    muchas = horas.length > 14,
+    cadaH = horas.length > 48 ? 12 : 6, // marcas del eje en horas redondas (00, 06, 12, 18)
+    valle = horas.slice(horas.indexOf(pico)).reduce((a, x) => (x.n < a.n ? x : a), pico);
   let si = horas.findIndex(x => x.h === ucSelH);
   if (si < 0) si = horas.length - 1;
   const sel = horas[si],
@@ -152,11 +155,15 @@ function renderCurvaUnidades() {
     `</div>`;
   box.innerHTML =
     `<p class="ucres"><b>${nf.format(ult.n)}</b> ahora · ${esc(varTxt)}</p>` +
-    `<div class="ucbars" style="--n:${horas.length}">${horas
+    `<div class="ucbars${muchas ? " densa" : ""}" style="--n:${horas.length}">${horas
       .map((x, i) => {
         const prev = i ? horas[i - 1].n : x.n,
-          baja = x.n < prev;
-        return `<button type="button" class="ucb${baja ? " baja" : ""}${i === si ? " on" : ""}" data-h="${x.h}" aria-pressed="${i === si}" title="${esc(`${pad(gt(x.h).h)}:00–${pad((gt(x.h).h + 1) % 24)}:00 · ${x.n} unidades${baja ? ` · bajaron ${prev - x.n}` : ""}`)}"><em>${x.n}</em><i style="height:${(x.n / mx) * 100}%"></i><span>${i % cada ? "" : pad(gt(x.h).h) + ":00"}</span></button>`;
+          baja = x.n < prev,
+          hh = gt(x.h).h,
+          // Con muchas horas solo se rotulan la elegida, el pico, el punto más bajo y la última, para que no se encimen
+          rot = !muchas || i === si || x === pico || x === valle || i === horas.length - 1,
+          eje = muchas ? hh % cadaH === 0 : !(i % cada);
+        return `<button type="button" class="ucb${baja ? " baja" : ""}${i === si ? " on" : ""}" data-h="${x.h}" aria-pressed="${i === si}" title="${esc(`${pad(hh)}:00–${pad((hh + 1) % 24)}:00 · ${x.n} unidades${baja ? ` · bajaron ${prev - x.n}` : ""}`)}"><em${rot ? "" : ' class="oc"'}>${x.n}</em><i style="height:${(x.n / mx) * 100}%"></i><span>${eje ? pad(hh) + ":00" : ""}</span></button>`;
       })
       .join("")}</div>` +
     `<p class="note">Las barras rojas son las horas en que bajaron unidades. Tocá una barra para ver cuántas había por transporte.</p>` +
