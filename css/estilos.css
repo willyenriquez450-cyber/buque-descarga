@@ -7099,3 +7099,13 @@ html.cristal body[data-tab] .hxt tfoot td {
 #capb select {
   margin-top: 4px;
 }
+
+.hmfd {
+  margin: 0 0 12px;
+}
+html body .fdia button.on,
+html body .fdia button[aria-pressed="true"] {
+  background: #3d7be0 !important;
+  border-color: #3d7be0 !important;
+  color: #fff !important;
+}

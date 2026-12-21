@@ -140,7 +140,8 @@ function tipEjecutivo() {
 }
 // Sub-pestañas de Indicadores: se entra a cada cosa por separado (se recuerda la última)
 // Filtro por fecha (mapa de calor y turno día/noche): vacío = todos los días
-let fDia = "";
+let fDia = "",
+  fCalor = null; // mapa de calor: null = el día de hoy (de 06:00 a 06:00); "" = todos
 const filtrarDia = (l, dia) => (fDia ? l.filter(v => dia(v) === fDia) : l);
 function pintarFiltroDia(sel, sal, dia) {
   const box = $(sel);
@@ -165,7 +166,13 @@ document.addEventListener("change", e => {
   renderEjecutivo();
 });
 document.addEventListener("click", e => {
-  const b = e.target.closest(".fdia button");
+  const c = e.target.closest(".fdia button[data-cd]");
+  if (c) {
+    fCalor = c.dataset.cd;
+    renderEjecutivo();
+    return;
+  }
+  const b = e.target.closest(".fdia button[data-fd]");
   if (!b) return;
   fDia = b.dataset.fd || "";
   renderEjecutivo();
@@ -435,8 +442,22 @@ function renderEjecutivo() {
   // Cada día va de 06:00 a 06:00 del día siguiente: la madrugada (hasta el amanecer) se cuenta con el día anterior
   const opDia = t => gt(t - 6 * HORA).dia,
     sigDia = d => gt(Date.parse(d + "T12:00:00Z") + 24 * HORA).dia;
-  const salC = filtrarDia(sal, v => opDia(v.hora));
-  pintarFiltroDia("#exCalorF", sal, v => opDia(v.hora));
+  const diasC = [...new Set(sal.map(v => opDia(v.hora)))].sort().reverse();
+  if (fCalor == null || (fCalor && !diasC.includes(fCalor)))
+    fCalor = diasC.includes(opDia(Date.now())) ? opDia(Date.now()) : diasC[0] || "";
+  const salC = fCalor ? sal.filter(v => opDia(v.hora) === fCalor) : sal;
+  if ($("#exCalorF")) $("#exCalorF").innerHTML = "";
+  // Botones de fecha justo arriba de la lista: tocás una fecha y sale solo ese día
+  const chipsC = diasC.length
+    ? `<div class="fdia hmfd" role="group" aria-label="Fecha">${diasC
+        .map(
+          d =>
+            `<button type="button" data-cd="${esc(d)}"${d === fCalor ? ' class="on"' : ""} aria-pressed="${d === fCalor}">${esc(d === opDia(Date.now()) ? "Hoy " + diaCorto(d) : diaCorto(d))}</button>`
+        )
+        .join(
+          ""
+        )}<button type="button" data-cd=""${fCalor ? "" : ' class="on"'} aria-pressed="${!fCalor}">Todos</button></div>`
+    : "";
   const celdas = {};
   for (const v of salC) {
     const g = gt(v.hora),
@@ -471,7 +492,8 @@ function renderEjecutivo() {
     ahora = gt(Date.now());
   const rango = h => `${pad(h)}:00–${pad((h + 1) % 24)}:00`;
   $("#exCalor").innerHTML = sal.length
-    ? `<div class="hmres">` +
+    ? chipsC +
+      `<div class="hmres">` +
       `<div class="hmk pico"><small>Hora pico</small><b>${esc(rango(+pico[0].split("|")[1]))}</b><span>${esc(ntm.format(pico[1].tm))} TM · ${pico[1].n} viaje${pico[1].n === 1 ? "" : "s"}${dias.length > 1 ? ` · ${esc(diaCorto(+pico[0].split("|")[1] < 6 ? sigDia(pico[0].split("|")[0]) : pico[0].split("|")[0]))}` : ""}</span></div>` +
       `<div class="hmk"><small>Turno más fuerte</small><b>${esc(fuerte.n)}</b><span>${esc(ntm.format(fuerte.tm))} TM · ${esc(nf1.format(totTM ? (fuerte.tm / totTM) * 100 : 0))}% del total</span></div>` +
       (() => {
