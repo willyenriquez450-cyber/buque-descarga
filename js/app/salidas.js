@@ -35,6 +35,7 @@ function renderSalidas() {
   const { dias, ev } = salidasPorDia();
   if (!dias.length) {
     box.innerHTML = "";
+    renderCurvaUnidades(); // sin viajes en este buque, la gráfica también se limpia
     return;
   }
   if (!salDia || !dias.includes(salDia)) salDia = dias[0];
@@ -97,7 +98,7 @@ function renderCurvaUnidades() {
   if (!box) return;
   const sal = todos();
   if (!sal.length) {
-    box.innerHTML = "";
+    box.innerHTML = `<p class="note">Todavía no hay viajes de este buque. La gráfica sale cuando pegués el arrastre.</p>`;
     return;
   }
   const ini = Math.min(...sal.map(v => v.hora)),
