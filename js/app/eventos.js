@@ -84,6 +84,13 @@ $("#capb").addEventListener("input", e => {
   S.buque.capBodegas[+i] = num(e.target.value);
   cambio(false, true);
 });
+$("#capb").addEventListener("change", e => {
+  const i = e.target.dataset.pb;
+  if (i == null) return;
+  S.buque.prodBodegas = S.buque.prodBodegas || [];
+  S.buque.prodBodegas[+i] = e.target.value;
+  cambio(false, true);
+});
 $("#pl").addEventListener("input", e => {
   const p = S.productos.find(x => x.id === e.target.closest("[data-pid]")?.dataset.pid);
   if (!p) return;
@@ -259,6 +266,15 @@ $("#slots").addEventListener("input", e => {
   t.nombre = e.target.value;
   const ahora = nombreSlot(t, +i);
   for (const v of S.viajes || []) if (norm(v.transporte) === norm(antes)) v.transporte = ahora;
+  aplicarArrastre();
+  cambio(false, true);
+});
+// Producto que jala cada transporte (cuando el arrastre no trae producto)
+$("#slots").addEventListener("change", e => {
+  const i = e.target.dataset.tp;
+  if (i == null) return;
+  foto();
+  slots()[+i].producto = e.target.value;
   aplicarArrastre();
   cambio(false, true);
 });

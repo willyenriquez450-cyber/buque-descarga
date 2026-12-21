@@ -7064,3 +7064,13 @@ html.cristal body[data-tab] .hxt tfoot td {
   padding: 6px 14px;
   border-radius: 999px;
 }
+.slot .tprod {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--mut);
+  margin: 6px 0;
+}
+#capb select {
+  margin-top: 4px;
+}

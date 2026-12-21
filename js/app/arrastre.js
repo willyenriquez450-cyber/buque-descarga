@@ -28,6 +28,7 @@ function aplicarArrastre() {
   const mp = mapaPlacas();
   for (const v of S.viajes) {
     if (v.trArr == null) v.trArr = v.transporte || "";
+    if (v.prArr == null) v.prArr = v.producto || "";
     const m = v.placa && mp[norm(v.placa)];
     if (!m) {
       v.transporte = v.trArr || v.transporte;
@@ -37,6 +38,14 @@ function aplicarArrastre() {
     const nom = String(m.t.nombre || "").trim();
     v.transporte = nom || (v.trArr && v.trArr !== "Sin transporte" ? v.trArr : nombreSlot(m.t, m.i));
     if (!v.piloto && m.p.piloto) v.piloto = m.p.piloto;
+  }
+  // Producto: si el arrastre no lo trae, es el que jala el transporte (Configuración)
+  for (const v of S.viajes) {
+    const t = (S.transportes || []).find(
+      x => x.producto && x.nombre && claveTransporte(x.nombre) === claveTransporte(v.transporte)
+    );
+    const pr = t && S.productos.find(p => p.id === t.producto);
+    v.producto = v.prArr || (pr ? pr.nombre : "");
   }
   const sal = salidos();
   for (const v of viajesVis()) {

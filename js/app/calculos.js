@@ -183,6 +183,10 @@ const bodegaUsada = b => {
   const sel = S.buque.bodSel || [];
   return !sel.length || sel.includes(b);
 };
+const prodBodega = b => {
+  const id = (S.buque.prodBodegas || [])[b - 1];
+  return id ? S.productos.find(p => p.id === id) || null : null;
+};
 function bodegas() {
   const n = nBodegas(),
     T = totales(),
@@ -207,6 +211,12 @@ function bodegas() {
       for (const v of todos().filter(v => num(v.bodega) === b))
         mx[colorProdNombre(v.producto)] = (mx[colorProdNombre(v.producto)] || 0) + v.tm;
     for (const p of provs) mx[prod(p.prod).color] = (mx[prod(p.prod).color] || 0) + (num(p.asignado) || 1);
+    // Producto que trae la bodega (Configuración): se pinta de ese color
+    const pb = prodBodega(b);
+    if (pb && !viajesConBodega) {
+      for (const k in mx) delete mx[k];
+      mx[pb.color] = 1;
+    }
     mezcla.push(mx);
   }
   // Reparto de lo que no tiene capacidad
@@ -215,7 +225,21 @@ function bodegas() {
   const parte = sinCap ? Math.max(T.asig - conocida, 0) / sinCap : 0;
   for (let i = 0; i < n; i++) if (caps[i] === null) caps[i] = parte;
   // Lo descargado que no se sabe de qué bodega salió se reparte según lo que queda
-  const sinAsignar = Math.max(T.desc - descs.reduce((a, d) => a + d, 0), 0);
+  let sinAsignar = Math.max(T.desc - descs.reduce((a, d) => a + d, 0), 0);
+  // Con producto por bodega: lo descargado de cada producto se reparte solo entre sus bodegas
+  if (sinAsignar > 0 && !viajesConBodega)
+    for (const pr of S.productos) {
+      const idx = caps.map((c, i) => i).filter(i => prodBodega(i + 1) === pr);
+      if (!idx.length) continue;
+      const tmP = todos()
+        .filter(v => norm(v.producto) === norm(pr.nombre))
+        .reduce((a, v) => a + v.tm, 0);
+      if (!tmP) continue;
+      const restos = idx.map(i => Math.max(caps[i] - descs[i], 0)),
+        sr = restos.reduce((a, r) => a + r, 0) || 1;
+      idx.forEach((i, j) => (descs[i] += (tmP * restos[j]) / sr));
+      sinAsignar = Math.max(sinAsignar - tmP, 0);
+    }
   if (sinAsignar > 0) {
     const restos = caps.map((c, i) => Math.max(c - descs[i], 0)),
       sr = restos.reduce((a, r) => a + r, 0) || 1;

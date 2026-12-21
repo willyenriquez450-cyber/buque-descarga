@@ -520,6 +520,11 @@ function renderSlots() {
       (t, i) => `<div class="slot" data-i="${i}" style="--c:${colorTrans(nombreSlot(t, i))}">
     <span class="n">Transporte ${i + 1}</span>
     <input data-tn="${i}" value="${esc(t.nombre)}" placeholder="Nombre del transporte" aria-label="Nombre del transporte ${i + 1}">
+    ${
+      S.productos.length > 1
+        ? `<label class="tprod">Producto que jala<select data-tp="${i}"><option value="">Del arrastre</option>${S.productos.map(p => `<option value="${esc(p.id)}"${t.producto === p.id ? " selected" : ""}>${esc(p.nombre)}</option>`).join("")}</select></label>`
+        : ""
+    }
     <div class="st">${htmlStats(t, i)}</div>
     <small class="note">${t.archivo ? `${esc(t.archivo)} · ${esc(diaHora(t.fecha))}` : "Sin listado de pilotos"}</small>
     <div class="acts"><button data-sl="${i}" title="Agregar Excel de pilotos"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6z" fill="#1d7a46"/><path d="M15 2v5h5" fill="#5fbf86"/><path d="M9 11l5 7m0-7l-5 7" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg> ${t.pilotos.length ? "Cambiar Excel" : "Agregar Excel"}</button>${t.pilotos.length ? `<button data-qs="${i}">Quitar</button>` : ""}</div>
@@ -579,11 +584,15 @@ function renderForm() {
       ).join("") +
       `<span class="note">${sel.length ? `Tu producto va en ${sel.map(b => "B" + b).join(", ")}. Las demás bodegas salen como “sin carga”.` : "Todas las bodegas traen tu producto."}</span>`;
   }
-  if (!document.activeElement?.dataset?.cap)
+  if (!document.activeElement?.dataset?.cap && document.activeElement?.dataset?.pb == null)
     $("#capb").innerHTML = Array.from(
       { length: nBodegas() },
       (_, i) =>
-        `<label>Bodega ${i + 1} (TM)<input type="number" min="0" step="any" data-cap="${i}" value="${num(caps[i]) ? esc(caps[i]) : ""}" placeholder="${bodegaUsada(i + 1) ? "Parejo" : "Sin carga"}"${bodegaUsada(i + 1) ? "" : " disabled"}></label>`
+        `<label>Bodega ${i + 1} (TM)<input type="number" min="0" step="any" data-cap="${i}" value="${num(caps[i]) ? esc(caps[i]) : ""}" placeholder="${bodegaUsada(i + 1) ? "Parejo" : "Sin carga"}"${bodegaUsada(i + 1) ? "" : " disabled"}>${
+          S.productos.length > 1
+            ? `<select data-pb="${i}" aria-label="Producto de la bodega ${i + 1}"><option value="">Producto…</option>${S.productos.map(p => `<option value="${esc(p.id)}"${(S.buque.prodBodegas || [])[i] === p.id ? " selected" : ""}>${esc(p.nombre)}</option>`).join("")}</select>`
+            : ""
+        }</label>`
     ).join("");
   $("#pl").innerHTML = S.productos
     .map(
@@ -683,7 +692,11 @@ function fichaTransporte(t) {
     `<div class="fuks">` +
     kpi(fin ? "Trabajaron" : "En circuito", `${nAct}<small> de ${L.length}</small>`) +
     kpi("Total TM", esc(ntm.format(tm)), `${nf.format(vj)} viajes`) +
-    kpi(fin ? "Vuelta promedio" : "Ritmo 3 h", fin ? (vp ? esc(dur(vp)) : "—") : `${esc(nf.format(tm3 / 3))}<small> TM/h</small>`, fin ? "" : vp ? "vuelta " + esc(dur(vp)) : "") +
+    kpi(
+      fin ? "Vuelta promedio" : "Ritmo 3 h",
+      fin ? (vp ? esc(dur(vp)) : "—") : `${esc(nf.format(tm3 / 3))}<small> TM/h</small>`,
+      fin ? "" : vp ? "vuelta " + esc(dur(vp)) : ""
+    ) +
     `</div><div class="ftlista">${L.map(fila).join("")}</div>` +
     `<p class="note funota">En amarillo: en circuito pero con más de 2 h sin aparecer en el arrastre.</p>`;
   abrirDlgUni();
