@@ -127,6 +127,14 @@ function totales() {
       T.desc += num(p.descargado);
       T.desp += num(p.despachadas);
     }
+  // Reporte oficial del puerto: si dice que ya se descargó más que el arrastre pegado, manda el reporte.
+  // En cuanto el arrastre pase esa cifra, vuelve a mandar el arrastre (el pendiente sigue bajando normal).
+  const of = S.buque.oficial;
+  if (of && num(of.tm) > T.desc) {
+    T.descArr = T.desc;
+    T.desc = num(of.tm);
+    T.oficial = of;
+  }
   T.rest = Math.max(T.asig - T.desc, 0);
   T.pct = T.asig ? Math.min(1, T.desc / T.asig) : 0;
   const ini = S.buque.inicio ? new Date(S.buque.inicio) : null;

@@ -67,6 +67,7 @@ function render(todo = true) {
         if (i0 && T.ultima > i0) return `${esc(dur(T.ultima - i0))} de descarga (desde ${esc(diaHora(i0))})`;
         return T.horas > 0 ? `${esc(nf1.format(T.horas))} h de operación` : "";
       })(),
+      T.oficial ? `según el reporte del puerto${T.oficial.fecha ? " de " + esc(T.oficial.fecha) : ""}` : "",
       T.ultima ? `último viaje ${esc(diaHora(T.ultima))}` : "",
       filtrando() && T.mioN != null ? `${nf.format(T.mioN)} viajes de tus transportes` : "",
     ]
