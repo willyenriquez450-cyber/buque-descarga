@@ -5,12 +5,12 @@
 // Solo cuentan los viajes de las placas/pilotos de tus listados (si hay listados y está activado)
 const hayListados = () => (S.transportes || []).some(t => t.pilotos && t.pilotos.length);
 const filtrando = () => hayListados(); // con listados, solo cuentan tus pilotos
-// Nombre de transporte sin palabras de relleno: "Transportes Reyes Aldana, S.A." = "Reyes Aldana"
+// Nombre de transporte sin palabras de relleno: "Transportes Reyes Aldana, S.A." = "Reyes Aldana" (también "S . A")
 const claveTransporte = t =>
   norm(
     String(t ?? "")
       .toLowerCase()
-      .replace(/\b(transportes?|trans|s\.?\s?a\.?|sociedad an[oó]nima|ltda|cia)\b\.?/g, " ")
+      .replace(/\b(transportes?|trans|s\s*\.?\s*a\.?|sociedad an[oó]nima|ltda|cia)\b\.?/g, " ")
   );
 // Con listados de pilotos, un viaje cuenta solo si su placa está en un listado
 // y el transporte del arrastre es el mismo de ese listado (avance, unidades, bitácora y alertas)
