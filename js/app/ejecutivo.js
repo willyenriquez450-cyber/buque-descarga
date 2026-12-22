@@ -842,6 +842,13 @@ function renderRanking() {
 function renderMerma(T) {
   const box = $("#exMerma");
   if (!box) return;
+  // La merma solo se enseña en un buque terminado; mientras descarga no hay merma
+  const card = box.closest(".card");
+  if (card) card.hidden = !S.buque.terminado;
+  if (!S.buque.terminado) {
+    box.innerHTML = "";
+    return;
+  }
   const plan = T.asig;
   // Viajes de tus transportes (todo lo que la báscula pesó para ellos, estén o no en el listado)
   const tuyos = todoArrastre().filter(v => listaDeTransporte(v.trArr || v.transporte) >= 0 || !hayListados());
