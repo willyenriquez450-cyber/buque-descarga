@@ -236,6 +236,7 @@ function renderHistorial() {
     </summary><div class="hd">
       <div><h3>Por transporte</h3>${tt || '<p class="note">Sin datos de transporte.</p>'}</div>
       <div><h3>Por producto</h3>${pp || '<p class="note">Sin datos de producto.</p>'}</div>
+      ${R.total ? `<div><h3>Merma</h3><div class="hl"><span>Plano ${ntm.format(R.total)} TM · descargado ${ntm.format(R.desc)} TM</span><span class="n">${R.total > R.desc ? ntm.format(R.total - R.desc) + " TM" : "sin merma"}</span><span class="n">${nf1.format(R.total > R.desc ? ((R.total - R.desc) / R.total) * 100 : 0)}%</span></div></div>` : ""}
       <div class="acts"><button data-ha="wa">WhatsApp</button>${h.datos ? `<button data-ha="xl">Excel de este buque</button><button data-ha="ver">Abrir en el tablero</button>` : `<span class="note">Buque de ejemplo</span>`}<button data-ha="del" class="del2">Borrar</button></div>
     </div></details>`;
       }).join("")

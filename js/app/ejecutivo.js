@@ -221,11 +221,13 @@ function renderEjecutivo() {
       "#exCalor",
       "#exVueltas",
       "#exComp",
+      "#exMerma",
     ])
       $(id).innerHTML = "";
     renderDemoras(E);
     return;
   }
+  renderMerma(T);
   const prom = T.desp ? T.desc / T.desp : 0;
   // 0. Encabezado ejecutivo: buque, estado, avance en anillo y lo que hay que saber de un vistazo
   const meta = S.buque.meta ? new Date(S.buque.meta).getTime() : null,
@@ -833,4 +835,79 @@ function renderRanking() {
     }
   }
   tipEjecutivo();
+}
+
+// ---------- Merma: plano de carga contra lo que pesó la báscula ----------
+// No cambia ningún dato: solo compara y señala de dónde puede venir la diferencia.
+function renderMerma(T) {
+  const box = $("#exMerma");
+  if (!box) return;
+  const plan = T.asig;
+  // Viajes de tus transportes (todo lo que la báscula pesó para ellos, estén o no en el listado)
+  const tuyos = todoArrastre().filter(v => listaDeTransporte(v.trArr || v.transporte) >= 0 || !hayListados());
+  const pesado = tuyos.reduce((a, v) => a + v.tm, 0),
+    contado = todos().reduce((a, v) => a + v.tm, 0),
+    sinContar = placasNuevas(),
+    tmSin = sinContar.reduce((a, o) => a + o.tm, 0);
+  // Viajes que faltan en lo pegado: el Saldo Acum. del arrastre sube más que el peso del viaje
+  const conS = (S.viajes || []).filter(v => v.saldo != null && v.tm > 0).sort((a, b) => a.saldo - b.saldo);
+  let hueco = 0,
+    nHueco = 0;
+  for (let i = 1; i < conS.length; i++) {
+    const d = conS[i].saldo - conS[i - 1].saldo - conS[i].tm;
+    if (d > 0.05) {
+      hueco += d;
+      nHueco++;
+    }
+  }
+  const of = T.oficial ? num(T.oficial.tm) : 0,
+    base = Math.max(pesado, of),
+    dif = plan - base,
+    pct = plan ? (dif / plan) * 100 : 0,
+    ultima = T.ultima || 0,
+    parado = ultima && Date.now() - ultima > 3 * HORA,
+    terminado = plan && dif <= 0;
+  const fila = (ok, t, d) =>
+    `<div class="mmf ${ok ? "ok" : "mal"}"><i>${ok ? "✓" : "!"}</i><div><b>${t}</b><span>${d}</span></div></div>`;
+  const estado = terminado
+    ? "La báscula ya pasó el plano: no hay merma."
+    : parado
+      ? "Sin viajes en las últimas 3 h: si ya se terminó, esta es la merma del buque."
+      : "La descarga sigue: por ahora esto es lo que falta. La merma real se sabe al terminar.";
+  box.innerHTML =
+    `<div class="hmres">` +
+    `<div class="hmk"><small>Plano de carga</small><b>${esc(ntm.format(plan))} TM</b><span>lo manifestado</span></div>` +
+    `<div class="hmk"><small>Pesado en báscula</small><b>${esc(ntm.format(base))} TM</b><span>${of > pesado ? "según el reporte del puerto" : `${nf.format(tuyos.length)} viajes del arrastre`}</span></div>` +
+    `<div class="hmk pico"><small>${terminado ? "Sobrante" : parado ? "Merma" : "Diferencia hoy"}</small><b>${esc(ntm.format(Math.abs(dif)))} TM</b><span>${esc(nf1.format(Math.abs(pct)))}% del plano</span></div>` +
+    `</div>` +
+    `<p class="note">${esc(estado)}</p>` +
+    `<div class="mml">` +
+    fila(
+      !tmSin,
+      tmSin
+        ? `${esc(ntm.format(tmSin))} TM de tus transportes sin contar`
+        : "Todas las placas de tus transportes cuentan",
+      tmSin
+        ? sinContar
+            .slice(0, 6)
+            .map(o => `${esc(o.placa)} (${o.n} viaje${o.n === 1 ? "" : "s"})`)
+            .join(", ") + ". Agregalas al listado para que sumen."
+        : "No hay placas del arrastre fuera de tus listados."
+    ) +
+    fila(
+      !hueco,
+      hueco ? `${esc(ntm.format(hueco))} TM que no están en lo pegado` : "No faltan viajes en el arrastre",
+      hueco
+        ? `El Saldo Acum. salta en ${nHueco} parte${nHueco === 1 ? "" : "s"}: pegá el arrastre completo.`
+        : "El Saldo Acum. cuadra viaje por viaje."
+    ) +
+    fila(
+      Math.abs(contado - pesado) < 0.05,
+      `El tablero cuenta ${esc(ntm.format(contado))} TM`,
+      Math.abs(contado - pesado) < 0.05
+        ? "Igual a lo pesado para tus transportes."
+        : `${esc(ntm.format(pesado - contado))} TM pesadas que el tablero no cuenta.`
+    ) +
+    `</div>` +
+    `<p class="note">Para saber por qué se pierde lo que queda (humedad, polvo, residuo en bodegas, diferencia de básculas) hace falta el draft survey final y el peso recibido en destino. Con eso se puede separar la merma del buque de la del camino.</p>`;
 }
