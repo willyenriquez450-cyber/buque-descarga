@@ -36,9 +36,7 @@ estado("Guardado en este equipo");
   if (valido(enLinea)) S = enLinea;
   // Quien solo mira (sin llave) ve siempre lo compartido; quien publica usa lo más nuevo
   const tCompartido = valido(enLinea) ? enLinea.t || 0 : 0;
-  const localNuevo =
-    valido(local) &&
-    (!valido(enLinea) || (local.editado || 0) > tCompartido || (ghTok() && (local.t || 0) > tCompartido));
+  const localNuevo = valido(local) && (!valido(enLinea) || (local.editado || 0) > tCompartido); // solo si aquí se editó después de lo compartido
   if (localNuevo) {
     S = local;
     pendiente = valido(enLinea) || !!window.claude || !!ghTok();
@@ -111,6 +109,7 @@ estado("Guardado en este equipo");
     S.buque.capBodegas = S.buque.capBodegas || [];
     if (S.arrastre && S.arrastre.actualizado) corregirHoras(S.viajes, S.arrastre.actualizado);
     aplicarArrastre();
+    baseComp = JSON.stringify(S);
     fechaSel = null;
     bloqueSel = null;
     try {
@@ -155,6 +154,7 @@ estado("Guardado en este equipo");
   fechaSel = null; // la fecha y el bloque se toman de los datos cargados, no de los de ejemplo
   bloqueSel = null;
   render(true);
+  if (valido(enLinea) && !localNuevo) baseComp = JSON.stringify(S);
   if (window.claude && typeof window.claude.use === "function") {
     try {
       dl = await window.claude.use("downloads");

@@ -5,6 +5,8 @@
 let S = ejemplo();
 // Hasta que lleguen los datos reales (compartidos o de este equipo) no se muestra ni se guarda el buque de ejemplo
 let datosOk = false;
+// Copia de los datos compartidos tal como los tenía este equipo la última vez (para no pisar lo que otros cambiaron)
+let baseComp = null;
 let ultimoCompartido = 0, // hora (t) de los últimos datos compartidos que ya tenemos
   sinPublicar = false; // hay cambios de este equipo esperando a publicarse
 let historial = [],
