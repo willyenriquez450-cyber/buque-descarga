@@ -248,9 +248,22 @@ function bodegas() {
         .filter(v => norm(v.producto) === norm(pr.nombre))
         .reduce((a, v) => a + v.tm, 0);
       if (!tmP) continue;
-      const restos = idx.map(i => Math.max(caps[i] - descs[i], 0)),
-        sr = restos.reduce((a, r) => a + r, 0) || 1;
-      idx.forEach((i, j) => (descs[i] += (tmP * restos[j]) / sr));
+      const orden = (S.buque.bodOrden || []).map(b => b - 1).filter(i => idx.includes(i));
+      if (orden.length) {
+        // Se vacían en orden (por ejemplo, lo que falta se está sacando de la última bodega)
+        let q = tmP;
+        for (const i of [...orden, ...idx.filter(i => !orden.includes(i))]) {
+          const r = Math.max(caps[i] - descs[i], 0),
+            x = Math.min(r, q);
+          descs[i] += x;
+          q -= x;
+        }
+        if (q > 0) descs[orden[orden.length - 1]] += q;
+      } else {
+        const restos = idx.map(i => Math.max(caps[i] - descs[i], 0)),
+          sr = restos.reduce((a, r) => a + r, 0) || 1;
+        idx.forEach((i, j) => (descs[i] += (tmP * restos[j]) / sr));
+      }
       sinAsignar = Math.max(sinAsignar - tmP, 0);
     }
   if (sinAsignar > 0) {
