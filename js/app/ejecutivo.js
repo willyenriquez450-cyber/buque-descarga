@@ -869,16 +869,18 @@ function renderMerma(T) {
     terminado = plan && dif <= 0;
   const fila = (ok, t, d) =>
     `<div class="mmf ${ok ? "ok" : "mal"}"><i>${ok ? "✓" : "!"}</i><div><b>${t}</b><span>${d}</span></div></div>`;
-  const estado = terminado
-    ? "La báscula ya pasó el plano: no hay merma."
-    : parado
-      ? "Sin viajes en las últimas 3 h: si ya se terminó, esta es la merma del buque."
-      : "La descarga sigue: por ahora esto es lo que falta. La merma real se sabe al terminar.";
+  const estado = S.buque.terminado
+    ? "Descarga terminada: esta es la merma del buque."
+    : terminado
+      ? "La báscula ya pasó el plano: no hay merma."
+      : parado
+        ? "Sin viajes en las últimas 3 h: si ya se terminó, esta es la merma del buque."
+        : "La descarga sigue: por ahora esto es lo que falta. La merma real se sabe al terminar.";
   box.innerHTML =
     `<div class="hmres">` +
     `<div class="hmk"><small>Plano de carga</small><b>${esc(ntm.format(plan))} TM</b><span>lo manifestado</span></div>` +
     `<div class="hmk"><small>Pesado en báscula</small><b>${esc(ntm.format(base))} TM</b><span>${of > pesado ? "según el reporte del puerto" : `${nf.format(tuyos.length)} viajes del arrastre`}</span></div>` +
-    `<div class="hmk pico"><small>${terminado ? "Sobrante" : parado ? "Merma" : "Diferencia hoy"}</small><b>${esc(ntm.format(Math.abs(dif)))} TM</b><span>${esc(nf1.format(Math.abs(pct)))}% del plano</span></div>` +
+    `<div class="hmk pico"><small>${terminado ? "Sobrante" : parado || S.buque.terminado ? "Merma" : "Diferencia hoy"}</small><b>${esc(ntm.format(Math.abs(dif)))} TM</b><span>${esc(nf1.format(Math.abs(pct)))}% del plano</span></div>` +
     `</div>` +
     `<p class="note">${esc(estado)}</p>` +
     `<div class="mml">` +

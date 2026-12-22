@@ -139,7 +139,9 @@ function render(todo = true) {
       ),
     ];
   $("#kpis").innerHTML = [
-    [ntm.format(T.rest) + " TM", "Quedan en el buque"],
+    T.merma
+      ? [ntm.format(T.merma) + " TM", `Merma (${nf1.format((T.merma / T.asig) * 100)}%)`]
+      : [ntm.format(T.rest) + " TM", "Quedan en el buque"],
     [nf.format(T.desp), "Despachadas"],
     acabo ? [nf.format(T.circ), "Unidades activas"] : [nf.format(T.circ), "Unidades en circuito"],
     acabo && durOp > 0.25

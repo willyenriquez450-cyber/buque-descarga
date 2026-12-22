@@ -136,7 +136,12 @@ function totales() {
     T.oficial = of;
   }
   T.rest = Math.max(T.asig - T.desc, 0);
-  T.pct = T.asig ? Math.min(1, T.desc / T.asig) : 0;
+  // Buque marcado como terminado: lo que no salió ya no "falta", es merma, y el avance queda en 100%
+  if (S.buque.terminado && T.asig) {
+    T.merma = T.rest;
+    T.rest = 0;
+  }
+  T.pct = S.buque.terminado && T.asig ? 1 : T.asig ? Math.min(1, T.desc / T.asig) : 0;
   const ini = S.buque.inicio ? new Date(S.buque.inicio) : null;
   // Si ya se terminó, las horas de operación se cuentan hasta el último viaje (no siguen corriendo con el reloj)
   const finOp = T.asig && T.rest <= 0 && T.ultima ? T.ultima : Date.now();
