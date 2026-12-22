@@ -14,6 +14,10 @@ function guardarLocal() {
   } catch (e) {}
 }
 function cambio(todo, suave) {
+  if (!datosOk) {
+    toast("Todavía no cargan los datos del buque: no se guardó nada");
+    return;
+  }
   if (!suave || Date.now() - ultimaFoto > 4000) {
     foto();
     ultimaFoto = Date.now();
@@ -47,7 +51,7 @@ function ghEstado(m) {
 }
 async function guardarEnGitHub() {
   const tok = ghTok();
-  if (!tok) return;
+  if (!tok || !datosOk) return; // nunca se publica el buque de ejemplo encima de los datos reales
   estado("Publicando…", true);
   ghEstado("Publicando…");
   const h = { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json" };

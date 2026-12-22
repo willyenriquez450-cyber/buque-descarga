@@ -3,6 +3,8 @@
    Se carga en el orden de index.html; todos comparten el mismo alcance global. */
 // ---------- Estado de la página ----------
 let S = ejemplo();
+// Hasta que lleguen los datos reales (compartidos o de este equipo) no se muestra ni se guarda el buque de ejemplo
+let datosOk = false;
 let ultimoCompartido = 0, // hora (t) de los últimos datos compartidos que ya tenemos
   sinPublicar = false; // hay cambios de este equipo esperando a publicarse
 let historial = [],

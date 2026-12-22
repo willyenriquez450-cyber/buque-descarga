@@ -7148,3 +7148,25 @@ html body .fdia button[aria-pressed="true"] {
   font-size: 13px;
   color: var(--mut);
 }
+
+/* Mientras cargan los datos reales no se enseña el buque de ejemplo */
+body.cargando main.wrap,
+body.cargando .stats,
+body.cargando #fig,
+body.cargando #bqs,
+body.cargando #ttl,
+body.cargando #sub {
+  visibility: hidden;
+}
+#sinDatos:not([hidden]) {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: 12px;
+  right: 12px;
+  z-index: 9999;
+  margin: 0;
+}
+body.cargando .tabs,
+body.cargando #estado {
+  visibility: hidden;
+}

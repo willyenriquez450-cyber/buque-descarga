@@ -43,6 +43,12 @@ estado("Guardado en este equipo");
     S = local;
     pendiente = valido(enLinea) || !!window.claude || !!ghTok();
   }
+  const listos = ok => {
+    datosOk = ok;
+    document.body.classList.toggle("cargando", !ok);
+    $("#sinDatos").hidden = ok;
+  };
+  listos(!!(valido(enLinea) || valido(local)));
   if (valido(enLinea) && !localNuevo)
     estado((ghTok() ? "Compartido · " : "Datos compartidos · ") + hm(enLinea.t || Date.now()));
   else if (localNuevo && valido(enLinea) && !ghTok())
@@ -90,9 +96,13 @@ estado("Guardado en este equipo");
     return await leer();
   };
   const revisarCompartido = async () => {
-    if (sinPublicar || (document.hidden && !avisosOn())) return; // con alertas al cel, sigue revisando en segundo plano
+    if ((sinPublicar && datosOk) || (document.hidden && !avisosOn())) return; // con alertas al cel, sigue revisando en segundo plano
     const n = await leerVivo();
-    if (!valido(n) || (n.t || 0) <= ultimoCompartido || sinPublicar) return;
+    if (!valido(n) || (datosOk && ((n.t || 0) <= ultimoCompartido || sinPublicar))) return;
+    if (!datosOk) {
+      sinPublicar = false;
+      listos(true);
+    }
     ultimoCompartido = n.t || 0;
     S = n;
     aplicarSeleccion();
@@ -111,6 +121,7 @@ estado("Guardado en este equipo");
     toast("Datos actualizados");
   };
   setInterval(revisarCompartido, 8000);
+  $("#sinDatosB").addEventListener("click", () => location.reload());
   // Versión nueva de la página: se recarga sola (mismo link de siempre, sin cambiar nada)
   const miVersion = document.querySelector('meta[name="version"]')?.content || "";
   const revisarVersion = async () => {
