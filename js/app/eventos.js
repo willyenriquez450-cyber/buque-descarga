@@ -428,9 +428,9 @@ setTimeout(() => $("#intro")?.remove(), 2300);
 (() => {
   const fig = $("#fig"),
     st = $("section.stats"),
-    duo = document.createElement("div"),
+    duo = fig.parentNode.classList.contains("duo") ? fig.parentNode : document.createElement("div"),
     mq = matchMedia("(min-width: 1180px)");
-  duo.className = "duo";
+  duo.className = duo.className || "duo";
   const ubicar = () => {
     if (fig.parentNode !== duo) {
       fig.before(duo);
